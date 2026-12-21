@@ -40,6 +40,19 @@ jobs:
       - name: Mark Matter.framework for the simulator
         run: python3 .github/scripts/mark_matter_simulator.py
 
+      # Mockingbird 0.20 CLI cannot regenerate on Apple Silicon; BlueGeckoTests
+      # requires the committed generated mocks in the checkout.
+      - name: Verify Mockingbird mocks are present
+        run: |
+          set -euo pipefail
+          MOCKS="MockingbirdMocks/BlueGeckoTests-BlueGeckoMocks.generated.swift"
+          if [[ ! -f "${MOCKS}" ]]; then
+            echo "error: Missing ${MOCKS}." >&2
+            echo "Commit the generated mocks (do not gitignore MockingbirdMocks/)." >&2
+            exit 1
+          fi
+          ls -la "${MOCKS}"
+
       - name: Run BlueGecko unit tests
         run: |
           set -euo pipefail

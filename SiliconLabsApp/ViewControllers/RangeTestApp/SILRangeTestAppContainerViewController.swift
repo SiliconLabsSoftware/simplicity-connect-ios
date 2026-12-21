@@ -28,6 +28,8 @@ class SILRangeTestAppContainerViewController: UIViewController, UITabBarControll
     var tabController: UITabBarController!
     var connectedPeripherals: [CBPeripheral] = []
     var manager: CBCentralManager!
+    private let activityLogHelper = SILRangeTestActivityLogHelper()
+    private var didTearDown = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -35,6 +37,16 @@ class SILRangeTestAppContainerViewController: UIViewController, UITabBarControll
         self.navigationController?.navigationBar.tintColor = .white
         manager = CBCentralManager()
         manager.delegate = self
+        activityLogHelper.startSession()
+        activityLogHelper.logDemoStarted()
+        setupActivityLogBarButton()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isMovingFromParent || isBeingDismissed {
+            tearDown(endReason: "user_exit")
+        }
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -42,6 +54,12 @@ class SILRangeTestAppContainerViewController: UIViewController, UITabBarControll
         addLineBelowNavigationBar(color: .white)
         self.navigationController?.navigationBar.tintColor = .white
         self.navigationController?.tabBarController?.hideTabBarAndUpdateFrames()
+        hideEmbeddedTabBar()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        hideEmbeddedTabBar()
     }
     
     override func viewWillDisappear(_ animated: Bool) {
@@ -56,19 +74,69 @@ class SILRangeTestAppContainerViewController: UIViewController, UITabBarControll
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         if (segue.identifier == "ShowTabBarController") {
             tabController = (segue.destination as! UITabBarController)
+            configureIndependentModeTabs()
+            hideEmbeddedTabBar()
+        }
+    }
 
-            for i in tabController.viewControllers!.indices {
-                if let navigationController = tabController.viewControllers?[i] as? UINavigationController, let selectedDeviceVC = navigationController.viewControllers[0] as? SILRangeTestSelectDeviceViewController {
-                    selectedDeviceVC.bluetoothConnectionsHandler = self
-                }
-                
-                let context = SILSetTabDeviceName(invoke: { [weak self] (name: String) in
-                    self?.tabSelection.setTitle(name, forSegmentAt: i)
-                })
-                tabController.viewControllers?[i].sil_provideContext(type: SILSetTabDeviceName.self, value: context)
+    private func configureIndependentModeTabs() {
+        let tabs = [makeRangeTestTab(), makeRangeTestTab()]
+        tabController.viewControllers = tabs
+
+        for (index, navigationController) in tabs.enumerated() {
+            if let selectedDeviceVC = navigationController.viewControllers.first as? SILRangeTestSelectDeviceViewController {
+                selectedDeviceVC.bluetoothConnectionsHandler = self
             }
 
+            let context = SILSetTabDeviceName(invoke: { [weak self] (name: String) in
+                self?.tabSelection.setTitle(name, forSegmentAt: index)
+            })
+            navigationController.sil_provideContext(type: SILSetTabDeviceName.self, value: context)
+            navigationController.sil_provideContext(type: SILRangeTestActivityLogContext.self,
+                                                    value: SILRangeTestActivityLogContext(helper: activityLogHelper))
         }
+    }
+
+    private func makeRangeTestTab() -> UINavigationController {
+        let storyboard = UIStoryboard(name: "SILAppTypeRangeTest", bundle: nil)
+        let selectViewController = storyboard.instantiateViewController(withIdentifier: "SILRangeTestSelectDeviceViewController")
+        let navigationController = UINavigationController(rootViewController: selectViewController)
+        navigationController.isNavigationBarHidden = true
+        navigationController.setNavigationBarHidden(true, animated: false)
+        return navigationController
+    }
+
+    private func hideEmbeddedTabBar() {
+        guard let tabController = tabController else { return }
+        tabController.tabBar.isHidden = true
+        tabController.tabBar.alpha = 0
+        tabController.tabBar.isUserInteractionEnabled = false
+        if #available(iOS 18.0, *) {
+            tabController.isTabBarHidden = true
+        }
+    }
+
+    private func setupActivityLogBarButton() {
+        let barButton = UIBarButtonItem(image: UIImage(named: "logsIcon"),
+                                        style: .plain,
+                                        target: self,
+                                        action: #selector(activityLogBarButtonTapped(_:)))
+        navigationItem.rightBarButtonItem = barButton
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        openActivityLog()
+    }
+
+    private func openActivityLog() {
+        let logViewController = SILRangeTestActivityLogViewController(source: .currentSession, helper: activityLogHelper)
+        navigationController?.pushViewController(logViewController, animated: true)
+    }
+
+    private func tearDown(endReason: String) {
+        guard !didTearDown else { return }
+        didTearDown = true
+        activityLogHelper.endSession(reason: endReason)
     }
     
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -92,6 +160,8 @@ extension SILRangeTestAppContainerViewController: SILRangeTestBluetoothConnectio
     }
     
     func bluetoothIsDisabled() {
+        activityLogHelper.logBluetoothDisabled()
+        tearDown(endReason: "bluetooth_disabled")
         let bluetoothDisabledAlert = SILBluetoothDisabledAlert.rangeTest
         self.alertWithOKButton(title: bluetoothDisabledAlert.title,
                                message: bluetoothDisabledAlert.message,
@@ -100,8 +170,27 @@ extension SILRangeTestAppContainerViewController: SILRangeTestBluetoothConnectio
     }
     
     func deviceDidDisconnect() {
-        SVProgressHUD.showError(withStatus: "Device unexpectedly disconnected.")
-        self.navigationController?.popToRootViewController(animated: true)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            SVProgressHUD.showError(withStatus: "Device unexpectedly disconnected.")
+            self.connectedPeripherals.removeAll { $0.state != .connected }
+            self.resetTabsForDisconnectedDevices()
+        }
+    }
+
+    private func resetTabsForDisconnectedDevices() {
+        guard let navigationControllers = tabController?.viewControllers as? [UINavigationController] else {
+            return
+        }
+
+        for (index, navigationController) in navigationControllers.enumerated() {
+            guard let appViewController = navigationController.topViewController as? SILRangeTestAppViewController,
+                  appViewController.viewModel.peripheral.state != .connected else {
+                continue
+            }
+            tabSelection.setTitle("No Device", forSegmentAt: index)
+            navigationController.popToRootViewController(animated: true)
+        }
     }
     
     func addConnectedPeripheral(_ peripheral: CBPeripheral) {

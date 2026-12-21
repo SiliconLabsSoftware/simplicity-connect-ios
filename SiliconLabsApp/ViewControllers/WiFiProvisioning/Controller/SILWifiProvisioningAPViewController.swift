@@ -18,43 +18,67 @@ class SILWifiProvisioningAPViewController: UIViewController, UITableViewDelegate
     
     
    private var wifiProvisioningAPViewModelObje:SILWifiProvisioningAPViewModel = SILWifiProvisioningAPViewModel()
+    private let activityLogHelper = SILWifiProvisioningActivityLogHelper()
+    private var didTearDown = false
+    private var didPerformInitialLoad = false
     var allAP: [ScanResult] = []
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Do any additional setup after loading the view.
+        activityLogHelper.startSession()
+        activityLogHelper.logDemoStarted()
+        wifiProvisioningAPViewModelObje.activityLogHelper = activityLogHelper
         intialUI()
+        setupActivityLogBarButton()
     }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         addRedLineBelowNavigationBar()
 
+        guard !didPerformInitialLoad else { return }
+        didPerformInitialLoad = true
         SVProgressHUD.show(withStatus: "Connecting")
         wifiProvisioningAPViewModelObje.apiCallForIntialLoad()
-        
-//        wifiProvisioningAPViewModelObje.getAPIForWifiProvision(apiEndPoint: "scan") { [self] (_ apList: SILAPDataList?, APIClientError) in
-//            DispatchQueue.main.async {
-//                SVProgressHUD.dismiss()
-//            }
-//            if APIClientError == nil{
-//                if let apListTemp = apList {
-//                    allAP = apListTemp.scanResults
-//                    reRenderListView()
-//                }
-//            }else{
-//                print(APIClientError?.localizedDescription.description ?? "")
-//                DispatchQueue.main.async { [self] in
-//                    noDataView.isHidden = false
-//                    descriptionView.isHidden = true
-//                    showAlert(message: APIClientError?.localizedDescription.description ?? "")
-//                }
-//            }
-//        }
-        
     }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isMovingFromParent {
+            tearDownSession(reason: "user_exit", logStopped: true)
+        }
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         //self.tabBarController?.tabBar.isHidden = true
+    }
+
+    private func setupActivityLogBarButton() {
+        let barButton = UIBarButtonItem(image: UIImage(named: "logsIcon"),
+                                        style: .plain,
+                                        target: self,
+                                        action: #selector(activityLogBarButtonTapped(_:)))
+        navigationItem.rightBarButtonItem = barButton
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        openActivityLog()
+    }
+
+    private func openActivityLog() {
+        let logViewController = SILDemoActivityLogViewController(source: .currentSession)
+        navigationController?.pushViewController(logViewController, animated: true)
+    }
+
+    private func tearDownSession(reason: String, logStopped: Bool) {
+        guard !didTearDown else { return }
+        didTearDown = true
+        if logStopped {
+            activityLogHelper.logSessionDisconnected()
+            activityLogHelper.logDemoStopped()
+        }
+        activityLogHelper.endSession(reason: reason)
+        wifiProvisioningAPViewModelObje.activityLogHelper = nil
     }
     
     private func reRenderListView() {
@@ -80,6 +104,7 @@ class SILWifiProvisioningAPViewController: UIViewController, UITableViewDelegate
     }
     private func showAlert(message: String, title: String) {
         self.alertWithOKButton(title: title, message: message, completion: { _ in
+            self.tearDownSession(reason: "load_failed", logStopped: true)
             self.navigationController?.popViewController(animated: true)
         })
     }
@@ -106,11 +131,17 @@ extension SILWifiProvisioningAPViewController {
         return 300
     }
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        let selectedAP = allAP[indexPath.row]
+        activityLogHelper.logNetworkSelected(ssid: selectedAP.ssid,
+                                             securityType: selectedAP.securityType,
+                                             bssid: selectedAP.bssid,
+                                             rssi: selectedAP.rssi)
         let storyboard = UIStoryboard(name: "WiFiProvisioning", bundle: .main)
         let SILWiFiProvisionViewControllerObj = storyboard.instantiateViewController(withIdentifier: "SILWiFiProvisionViewController") as! SILWiFiProvisionViewController
         SILWiFiProvisionViewControllerObj.modalPresentationStyle = UIModalPresentationStyle.overCurrentContext
-        SILWiFiProvisionViewControllerObj.selectedCellData = allAP[indexPath.row]
+        SILWiFiProvisionViewControllerObj.selectedCellData = selectedAP
         SILWiFiProvisionViewControllerObj.SILWiFiProvisionViewControllerDelegate = self
+        SILWiFiProvisionViewControllerObj.activityLogHelper = activityLogHelper
         present(SILWiFiProvisionViewControllerObj, animated: false)
     }
 
@@ -137,10 +168,19 @@ extension SILWifiProvisioningAPViewController {
     
     func provisioningStatus(isComplete: Bool) {
         if isComplete {
+            activityLogHelper.logProvisioningComplete()
             //alertView(alertTitle: "Success", alertMsg: "Provisioning completed successfully.", alertType: "")
-            showAlert(message: "The white light is continuous and blinks slowly, indicating that the device is connected to the Wi-Fi network.", title: "Provisioning data sent successfully")
+            showSuccessAlert(message: "The white light is continuous and blinks slowly, indicating that the device is connected to the Wi-Fi network.", title: "Provisioning data sent successfully")
         }
     }
+
+    private func showSuccessAlert(message: String, title: String) {
+        self.alertWithOKButton(title: title, message: message, completion: { _ in
+            self.tearDownSession(reason: "provisioning_complete", logStopped: true)
+            self.navigationController?.popViewController(animated: true)
+        })
+    }
+
     func alertView(alertTitle: String, alertMsg: String, alertType: String){
         DispatchQueue.main.async {
             let alert = UIAlertController(title: alertTitle, message: alertMsg, preferredStyle: UIAlertController.Style.alert)

@@ -96,30 +96,21 @@
     SILBrowserBeaconType* iBeacon = [[SILBrowserBeaconType alloc] initWithName:SILBeaconIBeacon andSelection:NO];
     SILBrowserBeaconType* altBeacon = [[SILBrowserBeaconType alloc] initWithName:SILBeaconAltBeacon andSelection:NO];
     SILBrowserBeaconType* eddystone = [[SILBrowserBeaconType alloc] initWithName:SILBeaconEddystone andSelection:NO];
-    [_beaconTypes addObjectsFromArray:@[unknown, iBeacon, altBeacon, eddystone]];
+    SILBrowserBeaconType* findMyApple = [[SILBrowserBeaconType alloc] initWithName:SILBeaconFindMyApple andSelection:NO];
+    SILBrowserBeaconType* findMyG = [[SILBrowserBeaconType alloc] initWithName:SILBeaconFindMyG andSelection:NO];
+    [_beaconTypes addObjectsFromArray:@[unknown, iBeacon, altBeacon, eddystone, findMyApple, findMyG]];
 }
 
 - (void)initNewBeaconTypes:(NSArray<SILBrowserBeaconType*>*)oldBeaconTypes {
-    SILBrowserBeaconType* unknown = [[SILBrowserBeaconType alloc] initWithName:SILBeaconUnspecified andSelection:NO];
-    SILBrowserBeaconType* iBeacon = [[SILBrowserBeaconType alloc] initWithName:SILBeaconIBeacon andSelection:NO];
-    SILBrowserBeaconType* altBeacon = [[SILBrowserBeaconType alloc] initWithName:SILBeaconAltBeacon andSelection:NO];
-    SILBrowserBeaconType* eddystone = [[SILBrowserBeaconType alloc] initWithName:SILBeaconEddystone andSelection:NO];
-   
-    if( oldBeaconTypes[0].isSelected) {
-        [unknown modifySelection];
-    }
-    if (oldBeaconTypes[1].isSelected) {
-        [iBeacon modifySelection];
-    }
-    if (oldBeaconTypes[2].isSelected) {
-        [altBeacon modifySelection];
-    }
-    if (oldBeaconTypes[3].isSelected) {
-        [eddystone modifySelection];
-    }
-    
     _beaconTypes = [[NSMutableArray alloc] init];
-    [_beaconTypes addObjectsFromArray:@[unknown, iBeacon, altBeacon, eddystone]];
+    [self fillBeaconTypesArray];
+    for (SILBrowserBeaconType *oldType in oldBeaconTypes) {
+        for (SILBrowserBeaconType *newType in _beaconTypes) {
+            if ([newType.beaconName isEqualToString:oldType.beaconName] && oldType.isSelected && !newType.isSelected) {
+                [newType modifySelection];
+            }
+        }
+    }
 }
 
 # pragma mark - Observers

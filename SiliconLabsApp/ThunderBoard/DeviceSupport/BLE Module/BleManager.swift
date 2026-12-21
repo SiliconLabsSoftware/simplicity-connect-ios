@@ -53,14 +53,14 @@ class BleManager: NSObject, CBCentralManagerDelegate, DeviceScanner, DeviceConne
         }
     }
     func startScanning() {
-        if powerState == .enabled {
-            let services: [CBUUID]? = nil
-            let options: [String: AnyObject]? = [ CBCentralManagerScanOptionAllowDuplicatesKey : true as AnyObject ]
-            self.central?.scanForPeripherals(withServices: services, options: options)
-        }
+        guard central?.state == .poweredOn else { return }
+        let services: [CBUUID]? = nil
+        let options: [String: AnyObject]? = [ CBCentralManagerScanOptionAllowDuplicatesKey : true as AnyObject ]
+        self.central?.scanForPeripherals(withServices: services, options: options)
     }
     
     func stopScanning() {
+        guard central?.state == .poweredOn else { return }
         self.central?.stopScan()
     }
     
@@ -75,6 +75,7 @@ class BleManager: NSObject, CBCentralManagerDelegate, DeviceScanner, DeviceConne
     }
 
     func connect(_ device: Device) {
+        guard central?.state == .poweredOn else { return }
         guard let device = device as? BleDevice else {
             fatalError()
         }
@@ -96,6 +97,7 @@ class BleManager: NSObject, CBCentralManagerDelegate, DeviceScanner, DeviceConne
     }
     
     func disconnectAllDevices() {
+        guard central?.state == .poweredOn else { return }
         
         expectingDisconnect = true
         let list = self.connectedPeripherals
@@ -135,6 +137,7 @@ class BleManager: NSObject, CBCentralManagerDelegate, DeviceScanner, DeviceConne
             //
             expectingDisconnect = true
             
+            guard self.central?.state == .poweredOn else { return }
             self.central?.cancelPeripheralConnection(pending)
             device.connectionState = .disconnected
             device.RSSI = nil

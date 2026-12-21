@@ -1,6 +1,6 @@
 //
 //  SILRealmConfiguration.swift
-//  BlueGecko
+//  Simplicity Connect
 //
 //  Created by Kamil Czajka on 28/05/2020.
 //  Copyright © 2020 SiliconLabs. All rights reserved.
@@ -9,56 +9,76 @@
 import Foundation
 import RealmSwift
 
-class SILRealmConfiguration : NSObject {
-    // Initial version of database
-    static let SchemeVersionEFR_2_0_0: UInt64 = 0
-    
-    // Updated:
-    // - removed mappings for OTA characteristics, they already have names the same as in document AN1086, page 10
-    // - removed mappings for missing services from Generic Access Profile (https://www.bluetooth.com/specifications/assigned-numbers/generic-access-profile/)
-    // - removed "search by raw advertising data" from Saved Searches's objects
-    static let SchemeVersionEFR_2_0_3: UInt64 = 1
-    
-    // Added scheme for storing advertisers
-    static let SchemeVersionEFR_2_1_0: UInt64 = 2
-    
-    // Updated:
-    // - removed mappings for Blinky and Throughput services and characteristic
-    // - added scheme for storing Gatt Configurations
-    static let SchemeVersionEFR_2_3_0: UInt64 = 3
-    
-    // Updated:
-    // - added fields for Gatt Configurations import and export
-    static let SchemeVersionEFR_2_3_2: UInt64 = 4
-    
-    // Updated:
-    // - changed type of property SILAdvertisingSetEntity.executionTime from ‘double’ to ‘int’
-    static let SchemeVersionEFR_2_6_2: UInt64 = 5
-    
+class SILRealmConfiguration: NSObject {
+
+    // MARK: - Current schema (Simplicity Connect)
+
+    /// Realm schema shipped with **Simplicity Connect 3.3.0**.
+    /// Realm stores this as an integer (`11`); it is not the app marketing version string.
+    static let schemaVersion3_3_0: UInt64 = 11
+
+    /// Realm schema with activity log partition support for Range Test TX/RX tabs.
+    static let schemaVersionActivityLogPartition: UInt64 = 12
+
+    /// Active schema for this build. Only ever increase the underlying integer.
+    static var currentSchemaVersion: UInt64 { schemaVersionActivityLogPartition }
+
+    // MARK: - Legacy schema versions (integers must never change — used for migration)
+
+    private enum LegacySchemaVersion {
+        static let efrConnect_2_0_0: UInt64 = 0
+        static let efrConnect_2_0_3: UInt64 = 1
+        static let efrConnect_2_1_0: UInt64 = 2
+        static let efrConnect_2_3_0: UInt64 = 3
+        static let efrConnect_2_3_2: UInt64 = 4
+        static let efrConnect_2_6_2: UInt64 = 5
+        static let activityLogEntries: UInt64 = 6
+        static let activityLogSessions: UInt64 = 7
+        static let activityLogSessionTitle: UInt64 = 8
+        static let activityLogReadableRows: UInt64 = 9
+        static let activityLogStructuredFields: UInt64 = 10
+        static let simplicityConnect_3_3_0: UInt64 = 11
+        static let activityLogPartition: UInt64 = 12
+    }
+
     @objc
     static func updateRealmConfigurationIfNeeded() {
         let configuration = Realm.Configuration(
-            schemaVersion: SILRealmConfiguration.SchemeVersionEFR_2_6_2,
-            migrationBlock: { migration, oldSchemeVersion in
-                if oldSchemeVersion < SILRealmConfiguration.SchemeVersionEFR_2_0_3 {
-                    SILRealmConfiguration.performUpdateDatabaseForEFR_2_0_3(migration: migration)
+            schemaVersion: currentSchemaVersion,
+            migrationBlock: { migration, oldSchemaVersion in
+                if oldSchemaVersion < LegacySchemaVersion.efrConnect_2_0_3 {
+                    performMigrationFromEfrConnect_2_0_3(migration: migration)
                 }
-                if oldSchemeVersion < SILRealmConfiguration.SchemeVersionEFR_2_1_0 { }
-                if oldSchemeVersion < SILRealmConfiguration.SchemeVersionEFR_2_3_0 {
-                    SILRealmConfiguration.performUpdateDatabaseForEFR_2_3_0(migration: migration)
+                if oldSchemaVersion < LegacySchemaVersion.efrConnect_2_3_0 {
+                    performMigrationFromEfrConnect_2_3_0(migration: migration)
                 }
-                if oldSchemeVersion < SILRealmConfiguration.SchemeVersionEFR_2_3_2 {
-                    SILRealmConfiguration.performUpdateDatabaseForEFR_2_3_2(migration: migration)
+                if oldSchemaVersion < LegacySchemaVersion.efrConnect_2_3_2 {
+                    performMigrationFromEfrConnect_2_3_2(migration: migration)
                 }
-                if oldSchemeVersion < SILRealmConfiguration.SchemeVersionEFR_2_6_2 {
-                    SILRealmConfiguration.performUpdateDatabaseForEFR_2_6_2(migration: migration)
+                if oldSchemaVersion < LegacySchemaVersion.efrConnect_2_6_2 {
+                    performMigrationFromEfrConnect_2_6_2(migration: migration)
+                }
+                // Versions 6–10 (activity log) and 11 (Simplicity Connect 3.3.0) are additive
+                // schema changes or property removals that Realm applies automatically.
+                // Users upgrading from any older EFR Connect / prior Simplicity Connect build
+                // keep their saved searches, GATT configs, advertisers, and activity logs.
+                if oldSchemaVersion < LegacySchemaVersion.simplicityConnect_3_3_0 {
+                    // v10 stored logLevel / module / event on activity log entries; v11 drops them.
+                    // Title, subtitle, and session data are preserved.
+                }
+                if oldSchemaVersion < LegacySchemaVersion.activityLogPartition {
+                    migration.enumerateObjects(ofType: SILDemoActivityLogEntryEntity.className()) { _, newObject in
+                        newObject?["partitionKey"] = ""
+                    }
                 }
             }
         )
         Realm.Configuration.defaultConfiguration = configuration
     }
-    
-    private static func performUpdateDatabaseForEFR_2_0_3(migration: Migration) {
+
+    // MARK: - Legacy manual migrations
+
+    private static func performMigrationFromEfrConnect_2_0_3(migration: Migration) {
         let servicesUUIDMappingsToRemove = [
             "1827",
             "1826",
@@ -79,10 +99,8 @@ class SILRealmConfiguration : NSObject {
         migrateServiceMappings(migration: migration, servicesUUIDMappingsToRemove: servicesUUIDMappingsToRemove)
         migrateCharacteristicMappings(migration: migration, characteristicsUUIDMappingsToRemove: characteristicsUUIDMappingsToRemove)
     }
-    
-    
-    
-    private static func performUpdateDatabaseForEFR_2_3_0(migration: Migration) {
+
+    private static func performMigrationFromEfrConnect_2_3_0(migration: Migration) {
         let servicesUUIDMappingsToRemove = [
             "DE8A5AAC-A99B-C315-0C80-60D4CBB51224",
             "BBB99E70-FFF7-46CF-ABC7-2D32C71820F2",
@@ -102,63 +120,68 @@ class SILRealmConfiguration : NSObject {
             "30CC364A-0739-268C-4926-36F112631E0C",
             "3816DF2F-D974-D915-D26E-78300F25E86E"
         ]
-        
+
         migrateServiceMappings(migration: migration, servicesUUIDMappingsToRemove: servicesUUIDMappingsToRemove)
         migrateCharacteristicMappings(migration: migration, characteristicsUUIDMappingsToRemove: characteristicsUUIDMappingsToRemove)
     }
-    
-    private static func performUpdateDatabaseForEFR_2_3_2(migration: Migration) {
-        let types = ["SILGattConfigurationEntity", "SILGattConfigurationServiceEntity", "SILGattConfigurationCharacteristicEntity", "SILGattConfigurationDescriptorEntity"]
+
+    private static func performMigrationFromEfrConnect_2_3_2(migration: Migration) {
+        let types = [
+            "SILGattConfigurationEntity",
+            "SILGattConfigurationServiceEntity",
+            "SILGattConfigurationCharacteristicEntity",
+            "SILGattConfigurationDescriptorEntity"
+        ]
         types.forEach { setDefaultValue(migration: migration, type: $0, fieldName: "_additionalXmlAttributes", value: nil) }
         types.forEach { setDefaultValue(migration: migration, type: $0, fieldName: "_additionalXmlChildren", value: nil) }
         setDefaultValue(migration: migration, type: "SILGattConfigurationEntity", fieldName: "projectEntity", value: nil)
-        addFieldsTofGattConfigurationEntities(migration: migration)
+        addFieldsToGattConfigurationEntities(migration: migration)
         setFixedVariableLength(migration: migration, type: "SILGattConfigurationCharacteristicEntity")
         setFixedVariableLength(migration: migration, type: "SILGattConfigurationDescriptorEntity")
     }
-    
-    private static func performUpdateDatabaseForEFR_2_6_2(migration: Migration) {
+
+    private static func performMigrationFromEfrConnect_2_6_2(migration: Migration) {
         migration.enumerateObjects(ofType: SILAdvertisingSetEntity.className()) { oldObject, newObject in
             let oldTime = oldObject!["executionTime"] as? NSNumber
             newObject!["executionTime"] = oldTime?.intValue ?? 0
         }
     }
-    
+
     private static func setDefaultValue(migration: Migration, type: String, fieldName: String, value: Any?) {
-        migration.enumerateObjects(ofType: type) { old, new in
+        migration.enumerateObjects(ofType: type) { _, new in
             new?[fieldName] = value
         }
     }
-    
-    private static func addFieldsTofGattConfigurationEntities(migration: Migration) {
-        migration.enumerateObjects(ofType: "SILGattConfigurationEntity") { oldObject, newObject in
+
+    private static func addFieldsToGattConfigurationEntities(migration: Migration) {
+        migration.enumerateObjects(ofType: "SILGattConfigurationEntity") { _, newObject in
             newObject?["_additionalXmlAttributes"] = "out:gatt_db.c:::header:gatt_db.h:::prefix:gattdb_:::generic_attribute_service:true"
         }
     }
-    
+
     private static func setFixedVariableLength(migration: Migration, type: String) {
-        migration.enumerateObjects(ofType: type, { oldObject, newObject in
+        migration.enumerateObjects(ofType: type, { _, newObject in
             newObject?["fixedVariableLength"] = false
         })
     }
-    
+
     private static func migrateServiceMappings(migration: Migration, servicesUUIDMappingsToRemove: [String]) {
         migration.enumerateObjects(ofType: "SILServiceMap") { oldObject, _ in
-            if  let oldObject = oldObject,
-                let uuid = oldObject["uuid"] as? String,
-                servicesUUIDMappingsToRemove.contains(uuid) {
-                    migration.delete(oldObject)
+            if let oldObject = oldObject,
+               let uuid = oldObject["uuid"] as? String,
+               servicesUUIDMappingsToRemove.contains(uuid) {
+                migration.delete(oldObject)
             }
         }
     }
-    
+
     private static func migrateCharacteristicMappings(migration: Migration, characteristicsUUIDMappingsToRemove: [String]) {
-         migration.enumerateObjects(ofType: "SILCharacteristicMap") { oldObject, _ in
-             if  let oldObject = oldObject,
-                 let uuid = oldObject["uuid"] as? String,
-                 characteristicsUUIDMappingsToRemove.contains(uuid) {
-                     migration.delete(oldObject)
-             }
-         }
+        migration.enumerateObjects(ofType: "SILCharacteristicMap") { oldObject, _ in
+            if let oldObject = oldObject,
+               let uuid = oldObject["uuid"] as? String,
+               characteristicsUUIDMappingsToRemove.contains(uuid) {
+                migration.delete(oldObject)
+            }
+        }
     }
 }

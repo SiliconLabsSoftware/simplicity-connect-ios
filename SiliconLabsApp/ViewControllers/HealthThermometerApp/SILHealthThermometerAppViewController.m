@@ -20,6 +20,7 @@
 #import <SVProgressHUD/SVProgressHUD.h>
 #import "SILConstants.h"
 #import "UIImage+SILImages.h"
+#import "BlueGecko-Swift.h"
 
 typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
     SILThermometerUnitControlTypeFahenheit = 0,
@@ -44,6 +45,8 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 @property (assign, nonatomic) BOOL isConnected;
 @property (weak, nonatomic) IBOutlet UIStackView *presentationSpace;
 @property (nonatomic, strong) CBCentralManager *bluetoothManager;
+@property (nonatomic, strong) SILHealthThermometerActivityLogHelper *activityLogHelper;
+@property (assign, nonatomic) BOOL didTearDown;
 
 @end
 
@@ -112,11 +115,100 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 #pragma mark - Setup
 
 - (void)setup {
-    [self setupCustomBackButton];
     [self setupDeviceInfo];
     [self setupTypeControl];
     [self setupMeasurementCollectionView];
+    [self setupActivityLogBarButton];
     [self updateRecentMeasurement];
+}
+
+- (void)setupActivityLogBarButton {
+    UIBarButtonItem *barButton = [[UIBarButtonItem alloc] initWithImage:[UIImage imageNamed:@"logsIcon"]
+                                                                  style:UIBarButtonItemStylePlain
+                                                                 target:self
+                                                                 action:@selector(activityLogBarButtonTapped:)];
+    self.navigationItem.rightBarButtonItem = barButton;
+}
+
+- (void)activityLogBarButtonTapped:(UIBarButtonItem *)sender {
+    [self openActivityLog];
+}
+
+- (void)openActivityLog {
+    SILDemoActivityLogViewController *logViewController = [SILDemoActivityLogViewController makeCurrentSessionViewController];
+    [self.navigationController pushViewController:logViewController animated:YES];
+}
+
+- (BOOL)isPeripheralCurrentlyConnected {
+    return self.connectedPeripheral != nil && self.connectedPeripheral.state == CBPeripheralStateConnected;
+}
+
+- (void)tearDownWithEndReason:(NSString *)endReason disconnect:(BOOL)disconnect {
+    if (self.didTearDown) {
+        return;
+    }
+    self.didTearDown = YES;
+
+    NSString *deviceName = self.connectedPeripheral.name ?: self.deviceNameLabel.text;
+    if (deviceName.length == 0) {
+        deviceName = @"Device";
+    }
+
+    if ([endReason isEqualToString:@"bluetooth_disabled"]) {
+        [self.activityLogHelper logBluetoothDisabled];
+    } else if (disconnect && [self isPeripheralCurrentlyConnected]) {
+        [self.activityLogHelper logDemoStoppedWithDeviceName:deviceName];
+        [self disconnectPeripheral];
+    }
+
+    [self.activityLogHelper endSessionWithReason:endReason];
+}
+
+- (void)exitDemoFromUserBackAction {
+    NSString *deviceName = self.connectedPeripheral.name ?: self.deviceNameLabel.text;
+    if (deviceName.length == 0) {
+        deviceName = @"Device";
+    }
+
+    BOOL wasConnected = [self isPeripheralCurrentlyConnected];
+    UINavigationController *navigationController = self.navigationController;
+    __weak UINavigationController *weakNavigationController = navigationController;
+    NSArray<UIViewController *> *viewControllers = navigationController.viewControllers;
+    NSUInteger selfIndex = [viewControllers indexOfObject:self];
+    UIViewController *destinationViewController = (selfIndex != NSNotFound && selfIndex > 0) ? viewControllers[selfIndex - 1] : nil;
+
+    if (wasConnected) {
+        [SVProgressHUD showErrorWithStatus:@"Disconnecting Thermometer..."];
+    }
+
+    [self tearDownWithEndReason:@"user_exit" disconnect:YES];
+
+    void (^finishExit)(void) = ^{
+        [SVProgressHUD dismiss];
+        if (wasConnected && destinationViewController != nil) {
+            NSString *message = [NSString stringWithFormat:@"%@ disconnected.", deviceName];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [destinationViewController showToastWithMessage:message
+                                                      toastType:ToastTypeDisconnectionError
+                                                     completion:^{}];
+            });
+        }
+    };
+
+    if (wasConnected) {
+        // Allow the disconnect to propagate before the central manager loses scope.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [weakNavigationController popViewControllerAnimated:YES];
+            finishExit();
+        });
+    } else {
+        [navigationController popViewControllerAnimated:YES];
+        finishExit();
+    }
+}
+
+- (void)leftAlignedTitleBackAction {
+    [self exitDemoFromUserBackAction];
 }
 
 - (void)setupDeviceInfo {
@@ -209,28 +301,10 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
     }
 }
 
-- (void)setupCustomBackButton {
-    UIButton *button = [[UIButton alloc] initWithFrame:CGRectMake(0, 0, 60, 44)];
-    [button setImage:[UIImage imageNamed:SILImageNameBackIcon] forState:UIControlStateNormal];
-    button.contentEdgeInsets = UIEdgeInsetsMake(8, 0, 8, 16);
-    [button addTarget:self action:@selector(disconnectedAndPop) forControlEvents:UIControlEventTouchUpInside];
-    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:button];
-}
-
 #pragma mark - UIViewController
 
 - (void)disconnectedAndPop {
-    if (self.isConnected) {
-        [SVProgressHUD showErrorWithStatus:@"Disconnecting Thermometer..."];
-        [self disconnectPeripheral];
-
-        // If the peripheral is disconnected too close to the centralManager being released, the central manager won't
-        //      send the disconnect message before being released. Adding a brief pause ensures that the messages are
-        //      sent before the centralManager loses scope.
-        [self.navigationController performSelector:@selector(popViewControllerAnimated:) withObject:@(YES) afterDelay:1.5];
-    } else {
-        [self.navigationController popViewControllerAnimated:YES];
-    }
+    [self exitDemoFromUserBackAction];
 }
 
 - (void)viewDidLoad {
@@ -239,6 +313,9 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
     [self setup];
     self.temperatureMeasurements = [NSMutableArray array];
     [self setLeftAlignedTitle:@"Health Thermometer"];
+
+    self.activityLogHelper = [[SILHealthThermometerActivityLogHelper alloc] init];
+    [self.activityLogHelper startSession];
     
     if(!self.bluetoothManager) {
         NSDictionary *options = @{CBCentralManagerOptionShowPowerAlertKey: @NO};
@@ -257,11 +334,9 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
 
-    if (self.isConnected) {
-        [self disconnectPeripheral];
+    if ([self isMovingFromParentViewController] || [self isBeingDismissed]) {
+        [self tearDownWithEndReason:@"user_exit" disconnect:YES];
     }
-    
-    [self.navigationController popViewControllerAnimated:NO];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -282,7 +357,7 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer
 {
     if ([gestureRecognizer isEqual: self.navigationController.interactivePopGestureRecognizer]) {
-        [self.navigationController popToViewController: self animated:YES];
+        [self tearDownWithEndReason:@"user_exit" disconnect:YES];
         return TRUE;
     }
     return FALSE;
@@ -308,9 +383,11 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
     if ([self.connectedPeripheral state] == CBPeripheralStateConnected) {
         self.isConnected = YES;
         self.connectedPeripheral.delegate = self;
+        [self.activityLogHelper logSessionStartIfNeededWithDeviceName:self.connectedPeripheral.name ?: @"Unknown"];
         if ([self.connectedPeripheral services].count > 0) {
             [self discoverPeripheralCharacteristicsForServices];
         } else {
+            [self.activityLogHelper logDiscoverServicesRequest];
             [self.connectedPeripheral discoverServices:self.centralManager.serviceUUIDs];
         }
     } else if ([self.connectedPeripheral state] == CBPeripheralStateDisconnected) {
@@ -324,6 +401,7 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 }
 
 - (void)discoverPeripheralCharacteristicsForServices {
+    [self.activityLogHelper logDiscoverCharacteristicsRequestWithServices:self.connectedPeripheral.services];
     for (CBService *service in self.connectedPeripheral.services) {
         [self.connectedPeripheral discoverCharacteristics:@[
                                                             [CBUUID UUIDWithString:SILCharacteristicNumberTemperatureMeasurement],
@@ -348,6 +426,7 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 
 - (void)centralManagerDidUpdateState:(CBCentralManager *)central {
     if (central.state == CBManagerStatePoweredOff) {
+        [self tearDownWithEndReason:@"bluetooth_disabled" disconnect:NO];
         [self showAlert:@"You will be redirected to the home screen. Turn on Bluetoooth to use Health Thermometer"];
     }
 }
@@ -370,7 +449,8 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 }
 
 - (void)handleCentralManagerDidDisconnectPeripheralNotification:(NSNotification *)notification {
-    [self disconnectPeripheral];
+    [self.activityLogHelper logDisconnected];
+    [self tearDownWithEndReason:@"device_disconnected" disconnect:NO];
     [self resetConnectedPeripheralData];
     [self postNotIntentionallyBackFromThermometerNotification];
     [self.navigationController popViewControllerAnimated:YES];
@@ -383,6 +463,7 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 #pragma mark - CBPeripheralDelegate
 
 - (void)peripheral:(CBPeripheral *)peripheral didDiscoverServices:(NSError *)error {
+    [self.activityLogHelper peripheral:peripheral didDiscoverServices:error];
     if (error) {
         NSLog(@"didDiscoverServices error: %@", error);
     } else {
@@ -394,25 +475,30 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 // DidDiscoverCharacteristicsForService call
 - (void)peripheral:(CBPeripheral *)peripheral didDiscoverCharacteristicsForService:(CBService *)service error:(NSError *)error {
 
+    [self.activityLogHelper peripheral:peripheral didDiscoverCharacteristicsForService:service error:error];
+
     if (error) {
         NSLog(@"didDiscoverCharacteristicsForService: %@ error: %@", service, error);
     } else {
         NSLog(@"didDiscoverCharacteristicsForService: %@ characteristics: %@", [peripheral services], service.characteristics);
         for (CBCharacteristic *characteristic in service.characteristics) {
-            // NSLog(@"didDiscoverCharacteristicsForService: %@",service);
-            // NSLog(@"char uuid %@", characteristic.UUID);
             if ([characteristic.UUID isEqual:[CBUUID UUIDWithString:SILCharacteristicNumberTemperatureMeasurement]]) {
                 self.temperatureMeasurementCharacteristic = characteristic;
                 [peripheral setNotifyValue:YES forCharacteristic:characteristic];
             } else if ([characteristic.UUID isEqual:[CBUUID UUIDWithString:SILCharacteristicNumberTemperatureMeasurementType]]) {
-                // Read Characteristic Type
+                [self.activityLogHelper logReadRequestForCharacteristic:characteristic];
                 [peripheral readValueForCharacteristic:characteristic];
             }
         }
     }
 }
 
+- (void)peripheral:(CBPeripheral *)peripheral didUpdateNotificationStateForCharacteristic:(CBCharacteristic *)characteristic error:(NSError *)error {
+    [self.activityLogHelper peripheral:peripheral didUpdateNotificationStateForCharacteristic:characteristic error:error];
+}
+
 - (void)peripheral:(CBPeripheral *)peripheral didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic error:(NSError *)error {
+    [self.activityLogHelper peripheral:peripheral didUpdateValueForCharacteristic:characteristic error:error];
     if (error) {
         NSLog(@"didUpdateValueForCharacteristic: %@ error: %@", characteristic, error);
     } else {
@@ -475,6 +561,7 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
 
         self.connectedPeripheral = peripheral.peripheral;
         self.deviceNameLabel.text = self.connectedPeripheral.name;
+        [self.activityLogHelper logSessionStartIfNeededWithDeviceName:self.connectedPeripheral.name ?: @"Unknown"];
         [self registerForBluetoothControllerNotifications];
         [self preparePeripheral];
     }];
@@ -490,11 +577,12 @@ typedef NS_ENUM(NSInteger, SILThermometerUnitControlType) {
     [self.devicePopoverController dismissPopoverAnimated:YES completion:nil];
     self.devicePopoverController = nil;
 
+    [self tearDownWithEndReason:@"user_exit" disconnect:NO];
     [self.navigationController popViewControllerAnimated:YES];
 }
 
 - (IBAction)backButtonWasTapped:(id)sender {
-    [self.navigationController popViewControllerAnimated:NO];
+    [self exitDemoFromUserBackAction];
 }
 
 @end

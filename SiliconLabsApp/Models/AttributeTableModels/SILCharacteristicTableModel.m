@@ -16,7 +16,8 @@
 #import "BlueGecko.pch"
 #import "SILEncodingPseudoFieldRowModel.h"
 
-#import <Crashlytics/Crashlytics.h>
+//#import <Crashlytics/Crashlytics.h>
+#import "BlueGecko-Swift.h"
 
 @interface SILCharacteristicTableModel()
 @property (strong, nonatomic) SILCharacteristicFieldBuilder *fieldBuilder;
@@ -134,14 +135,14 @@
         NSLog(@" lastReadValue = %@", self.lastReadValue);
         NSInteger readIndex = 0;
         
-        [CrashlyticsKit setObjectValue:self.bluetoothModel.name forKey:@"characteristic_name"];
-        [CrashlyticsKit setObjectValue:characteristic.value forKey:@"characteristic_value"];
+        //[CrashlyticsKit setObjectValue:self.bluetoothModel.name forKey:@"characteristic_name"];
+        //[CrashlyticsKit setObjectValue:characteristic.value forKey:@"characteristic_value"];
         for (NSObject<SILCharacteristicFieldRow> *fieldRowModel in self.fieldTableRowModels) {
             NSArray *fieldRequirements = fieldRowModel.fieldModel.requirements;
             fieldRowModel.delegate = self;
             if (!fieldRequirements || [self isFieldMetRequirement:fieldRowModel]) {
                 fieldRowModel.requirementsSatisfied = YES;
-                [CrashlyticsKit setObjectValue:@(readIndex) forKey:@"read_index"];
+                //[CrashlyticsKit setObjectValue:@(readIndex) forKey:@"read_index"];
                 NSInteger readLength = [fieldRowModel consumeValue:self.lastReadValue fromIndex:readIndex];
                 readIndex += readLength;
             } else {
@@ -163,7 +164,9 @@
     if (!self.canWrite) {
         if (error != nil) {
             *error = [NSError errorWithDomain:@"Characteristic is not writable" code:-1 userInfo:nil];
-            [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"OTA writeToPeripheral: Characteristic is not writable " andPeripheral:peripheral andError:*error]];
+            if ([SILBrowserActivityLogHelper shared].isSessionActive) {
+                [[SILBrowserActivityLogHelper shared] logWriteRequestForCharacteristic:self.characteristic data:[NSData data]];
+            }
         }
         return NO;
     }
@@ -175,14 +178,16 @@
     if (!dataToWrite) {
         if (error != nil) {
             *error = [NSError errorWithDomain:@"Data is out of range" code:-1 userInfo:nil];
-            [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"OTA writeToPeripheral: Data is out of range " andPeripheral:peripheral andError:*error]];
         }
         return NO;
     }
     
     writeType = [self checkIfCharacteristicSupportsChosenWriteType:writeType];
+    // Issue the BLE write first so activity logging cannot delay OTA control bytes.
     [peripheral writeValue:dataToWrite forCharacteristic:self.characteristic type:writeType];
-    [self postRegisterLogNotification: [SILLogDataModel prepareLogDescriptionForWriteValueOfCharacteristic:self.characteristic andPeripheral:peripheral andError:*error andData:dataToWrite]];
+    if ([SILBrowserActivityLogHelper shared].isSessionActive) {
+        [[SILBrowserActivityLogHelper shared] logWriteRequestForCharacteristic:self.characteristic data:dataToWrite];
+    }
         
     return YES;
 }

@@ -53,6 +53,8 @@ class SILThroughputPeripheralManager: NSObject, SILThroughputPeripheralManagerTy
     var state: SILObservable<CBManagerState> = SILObservable(initialValue: .unknown)
     var isSubscribed: SILObservable<Bool> = SILObservable(initialValue: false)
     var throughputResult: SILObservable<SILThroughputResult> = SILObservable(initialValue: SILThroughputResult(sender: .none, testType: .none, valueInBits: 0))
+
+    weak var activityLogHelper: SILThroughputActivityLogHelper?
     
     private var peripheralManager: CBPeripheralManager!
     private var subscriber: SILThroughputSubscriber = SILThroughputSubscriber()
@@ -72,6 +74,8 @@ class SILThroughputPeripheralManager: NSObject, SILThroughputPeripheralManagerTy
     private var dataSize = 0
     private var checkIfEFRSubscribedTimer: Timer?
     private var packetSentCount = 0
+    private var lastPhoneThroughputBits = 0
+    private var activePhoneTestType = SILThroughputTestType.none
     
     override init() {
         super.init()
@@ -84,12 +88,14 @@ class SILThroughputPeripheralManager: NSObject, SILThroughputPeripheralManagerTy
             debugPrint("START ADVERTISING!")
             peripheralManager.add(throughputService!)
             peripheralManager.startAdvertising(nil)
+            activityLogHelper?.logAdvertisingStarted()
         }
     }
-    
+
     func stopAdvertising() {
         if state.value == .poweredOn {
             debugPrint("DID STOP ADVERTISING!")
+            activityLogHelper?.logAdvertisingStopped()
             peripheralManager.delegate = nil
             peripheralManager.stopAdvertising()
             peripheralManager.removeAllServices()
@@ -133,6 +139,10 @@ class SILThroughputPeripheralManager: NSObject, SILThroughputPeripheralManagerTy
             return
         }
 
+        activePhoneTestType = type
+        activityLogHelper?.logPhoneToEFRTestStarted(type: type, pduSize: dataSize)
+        activityLogHelper?.logWriteRequestTransmissionOn(active: true)
+
         self.peripheralManager.updateValue(SILThroughputPeripheralGATTDatabase.ThroughputService.TransmissionOn.WriteValues.active, for: transmissionOnCharacteristic!, onSubscribedCentrals: nil)
         
         writeToCharTimer = Timer.scheduledTimer(withTimeInterval: timeInterval, repeats: true, block: { timer in
@@ -156,7 +166,14 @@ class SILThroughputPeripheralManager: NSObject, SILThroughputPeripheralManagerTy
         let timeBetweenUIUpdates = TimeInterval(0.2)
         releaseTimer = Timer.scheduledTimer(withTimeInterval: timeBetweenUIUpdates, repeats: true, block: { timer in
             debugPrint("RELEASE FROM PHONE \(self.throughputCountInBits)")
-            self.throughputResult.value = SILThroughputResult(sender: .phoneToEFR, testType: type, valueInBits: self.throughputCountInBits * 5)
+            let bits = self.throughputCountInBits * 5
+            self.lastPhoneThroughputBits = bits
+            self.activityLogHelper?.logLiveTransferProgress(direction: .phoneToEFR,
+                                                            testType: type,
+                                                            packetCount: self.packetSentCount,
+                                                            intervalThroughputBits: bits,
+                                                            pduSize: self.dataSize)
+            self.throughputResult.value = SILThroughputResult(sender: .phoneToEFR, testType: type, valueInBits: bits)
             self.throughputCountInBits = 0
         })
         
@@ -170,18 +187,25 @@ class SILThroughputPeripheralManager: NSObject, SILThroughputPeripheralManagerTy
     func stopTest() {
         writeToCharTimer?.invalidate()
         releaseTimer?.invalidate()
+        let packets = packetSentCount
+        let bits = lastPhoneThroughputBits
+        let testType = activePhoneTestType
         throughputCountInBits = 0
         packetNumber = 1
         dataSize = 0
         throughputResult.value = SILThroughputResult(sender: .none, testType: .none, valueInBits: 0)
-        
-        debugPrint("CNT: \(self.packetSentCount)")
-        self.packetSentCount = 0
-        
+
+        debugPrint("CNT: \(packets)")
+        activityLogHelper?.logPhoneToEFRTestStopped(packetCount: packets, throughputBits: bits)
+        packetSentCount = 0
+        lastPhoneThroughputBits = 0
+        activePhoneTestType = .none
+
         let timeToEnsureThatDisableMessageIsSentAfterLastDataPacket = TimeInterval(0.2)
         _ = Timer.scheduledTimer(withTimeInterval: timeToEnsureThatDisableMessageIsSentAfterLastDataPacket, repeats: false, block: { timer in
             timer.invalidate()
             debugPrint("SEND DISABLE TEST SIGNAL")
+            self.activityLogHelper?.logWriteRequestTransmissionOn(active: false)
             self.peripheralManager.updateValue(SILThroughputPeripheralGATTDatabase.ThroughputService.TransmissionOn.WriteValues.disable, for: self.transmissionOnCharacteristic!, onSubscribedCentrals: nil)
         })
     }
@@ -233,6 +257,8 @@ class SILThroughputPeripheralManager: NSObject, SILThroughputPeripheralManagerTy
         
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral, didSubscribeTo characteristic: CBCharacteristic) {
         debugPrint("DID SUBSCRIBE TO \(characteristic.uuid) BY \(central.identifier.uuidString)!")
+        activityLogHelper?.logCentralSubscribed(characteristicUUID: characteristic.uuid,
+                                                centralIdentifier: central.identifier.uuidString)
         increaseThroughput(central: central)
         
         if self.subscriber.subscriber == nil {
@@ -244,8 +270,9 @@ class SILThroughputPeripheralManager: NSObject, SILThroughputPeripheralManagerTy
         
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom characteristic: CBCharacteristic) {
         debugPrint("DID UNSUBSCRIBE FROM!")
+        activityLogHelper?.logCentralUnsubscribed(characteristicUUID: characteristic.uuid)
     }
-    
+
     func peripheralManagerIsReady(toUpdateSubscribers peripheral: CBPeripheralManager) {
         debugPrint("OVERFLOW!!!!")
     }

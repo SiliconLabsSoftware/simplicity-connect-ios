@@ -17,6 +17,7 @@ protocol SILAWSIoTHomeViewModelProtocol {
 
 class SILAWSIoTHomeViewModel: NSObject {
     var SILAWSIoTHomeViewModelDelegate: SILAWSIoTHomeViewModelProtocol?
+    weak var activityLogHelper: SILAWSIoTActivityLogHelper?
     
     @objc var connected = false
     @objc var iotManager: AWSIoTManager!
@@ -30,12 +31,7 @@ class SILAWSIoTHomeViewModel: NSObject {
     init(SILAWSIoTHomeViewModelDelegate: SILAWSIoTHomeViewModelProtocol? = nil) {
         super.init()
         self.SILAWSIoTHomeViewModelDelegate = SILAWSIoTHomeViewModelDelegate
-        //let uuid = UUID().uuidString
         connected = false
-        let credentialsProvider = AWSCognitoCredentialsProvider(regionType:AWS_REGION,
-                                                                identityPoolId:IDENTITY_POOL_ID)
-        initializeControlPlane(credentialsProvider: credentialsProvider)
-        initializeDataPlane(credentialsProvider: credentialsProvider)
     }
     
     // MARK: AWS IoT initial setup
@@ -87,6 +83,7 @@ class SILAWSIoTHomeViewModel: NSObject {
                 self.handleConnectViaCert()
             }
         }else{
+            activityLogHelper?.logMQTTDisconnectRequested()
             handleDisconnect()
         }
     }
@@ -99,8 +96,11 @@ class SILAWSIoTHomeViewModel: NSObject {
         print(certificateId ?? "No certificateId")
         
         if (certificateId == nil) {
+            let certificateFileName = certificateFileName(from: selectedCertificate)
+            activityLogHelper?.logCertificateImportStarted(fileName: certificateFileName)
             let certificateIdInBundle = searchForExistingCertificateIdInBundle { error in
                 print("Certificate import error: \(error)")
+                self.activityLogHelper?.logCertificateFailed(error: error.localizedDescription)
                 // Call mqttEventCallback with a custom error status
                 self.mqttEventCallback(.connectionRefused, error: error)
             }
@@ -108,6 +108,7 @@ class SILAWSIoTHomeViewModel: NSObject {
             if (certificateIdInBundle == nil) {
                 
                 createCertificateIdAndStoreinNSUserDefaults(onSuccess: {generatedCertificateId in
+                    self.activityLogHelper?.logCertificateCreated()
                     let uuid = UUID().uuidString
                     self.iotDataManager.connect(
                         withClientId: uuid,
@@ -119,9 +120,13 @@ class SILAWSIoTHomeViewModel: NSObject {
                     )
                 }, onFailure: {error in
                     print("Received error: \(error)")
+                    self.activityLogHelper?.logCertificateFailed(error: error.localizedDescription)
+                    self.mqttEventCallback(.connectionError, error: error)
                 })
             }
         } else {
+            let fileName = certificateFileName(from: certificateId)
+            activityLogHelper?.logCertificateReused(fileName: fileName)
             let uuid = UUID().uuidString;
             // Connect to the AWS IoT data plane service w/o certificate
             self.iotDataManager.connect(
@@ -187,6 +192,7 @@ class SILAWSIoTHomeViewModel: NSObject {
             // our identity from the PKCS12 file in the bundle.
             defaults.set(certId, forKey:"certificateId")
             defaults.set("from-bundle", forKey:"certificateArn")
+            activityLogHelper?.logCertificateImported(fileName: certificateFileName(from: certId))
             DispatchQueue.main.async {
                 print("Final uuid:= \(uuid)")
                 print("Final ctrid:= \(certId)")
@@ -202,6 +208,7 @@ class SILAWSIoTHomeViewModel: NSObject {
             }
         } else {
             let error = NSError(domain: "PKCS12", code: -2, userInfo: [NSLocalizedDescriptionKey: "Please enter a valid certificate and its corresponding password."])
+            activityLogHelper?.logCertificateFailed(error: error.localizedDescription)
             onFailure(error)
             return nil
         }
@@ -237,6 +244,7 @@ class SILAWSIoTHomeViewModel: NSObject {
             self.iot.attachPrincipalPolicy(attachPrincipalPolicyRequest!).continueWith (block: { (task) -> AnyObject? in
                 if let error = task.error {
                     print("Failed: [\(error)]")
+                    self.activityLogHelper?.logCertificateFailed(error: error.localizedDescription)
                     onFailure(error)
                 } else  {
                     print("result: [\(String(describing: task.result))]")
@@ -253,45 +261,58 @@ class SILAWSIoTHomeViewModel: NSObject {
         }
     }
     
+    private func certificateFileName(from path: String?) -> String {
+        guard let path, !path.isEmpty else { return "Not selected" }
+        return URL(fileURLWithPath: path).lastPathComponent
+    }
+
     // MARK: Handel Connect via Certificate
     func mqttEventCallback( _ status: AWSIoTMQTTStatus, error: Error? ) {
         DispatchQueue.main.async {
             print("connection status = \(status.rawValue)")
-            
+            let message: String
             switch status {
             case .connecting:
                 print( "connecting" )
-                
+                self.activityLogHelper?.logMQTTStatus(status, message: "Connecting to AWS IoT")
+                return
+
             case .connected:
                 print("Connected" )
                 self.connected = true
-                self.SILAWSIoTHomeViewModelDelegate?.notifyAWSIoTConnectionStatus(isConeected: self.connected, status: status, msg: "Successfully Connected")
+                message = "Successfully Connected"
+                self.SILAWSIoTHomeViewModelDelegate?.notifyAWSIoTConnectionStatus(isConeected: self.connected, status: status, msg: message)
+                self.activityLogHelper?.logMQTTStatus(status, message: message)
+                NotificationCenter.default.post( name: Notification.Name(rawValue: "connectionStatusChanged"), object: self )
+                return
 
             case .disconnected:
                 print("Disconnected")
                 self.connected = false
-                self.SILAWSIoTHomeViewModelDelegate?.notifyAWSIoTConnectionStatus(isConeected: self.connected, status: status, msg: "Disconnected")
+                message = error.map { "Disconnected: \($0.localizedDescription)" } ?? "Disconnected"
                 
             case .connectionRefused:
                 print( "Connection Refused" )
                 self.connected = false
-                self.SILAWSIoTHomeViewModelDelegate?.notifyAWSIoTConnectionStatus(isConeected: self.connected, status: status, msg: "Connection Refused: \(error?.localizedDescription ?? "")")
+                message = "Connection Refused: \(error?.localizedDescription ?? "AWS IoT rejected the MQTT connection")"
                 
             case .connectionError:
                 print( "Connection Error" )
                 self.connected = false
-                self.SILAWSIoTHomeViewModelDelegate?.notifyAWSIoTConnectionStatus(isConeected: self.connected, status: status, msg: "Connection Error: \(error?.localizedDescription ?? "")")
+                message = "Connection Error: \(error?.localizedDescription ?? "Unable to establish MQTT connection")"
                 
             case .protocolError:
                 print( "Protocol Error" )
                 self.connected = false
-                self.SILAWSIoTHomeViewModelDelegate?.notifyAWSIoTConnectionStatus(isConeected: self.connected, status: status, msg: "Protocol Error: connection status = \(status.rawValue)")
+                message = "Protocol Error: \(error?.localizedDescription ?? "MQTT protocol error (status \(status.rawValue))")"
             default:
                 print("unknown state: \(status.rawValue)")
                 self.connected = false
-                self.SILAWSIoTHomeViewModelDelegate?.notifyAWSIoTConnectionStatus(isConeected: self.connected, status: status, msg: "unknown state: \(status.rawValue)")
+                message = "Unknown MQTT state: \(status.rawValue)"
             }
-            
+
+            self.activityLogHelper?.logMQTTStatus(status, message: message)
+            self.SILAWSIoTHomeViewModelDelegate?.notifyAWSIoTConnectionStatus(isConeected: self.connected, status: status, msg: message)
             NotificationCenter.default.post( name: Notification.Name(rawValue: "connectionStatusChanged"), object: self )
         }
     }

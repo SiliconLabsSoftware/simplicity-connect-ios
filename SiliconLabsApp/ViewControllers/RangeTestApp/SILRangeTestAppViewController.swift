@@ -36,6 +36,7 @@ fileprivate struct Constants {
 class SILRangeTestAppViewController: UIViewController {
     var app: SILApp!
     var viewModel: SILRangeTestAppViewModel!
+    private var didTearDown = false
     
     @IBOutlet weak var contentView: UIView!
     @IBOutlet private weak var txViewContainer: UIView!
@@ -76,11 +77,25 @@ class SILRangeTestAppViewController: UIViewController {
     override func willMove(toParent parent: UIViewController?) {
         super.willMove(toParent: parent)
         
-        if (parent == nil) {
-            self.viewModel.disconnect()
-            
+        if parent == nil {
+            tearDownFromPop()
             UIApplication.shared.isIdleTimerDisabled = false;
         }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isMovingFromParent || isBeingDismissed {
+            tearDownFromPop()
+        }
+    }
+    
+    private func tearDownFromPop() {
+        guard !didTearDown else { return }
+        didTearDown = true
+        let deviceName = viewModel.peripheral.deviceName() ?? "Unknown"
+        viewModel.activityLogHelperForTeardown()?.logDemoStopped(deviceName: deviceName, mode: viewModel.mode)
+        viewModel.disconnect()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -89,7 +104,9 @@ class SILRangeTestAppViewController: UIViewController {
     }
     
     deinit {
-        self.viewModel.disconnect()
+        if !didTearDown {
+            viewModel.disconnect()
+        }
     }
     
     private func setTabDeviceName() {
@@ -505,7 +522,8 @@ extension SILRangeTestAppViewController {
 // MARK: - Chart configuration
 extension SILRangeTestAppViewController {
     fileprivate func chartAdd(value: Double) {
-        let x = Double((chartView.lineData?.dataSets.first?.entryCount)!)
+        guard let dataSet = chartView.lineData?.dataSets.first else { return }
+        let x = Double(dataSet.entryCount)
         let entry = ChartDataEntry(x: x, y: value)
         
         _ = chartView.lineData?.dataSets.first?.addEntry(entry)

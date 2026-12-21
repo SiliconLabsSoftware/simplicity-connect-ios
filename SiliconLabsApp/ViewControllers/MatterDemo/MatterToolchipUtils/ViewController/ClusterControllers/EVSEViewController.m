@@ -12,6 +12,7 @@
 #import "DefaultsUtils.h"
 #import "DeviceSelector.h"
 #import "MatterHomeViewController.h"
+#import "SILMatterClusterActivityLogSupport.h"
 
 typedef NS_ENUM(NSInteger, EVSEChargingState) {
     EVSEChargingStateNotPluggedIn = 0,
@@ -36,6 +37,11 @@ NSMutableArray * deviceListEVSE;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
     deviceListEVSE = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
     self.parsedModes = @[];
     self.modeLabels = @[];
@@ -47,16 +53,20 @@ NSMutableArray * deviceListEVSE;
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     [self readOnlineOfflineStatus];
 }
 
 - (void) viewDidAppear:(BOOL)animated {
-    [super viewWillAppear:animated];
+    [super viewDidAppear:animated];
     [self readEVSECurrentStatus];
 }
 
 - (void)viewDidDisappear:(BOOL)animated{
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     NSDictionary* userInfo = @{@"controller": @"EVSEViewController"};
     [[NSNotificationCenter defaultCenter]
      postNotificationName:@"controllerNotification"
@@ -368,6 +378,7 @@ NSMutableArray * deviceListEVSE;
                                                        queue:dispatch_get_main_queue()];
             
             [descriptorCluster readAttributeDeviceListWithCompletionHandler:^(NSArray * _Nullable value, NSError * _Nullable error) {
+                 [SILMatterClusterActivityLogSupport logDescriptorResultWithHelper:self.activityLogHelper error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     return;
@@ -459,6 +470,7 @@ NSMutableArray * deviceListEVSE;
     NSLog(@"deviceListTemp:=== %@",deviceListEVSE);
     [SVProgressHUD dismiss];
     if([connected isEqualToString:@"0"]){
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:node_id reason:@"Device is offline"];
         [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
     }
 }

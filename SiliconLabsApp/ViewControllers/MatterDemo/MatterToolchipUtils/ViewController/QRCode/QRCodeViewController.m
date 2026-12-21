@@ -9,6 +9,7 @@
 #import "DeviceSelector.h"
 #import "UIButton+SILMatterStyle.h"
 #import "UIColor+SILColors.h"
+#import "BlueGecko-Swift.h"
 #import <Matter/MTRDeviceAttestationDelegate.h>
 #import <Matter/MTRSetupPayload.h>
 #import <Matter/Matter.h>
@@ -49,6 +50,12 @@
 @property (strong, nonatomic) MTRDescriptorClusterDeviceTypeStruct * descriptorClusterDeviceTypeStruct;
 @property (strong, nonatomic) NSMutableArray * deviceListTemp;
 @property (strong, nonatomic) UITextField * passTextField;
+@property (nonatomic, assign) BOOL didLogQRDetectionThisSession;
+@property (nonatomic, assign) BOOL isProcessingScannedQR;
+@property (nonatomic, copy) NSString *commissioningPhase;
+@property (nonatomic, strong, nullable) NSError *lastCommissioningError;
+@property (nonatomic, assign) BOOL networkCredentialsWereSent;
+@property (nonatomic, assign) BOOL attestationDidFail;
 
 @end
 
@@ -135,6 +142,10 @@ UIButton * backButton;
 - (void)viewDidLoad {
     [super viewDidLoad];
     [self setupUI];
+    [self.activityLogHelper logCommissioningScreenOpened];
+    [self.activityLogHelper resetCommissioningGuideStepTracking];
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepDeviceInCommissioningMode
+                                                details:@"Triggered by: App\nAction: Administrator opened Matter commissioning\nRequirement: Accessory must be in commissioning mode (Standard or User-Directed)"];
     
     savedStrQrCode = @"";
     savedError = nil;
@@ -153,15 +164,62 @@ UIButton * backButton;
     _deviceListVal = [[NSUserDefaults standardUserDefaults] valueForKey:@"DEVICE_LIST"];
     
     isThread = @"";
+    self.commissioningPhase = @"Commissioning started";
+    self.lastCommissioningError = nil;
+    self.networkCredentialsWereSent = NO;
+    self.attestationDidFail = NO;
     
     [self setLeftAlignedTitle: @"Back"];
+}
+
+- (void)updateCommissioningPhase:(NSString *)phase {
+    self.commissioningPhase = phase;
+}
+
+- (void)recordCommissioningError:(NSError * _Nullable)error {
+    if (error != nil) {
+        self.lastCommissioningError = error;
+    }
+}
+
+- (SILMatterCommissioningTransport)currentCommissioningTransport {
+    if (isThread == nil || [isThread length] == 0) {
+        return SILMatterCommissioningTransportUnknown;
+    }
+    return [isThread isEqualToString:@"THREAD"] ? SILMatterCommissioningTransportThread : SILMatterCommissioningTransportWifi;
+}
+
+- (void)logCommissioningStatusUpdate:(int)status {
+    NSString *vendorId = _setupPayload.vendorID ? [NSString stringWithFormat:@"%@", _setupPayload.vendorID] : @"";
+    NSString *productId = _setupPayload.productID ? [NSString stringWithFormat:@"%@", _setupPayload.productID] : @"";
+    NSString *discriminator = _setupPayload.discriminator ? [NSString stringWithFormat:@"%@", _setupPayload.discriminator] : @"";
+    NSString *errorDomain = self.lastCommissioningError.domain ?: @"";
+    NSString *errorDescription = self.lastCommissioningError.localizedDescription ?: @"";
+    int errorCode = self.lastCommissioningError ? (int)self.lastCommissioningError.code : 0;
+    int datasetBytes = self.datasetValue ? (int)self.datasetValue.length : 0;
+
+    [self.activityLogHelper logCommissioningStatusUpdateWithStatus:status
+                                                             phase:self.commissioningPhase ?: @"Unknown"
+                                                         transport:[self currentCommissioningTransport]
+                                                          deviceId:currentIntDeviceId > 0 ? currentIntDeviceId : currentDeviceId
+                                                          vendorId:vendorId
+                                                         productId:productId
+                                                     discriminator:discriminator
+                                                              ssid:ssidStr ?: @""
+                                                threadDatasetBytes:datasetBytes
+                                            networkCredentialsSent:self.networkCredentialsWereSent
+                                                 attestationFailed:self.attestationDidFail
+                                                   lastErrorDomain:errorDomain
+                                                     lastErrorCode:errorCode
+                                              lastErrorDescription:errorDescription];
 }
 
 - (void) setLeftAlignedTitle:(NSString*) text {
     backButton = [[UIButton alloc] initWithFrame: CGRectMake(0, 0, 80.0f, 44.0f)];
     UIImage *backImage = [UIImage imageNamed:@"btn_navbar_back"];
     [backButton setImage:backImage  forState:UIControlStateNormal];
-    backButton.contentEdgeInsets = UIEdgeInsetsMake(0, -20, 0, 0);
+    // Shift 10pt right so the back control is not flush against the screen edge.
+    backButton.contentEdgeInsets = UIEdgeInsetsMake(0, -10, 0, 0);
     backButton.titleEdgeInsets = UIEdgeInsetsMake(0, 10, 0, -10);
     [backButton setTitle:text forState:UIControlStateNormal];
     [backButton addTarget:self action: @selector(goback) forControlEvents:UIControlEventTouchUpInside];
@@ -197,6 +255,7 @@ UIButton * backButton;
 
 - (void)saveDevice:(NSNumber *)nodeId {
     uint64_t devId = nodeId.intValue;
+    [self.activityLogHelper logDescriptorReadStartedWithNodeId:devId];
     
     if (MTRGetConnectedDeviceWithID(devId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
         if (chipDevice) {
@@ -209,6 +268,7 @@ UIButton * backButton;
                 
             //[descriptorCluster readAttributeDeviceListWithCompletionHandler:^( NSArray * _Nullable value, NSError * _Nullable error) {
                 if (error) {
+                    [self.activityLogHelper logDescriptorReadFailedWithReason:error.localizedDescription ?: @"Descriptor read failed"];
                     _commissioningDeviceProgressView.hidden = TRUE;
                     backButton.enabled = YES;
                     [self refresh];
@@ -217,6 +277,12 @@ UIButton * backButton;
                 self->_descriptorClusterDeviceTypeStruct = value[0];
                 nodeIdAfterCommision = nodeId;
                 deviceTypeAfterCommission = self->_descriptorClusterDeviceTypeStruct.deviceType;
+                NSString *deviceTypeString = [NSString stringWithFormat:@"%@", self->_descriptorClusterDeviceTypeStruct.deviceType];
+                [self.activityLogHelper logDeviceTypeDiscoveredWithDeviceType:deviceTypeString
+                                                              deviceTypeName:[SILMatterActivityLogHelper deviceTypeNameFor:deviceTypeString]];
+                [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepCaseSessionCommissioningComplete
+                                                          details:[NSString stringWithFormat:@"Node ID: %@\nDevice Type: %@ (%@)\nAction: CASE commissioning completed and descriptor cluster read succeeded.",
+                                                                   nodeId, deviceTypeString, [SILMatterActivityLogHelper deviceTypeNameFor:deviceTypeString]]];
                 
                 dispatch_async(dispatch_get_main_queue(), ^{
                     _commissioningDeviceProgressView.hidden = TRUE;
@@ -232,6 +298,7 @@ UIButton * backButton;
         } else {
             NSLog(@"Failed to establish a connection with the device");
             NSLog(@"deviceListTemp:- %@",MKdeviceListTemp);
+            [self.activityLogHelper logDeviceConnectionFailedWithReason:@"Failed to establish a connection with the device"];
             dispatch_async(dispatch_get_main_queue(), ^{
                 // [SVProgressHUD dismiss];
                 _commissioningDeviceProgressView.hidden = TRUE;
@@ -242,6 +309,7 @@ UIButton * backButton;
         NSLog(@"Waiting for connection with the device");
     } else {
         NSLog(@"Failed to trigger the connection with the device");
+        [self.activityLogHelper logDeviceConnectionFailedWithReason:@"Failed to trigger the connection with the device"];
         dispatch_async(dispatch_get_main_queue(), ^{
             // [SVProgressHUD dismiss];
             _commissioningDeviceProgressView.hidden = TRUE;
@@ -273,6 +341,11 @@ UIButton * backButton;
 - (void)controller:(MTRDeviceController *)controller commissioningSessionEstablishmentDone:(NSError * _Nullable)error {
     if (error != nil) {
         NSLog(@"Got pairing error back %@", error);
+        [self updateCommissioningPhase:@"BLE pairing"];
+        [self recordCommissioningError:error];
+        [self.activityLogHelper logCommissioningGuideStepFailed:SILMatterCommissioningGuideStepPaseSessionEstablished
+                                                         reason:error.localizedDescription ?: @"PASE / commissioning session establishment failed"];
+        [self.activityLogHelper logCommissioningSessionFailedWithReason:error.localizedDescription ?: @"Unknown pairing error"];
         dispatch_async(dispatch_get_main_queue(), ^{
             // [SVProgressHUD dismiss];
             _commissioningDeviceProgressView.hidden = TRUE;
@@ -283,6 +356,10 @@ UIButton * backButton;
         uint64_t deviceId = MTRGetLastPairedDeviceId();
         MTRBaseDevice * device = [controller deviceBeingCommissionedWithNodeID:@(deviceId) error:NULL];
         if (device.sessionTransportType == MTRTransportTypeBLE) {
+            [self updateCommissioningPhase:@"BLE session established"];
+            [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepPaseSessionEstablished
+                                                      details:[NSString stringWithFormat:@"Session transport: BLE\nDevice ID: %llu\nPASE commissioning channel is ready for attestation and network provisioning.", deviceId]];
+            [self.activityLogHelper logCommissioningSessionEstablishedWithSessionTransport:@"BLE"];
             dispatch_async(dispatch_get_main_queue(), ^{
                 //CHANGE...
                 //ALERT...
@@ -315,6 +392,7 @@ UIButton * backButton;
             dispatch_async(dispatch_get_main_queue(), ^{
                 self->_commissioningDeviceProgressView.hidden = TRUE;
                 backButton.enabled = YES;
+                [self.activityLogHelper logCommissioningSessionFailedWithReason:@"Non-BLE session transport during commissioning"];
                 [self showAlertPopup:kDeviceRetrievingErrorMessage];
             });
         }
@@ -337,6 +415,52 @@ UIButton * backButton;
             return @"Wi-Fi";
         default: return @"Default";
     }
+}
+
+- (NSString *)setupPINStringFromPayload:(MTRSetupPayload *)payload {
+    if (@available(iOS 16.1, *)) {
+        return [NSString stringWithFormat:@"%@", payload.setUpPINCode];
+    }
+    return @"N/A";
+}
+
+- (void)logParsedPayloadWithInputMethod:(NSString *)inputMethod
+                              rawPayload:(NSString *)rawPayload
+                                 payload:(MTRSetupPayload *)payload
+                                   error:(NSError *)error {
+    if (error != nil || payload == nil) {
+        NSString *reason = error.localizedDescription ?: @"Invalid Matter setup payload";
+        [self recordCommissioningError:error];
+        [self.activityLogHelper logQRPayloadParseFailedWithInputMethod:inputMethod reason:reason];
+        return;
+    }
+
+    [self updateCommissioningPhase:@"Setup payload ready"];
+    NSString *flowLabel = [SILMatterActivityLogHelper commissioningFlowLabelFor:(int)payload.commissioningFlow];
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepScanQRCode
+                                              details:[NSString stringWithFormat:
+                                                       @"Triggered by: App\nInput method: %@\nCommissioning mode: %@\nRaw payload: %@\nVendor ID: %@\nProduct ID: %@\nDiscriminator: %@\nDiscovery: %@",
+                                                       inputMethod, flowLabel, rawPayload ?: @"",
+                                                       payload.vendorID, payload.productID, payload.discriminator,
+                                                       [self discoveryCapabilities:payload]]];
+    [self.activityLogHelper logQRPayloadParsedWithInputMethod:inputMethod
+                                                   rawPayload:rawPayload ?: @""
+                                                      version:[NSString stringWithFormat:@"%@", payload.version]
+                                                     vendorID:[NSString stringWithFormat:@"%@", payload.vendorID]
+                                                    productID:[NSString stringWithFormat:@"%@", payload.productID]
+                                                discriminator:[NSString stringWithFormat:@"%@", payload.discriminator]
+                                                     setupPIN:[self setupPINStringFromPayload:payload]
+                                        discoveryCapabilities:[self discoveryCapabilities:payload]
+                                            commissioningFlow:[NSString stringWithFormat:@"%lu", (unsigned long)payload.commissioningFlow]];
+}
+
+- (void)resetQRDetectionLoggingState {
+    self.didLogQRDetectionThisSession = NO;
+    self.isProcessingScannedQR = NO;
+    self.commissioningPhase = @"Commissioning started";
+    self.lastCommissioningError = nil;
+    self.networkCredentialsWereSent = NO;
+    self.attestationDidFail = NO;
 }
 
 // MARK: UI Helper methods
@@ -469,6 +593,7 @@ UIButton * backButton;
     [alertControllerWifi addAction:[UIAlertAction actionWithTitle:@"Cancel"
                                                             style:UIAlertActionStyleDefault
                                                           handler:^(UIAlertAction * action) {
+        [self.activityLogHelper logWiFiCredentialsCancelled];
         [self refresh];
     }]];
     
@@ -499,6 +624,9 @@ UIButton * backButton;
             //Add for flow change...
             ssidStr = networkSSID.text;
             passwordStr = networkPassword.text;
+            [self updateCommissioningPhase:@"Network credentials collected"];
+            [self.activityLogHelper logWiFiCredentialsSubmittedWithSsid:ssidStr
+                                                       passwordProvided:([passwordStr length] > 0)];
 //            [self postScanningQRCodeState];
             
             NSLog(@" ssidStr = %@", ssidStr);
@@ -545,6 +673,13 @@ UIButton * backButton;
         
         NSLog(@" payload Str :- %@", payloadStr);
         self.datasetValue = [self dataFromHexString: payloadStr];
+        if (self.datasetValue == nil || [self.datasetValue length] == 0) {
+            [self.activityLogHelper logQRPayloadParseFailedWithInputMethod:@"Thread Dataset" reason:@"Invalid Thread operational dataset hex string"];
+        } else {
+            [self updateCommissioningPhase:@"Network credentials collected"];
+            [self.activityLogHelper logThreadDatasetSubmittedWithByteCount:(int)self.datasetValue.length
+                                                                hexPreview:[SILMatterActivityLogHelper hexPreviewFrom:self.datasetValue maxLength:32]];
+        }
         //self.datasetValue = [self dataFromHexString:@"0e08000000000001000000030000134a0300001735060004001fffe0020822062d5f404109330708fdefddf810341ca80510274ccd7191c001f337f529bf9e07c960030f4f70656e5468726561642d33356136010235a6041084289c9775df20c8ec1c0ec08426f3980c0402a0f7f8"];
         
         //Commented for flow change...
@@ -562,6 +697,7 @@ UIButton * backButton;
     }];
     UIAlertAction* cancel = [UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleDefault
                                                    handler:^(UIAlertAction * action) {
+        [self.activityLogHelper logThreadDatasetCancelled];
         [alertController dismissViewControllerAnimated:YES completion:nil];
         [self refresh];
     }];
@@ -584,7 +720,8 @@ UIButton * backButton;
     NSLayoutConstraint *trailConstraint = [NSLayoutConstraint constraintWithItem:alertController.view attribute:NSLayoutAttributeTrailing relatedBy:NSLayoutRelationEqual toItem:inputTextView attribute:NSLayoutAttributeTrailing multiplier:1.0 constant:8.0];
     
     NSLayoutConstraint *topConstraint = [NSLayoutConstraint constraintWithItem:alertController.view attribute:NSLayoutAttributeTop relatedBy:NSLayoutRelationEqual toItem:inputTextView attribute:NSLayoutAttributeTop multiplier:1.0 constant:-85.0];
-    NSLayoutConstraint *bottomConstraint = [NSLayoutConstraint constraintWithItem:alertController.view attribute:NSLayoutAttributeBottom relatedBy:NSLayoutRelationEqual toItem:inputTextView attribute:NSLayoutAttributeBottom multiplier:1.0 constant:55.0];
+    // Lift text view 10pt more above Cancel/Send to clear the overlap.
+    NSLayoutConstraint *bottomConstraint = [NSLayoutConstraint constraintWithItem:alertController.view attribute:NSLayoutAttributeBottom relatedBy:NSLayoutRelationEqual toItem:inputTextView attribute:NSLayoutAttributeBottom multiplier:1.0 constant:75.0];
     [alertController.view addSubview:inputTextView];
     [NSLayoutConstraint activateConstraints:@[leadConstraint, trailConstraint, topConstraint, bottomConstraint]];
     
@@ -608,8 +745,19 @@ UIButton * backButton;
     NSLog(@"commission int DeviceId - 1 := %d", currentIntDeviceId);
     _commissionCancelButton.enabled = YES;
     [_commissionCancelButton setTitleColor:UIColor.appPrimaryBrand forState: normal];
+    [self.activityLogHelper logNetworkCredentialsSentWithTransport:SILMatterCommissioningTransportWifi
+                                                                ssid:ssid
+                                                   datasetByteCount:0];
+    self.networkCredentialsWereSent = YES;
+    [self updateCommissioningPhase:@"Network credentials sent"];
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepOperationalCertificateAndACL
+                                              details:[NSString stringWithFormat:@"Device ID: %llu\nAction: Matter operational commissioning started (operational certificate, ACL, and network provisioning).", deviceId]];
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepOperationalNetworkConfiguration
+                                              details:[NSString stringWithFormat:@"Transport: Wi-Fi\nSSID: %@\nAction: Operational Wi-Fi credentials sent to the accessory.", ssid]];
     if (![controller commissionDevice:deviceId commissioningParams:params error:&error]) {
         NSLog(@"Failed to commission Device %llu, with error %@", deviceId, error);
+        [self recordCommissioningError:error];
+        [self.activityLogHelper logNetworkCommissionFailedWithDeviceId:deviceId reason:error.localizedDescription ?: @"Unknown error"];
     }
 }
 
@@ -634,9 +782,20 @@ UIButton * backButton;
     currentIntDeviceId = deviceId;
     _commissionCancelButton.enabled = YES;
     [_commissionCancelButton setTitleColor:UIColor.appPrimaryBrand forState: normal];
+    [self.activityLogHelper logNetworkCredentialsSentWithTransport:SILMatterCommissioningTransportThread
+                                                                ssid:nil
+                                                   datasetByteCount:(int)dataSet.length];
+    self.networkCredentialsWereSent = YES;
+    [self updateCommissioningPhase:@"Network credentials sent"];
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepOperationalCertificateAndACL
+                                              details:[NSString stringWithFormat:@"Device ID: %llu\nAction: Matter operational commissioning started (operational certificate, ACL, and network provisioning).", deviceId]];
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepOperationalNetworkConfiguration
+                                              details:[NSString stringWithFormat:@"Transport: Thread\nDataset length: %lu bytes\nAction: Thread operational dataset sent to the accessory.", (unsigned long)dataSet.length]];
 
     if (![controller commissionDevice:deviceId commissioningParams:params error:&error]) {
         NSLog(@"Failed to commission Device %llu, with error %@", deviceId, error);
+        [self recordCommissioningError:error];
+        [self.activityLogHelper logNetworkCommissionFailedWithDeviceId:deviceId reason:error.localizedDescription ?: @"Unknown error"];
     }
 }
 
@@ -671,6 +830,9 @@ UIButton * backButton;
     return data;
 }
 - (void)refresh {
+    [self.activityLogHelper resetCommissioningGuideStepTracking];
+    [self resetQRDetectionLoggingState];
+    [self.activityLogHelper logQRScannerRestarted];
     dispatch_async(dispatch_get_main_queue(), ^{
         // [SVProgressHUD dismiss];
         self->_commissioningDeviceProgressView.hidden = TRUE;
@@ -698,6 +860,10 @@ UIButton * backButton;
     });
     if (error != nil) {
         NSLog(@"Error retrieving device information over Mdns: %@", error);
+        [self recordCommissioningError:error];
+        [self.activityLogHelper logCommissioningGuideStepFailed:SILMatterCommissioningGuideStepDeviceDiscoveredViaSRP
+                                                         reason:error.localizedDescription ?: @"Error retrieving device information over mDNS/SRP"];
+        [self.activityLogHelper logCommissioningCompleteFailedWithReason:error.localizedDescription ?: @"Error retrieving device information over mDNS"];
         // Show popup
         dispatch_async(dispatch_get_main_queue(), ^{
             [self showAlertPopup:kDeviceRetrievingErrorMessage];
@@ -707,6 +873,9 @@ UIButton * backButton;
     }
     
     // track this device
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepDeviceDiscoveredViaSRP
+                                              details:[NSString stringWithFormat:@"Node ID: %@\nAction: Commissioned device discovered on the operational network (mDNS/SRP).", nodeID]];
+    [self.activityLogHelper logCommissioningCompleteWithNodeId:[nodeID unsignedLongLongValue]];
     MTRSetDevicePaired([nodeID unsignedLongLongValue], YES);
     [self setVendorIDOnAccessory];
     
@@ -720,10 +889,21 @@ UIButton * backButton;
     
 }
 
+- (void)controller:(MTRDeviceController *)controller commissioneeHasReceivedNetworkCredentials:(NSNumber *)nodeID {
+    [self updateCommissioningPhase:@"Network credentials acknowledged"];
+}
+
 // MARK: MTRDeviceControllerDelegate
 - (void)controller:(MTRDeviceController *)controller readCommissioningInfo:(MTRProductIdentity *)info {
     NSLog(@"readCommissioningInfo, vendorID:%@, productID:%@", info.vendorID, info.productID);
+    [self.activityLogHelper logProductIdentityReadWithVendorID:[NSString stringWithFormat:@"%@", info.vendorID]
+                                                       productID:[NSString stringWithFormat:@"%@", info.productID]];
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepDeviceAttestationAndCompliance
+                                              details:[NSString stringWithFormat:@"Vendor ID: %@\nProduct ID: %@\nAction: Commissionee product identity read before attestation/compliance validation.", info.vendorID, info.productID]];
     if (info.vendorID == 0 && info.productID == 0) {
+        [self.activityLogHelper logCommissioningGuideStepFailed:SILMatterCommissioningGuideStepDeviceAttestationAndCompliance
+                                                         reason:@"Vendor ID and Product ID are zero"];
+        [self.activityLogHelper logProductIdentityFailed];
         dispatch_async(dispatch_get_main_queue(), ^{
             // [SVProgressHUD dismiss];
             self->_commissioningDeviceProgressView.hidden = TRUE;
@@ -737,9 +917,13 @@ UIButton * backButton;
 - (void)controller:(MTRDeviceController *)controller statusUpdate:(MTRCommissioningStatus)status{
     NSLog(@"readCommissioningInfo: %ld", (long)status);
     NSLog(@"readCommissioningInfo: %@", controller.controllerNodeID);
-    //NSLog(@"readCommissioningInfo: %@", controller.isRunning);
-    //95719443806068932
     int deviceStatus = (int)status;
+    if (deviceStatus == 1) {
+        [self updateCommissioningPhase:@"Operational network join succeeded"];
+        [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepDeviceJoinsOperationalNetwork
+                                                  details:@"Status: Success\nAction: Accessory reported successful operational network join."];
+    }
+    [self logCommissioningStatusUpdate:deviceStatus];
     if (deviceStatus == 2) {
         dispatch_async(dispatch_get_main_queue(), ^{
             // [SVProgressHUD dismiss];
@@ -828,6 +1012,10 @@ UIButton * backButton;
 - (void)handleRendezVousDefault:(NSString *)payload {
     NSError * error;
     uint64_t deviceID = MTRGetNextAvailableDeviceID();
+    [self updateCommissioningPhase:@"BLE pairing"];
+    [self.activityLogHelper logBLEPairingStartedWithDeviceId:deviceID];
+    [self.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepBleConnectionSetup
+                                              details:[NSString stringWithFormat:@"Triggered by: App\nDevice ID: %llu\nAction: Starting BLE connection for commissioning.", deviceID]];
     
     // restart the Matter Stack before pairing (for reliability + testing restarts)
     //[self _restartMatterStack];
@@ -837,10 +1025,15 @@ UIButton * backButton;
         MTRSetNextAvailableDeviceID(deviceID);
     }else{
         NSLog(@"EL");
+        [self recordCommissioningError:error];
+        [self.activityLogHelper logCommissioningGuideStepFailed:SILMatterCommissioningGuideStepBleConnectionSetup
+                                                         reason:error.localizedDescription ?: @"Failed to start BLE pairing"];
+        [self.activityLogHelper logBLEPairingFailedWithReason:error.localizedDescription ?: @"Failed to start BLE pairing"];
     }
 }
 
 - (void)handleRendezVousWiFi:(NSString *)name {
+    [self.activityLogHelper logSoftAPRendezvousDetectedWithSsid:name];
     NSString * message = [NSString stringWithFormat:@"SSID: %@\n\nUse WiFi Settings to connect to it.", name];
     UIAlertController * alert = [UIAlertController alertControllerWithTitle:@"SoftAP Detected"
                                                                     message:message
@@ -859,6 +1052,7 @@ UIButton * backButton;
     AVCaptureDeviceInput * input = [AVCaptureDeviceInput deviceInputWithDevice:captureDevice error:&error];
     if (error) {
         NSLog(@"Could not setup device input: %@", [error localizedDescription]);
+        [self.activityLogHelper logQRScannerFailedWithReason:error.localizedDescription ?: @"Could not setup camera input"];
         return NO;
     }
     
@@ -882,13 +1076,15 @@ UIButton * backButton;
     [_qrView.layer addSublayer:_videoPreviewLayer];
     
     [_captureSession startRunning];
+    [self resetQRDetectionLoggingState];
+    [self.activityLogHelper logQRScannerStarted];
     
     return YES;
 }
 
 - (void)displayQRCodeInSetupPayloadView:(MTRSetupPayload *)payload rawPayload:(NSString *)rawPayload error:(NSError *)error {
     if (error) {
-        //[self showError:error];
+        [self.activityLogHelper logQRPayloadParseFailedWithInputMethod:@"Camera" reason:error.localizedDescription ?: @"QR code is invalid"];
         [self showAlertPopup:@"QR code is invalid!"];
         [self refresh];
     } else {
@@ -897,16 +1093,23 @@ UIButton * backButton;
 }
 
 - (void)scannedQRCode:(NSString *)qrCode {
+    if (self.isProcessingScannedQR) {
+        return;
+    }
+    self.isProcessingScannedQR = YES;
     dispatch_async(dispatch_get_main_queue(), ^{
         [self->_captureSession stopRunning];
         [self->_session invalidateSession];
     });
+    [self.activityLogHelper logQRScannerStoppedWithReason:@"QR detected"];
+    [self.activityLogHelper logQRPayloadParseStartedWithInputMethod:@"Camera"];
     MTRQRCodeSetupPayloadParser * parser = [[MTRQRCodeSetupPayloadParser alloc] initWithBase38Representation:qrCode];
     NSError * error;
     _setupPayload = [parser populatePayload: &error];
     NSLog(@" _setupPayload:-  %@", _setupPayload);
     // Show QR code info in popup
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1.0 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        [self logParsedPayloadWithInputMethod:@"Camera" rawPayload:qrCode payload:self.setupPayload error:error];
         [self showQRCodeInfo: self.setupPayload strQrCode: qrCode error: error];
     });
 }
@@ -915,6 +1118,10 @@ UIButton * backButton;
     if (metadataObjects != nil && [metadataObjects count] > 0) {
         AVMetadataMachineReadableCodeObject * metadataObj = [metadataObjects objectAtIndex:0];
         if ([[metadataObj type] isEqualToString:AVMetadataObjectTypeQRCode]) {
+            if (!self.didLogQRDetectionThisSession) {
+                self.didLogQRDetectionThisSession = YES;
+                [self.activityLogHelper logQRCodeDetectedWithRawPayload:[metadataObj stringValue] ?: @""];
+            }
             [self scannedQRCode:[metadataObj stringValue]];
         }
     }
@@ -924,12 +1131,13 @@ UIButton * backButton;
 - (void)displayManualCodeInSetupPayloadView:(MTRSetupPayload *)payload decimalString:(NSString *)decimalString withError:(NSError *)error {
     [self->_activityIndicator stopAnimating];
     self->_activityIndicator.hidden = YES;
-    // [SVProgressHUD dismiss];
     _commissioningDeviceProgressView.hidden = TRUE;
     backButton.enabled = YES;
     if (error) {
+        [self.activityLogHelper logQRPayloadParseFailedWithInputMethod:@"Manual Code" reason:error.localizedDescription ?: @"Manual code parse failed"];
         [self showError:error];
     } else {
+        [self logParsedPayloadWithInputMethod:@"Manual Code" rawPayload:decimalString payload:payload error:error];
         [self showPayload:payload rawPayload: decimalString isManualCode:YES];
     }
 }
@@ -938,11 +1146,13 @@ UIButton * backButton;
 
 - (IBAction)cancelQRInfoPopup:(id)sender {
     _qrCodeInfoView.hidden = TRUE;
+    [self.activityLogHelper logQRInfoCancelled];
     [self refresh];
 }
 
 - (IBAction)qrCodeInfoOkAction:(id)sender {
     _qrCodeInfoView.hidden = TRUE;
+    [self.activityLogHelper logQRInfoConfirmed];
     [self commissioningOption:savedStrQrCode error:savedError];
 }
 
@@ -963,6 +1173,7 @@ UIButton * backButton;
 }
 
 - (IBAction)stopScanningQRCode:(id)sender {
+    [self.activityLogHelper logQRScannerStoppedWithReason:@"User stopped"];
     [self qrCodeInitialState];
 }
 
@@ -983,6 +1194,7 @@ UIButton * backButton;
 }
 
 - (IBAction)cancel_CommissionProcess:(id)sender {
+    [self.activityLogHelper logCommissioningCancelled];
     [self qrCodeInitialState];
     [self refresh];
     [self cancelCommissioningProcess];
@@ -994,11 +1206,14 @@ UIButton * backButton;
 - (IBAction)enteredManualCode:(id)sender {
     NSError * error;
     NSString * qrString = _manualQrCodeTextField.text;
+    [self.activityLogHelper logQRPayloadParseStartedWithInputMethod:@"Manual Code"];
     MTRQRCodeSetupPayloadParser * parser = [[MTRQRCodeSetupPayloadParser alloc] initWithBase38Representation:qrString];
     _setupPayload = [parser populatePayload: &error];
     if(_setupPayload == nil){
+        [self.activityLogHelper logQRPayloadParseFailedWithInputMethod:@"Manual Code" reason:@"Manual QR code payload ID is invalid"];
         [self showAlertPopup:@"Manual QR code payload ID is invalid! Please enter a valid QR code payload ID."];
     }else{
+        [self logParsedPayloadWithInputMethod:@"Manual Code" rawPayload:qrString payload:_setupPayload error:error];
         dispatch_async(dispatch_get_main_queue(), ^{
             [self commissioningOption: qrString error: error];
         });
@@ -1043,9 +1258,12 @@ UIButton * backButton;
                                                          handler:^(UIAlertAction * action)
                                    {
         isThread = @"THREAD";
+        [self updateCommissioningPhase:@"Network mode selected"];
+        [self.activityLogHelper logNetworkModeSelectedWithTransport:SILMatterCommissioningTransportThread];
         [self retrieveAndSendThreadCredentials:strQrCode error:error];
     }];
-    [threadButton setValue:[UIColor sil_primaryTextColor] forKey:@"titleTextColor"];
+    UIColor *wifiThreadTextColor = UIColor.appNavigationPrimary;
+    [threadButton setValue:wifiThreadTextColor forKey:@"titleTextColor"];
     
     UIAlertAction* wifiButton = [UIAlertAction actionWithTitle:@"Wi-Fi"
                                                          style:UIAlertActionStyleDefault
@@ -1056,22 +1274,26 @@ UIButton * backButton;
         NSLog(@"you pressed No, thanks button");
         // call method whatever u need
         isThread = @"WIFI";
+        [self updateCommissioningPhase:@"Network mode selected"];
+        [self.activityLogHelper logNetworkModeSelectedWithTransport:SILMatterCommissioningTransportWifi];
         //        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, INDICATOR_DELAY), dispatch_get_main_queue(), ^{
         //            [self displayQRCodeInSetupPayloadView:self->_setupPayload rawPayload:strQrCode error:error];
         //        });
         
         [self retrieveAndSendWiFiCredentials:strQrCode error:error];
     }];
-    [wifiButton setValue:[UIColor sil_primaryTextColor] forKey:@"titleTextColor"];
+    [wifiButton setValue:wifiThreadTextColor forKey:@"titleTextColor"];
     
     UIAlertAction* cancelButton = [UIAlertAction actionWithTitle:@"Cancel"
                                                            style:UIAlertActionStyleDefault
                                                          handler:^(UIAlertAction * action) {
         NSLog(@"you pressed No, thanks button");
+        [self.activityLogHelper logNetworkModeSelectionCancelled];
         [self refresh];
         // call method whatever u need
         [alert dismissViewControllerAnimated:YES completion:nil];
     }];
+    [cancelButton setValue:[UIColor sil_siliconLabsRedColor] forKey:@"titleTextColor"];
     
     [alert addAction:wifiButton];
     [alert addAction:threadButton];
@@ -1081,6 +1303,12 @@ UIButton * backButton;
 }
 
 - (void)deviceSaveInLocalDB:(NSNumber *)deviceTypeId nodeId:(NSNumber *)nodeid deviceTitle:(NSString *)deviceTitleValue isBinded: (NSString *) isBinded{
+    NSString *transportLabel = [isThread isEqualToString:@"THREAD"] ? @"Thread" : @"Wi-Fi";
+    SILMatterCommissioningTransport transport = [isThread isEqualToString:@"THREAD"] ? SILMatterCommissioningTransportThread : SILMatterCommissioningTransportWifi;
+    [self.activityLogHelper logDeviceSavedWithNodeId:[nodeid unsignedLongLongValue]
+                                               title:deviceTitleValue
+                                          deviceType:[NSString stringWithFormat:@"%@", deviceTypeId]
+                                           transport:transport];
     NSMutableDictionary * deviceDic = [[NSMutableDictionary alloc] init];
     [deviceDic setObject:deviceTypeId forKey:@"deviceType"];
     [deviceDic setObject:nodeid forKey:@"nodeId"];
@@ -1088,6 +1316,7 @@ UIButton * backButton;
     [deviceDic setObject:@"1" forKey:@"isConnected"];
     [deviceDic setObject:deviceTitleValue forKey:@"title"];
     [deviceDic setObject:isBinded forKey:@"isBinded"];
+    [deviceDic setObject:transportLabel forKey:@"commissioningTransport"];
     [deviceDic setObject:@"" forKey:@"connectedToDeviceType"];
     [deviceDic setObject:@"" forKey:@"connectedToDeviceName"];
     [deviceDic setObject:@"" forKey:@"connectedToNodeId"];
@@ -1149,6 +1378,12 @@ UIButton * backButton;
 }
 
 - (void)deviceAttestation:(MTRDeviceController *)controller failedForDevice:(void *)device error:(NSError * _Nonnull)error {
+    self.viewController.attestationDidFail = YES;
+    [self.viewController updateCommissioningPhase:@"Device attestation failed"];
+    [self.viewController recordCommissioningError:error];
+    [self.viewController.activityLogHelper logCommissioningGuideStepFailed:SILMatterCommissioningGuideStepDeviceAttestationAndCompliance
+                                                                    reason:error.localizedDescription ?: @"Device attestation failed"];
+    [self.viewController.activityLogHelper logDeviceAttestationFailedWithReason:error.localizedDescription ?: @"Device attestation failed"];
     
     dispatch_async(dispatch_get_main_queue(), ^{
         UIAlertController * alertController = [UIAlertController
@@ -1159,6 +1394,7 @@ UIButton * backButton;
         [alertController addAction:[UIAlertAction actionWithTitle:@"No"
                                                             style:UIAlertActionStyleDefault
                                                           handler:^(UIAlertAction * action) {
+            [self.viewController.activityLogHelper logDeviceAttestationUserChoiceWithContinuePairing:NO];
             NSError * err;
             [controller continueCommissioningDevice:device
                            ignoreAttestationFailure:NO
@@ -1168,6 +1404,9 @@ UIButton * backButton;
         [alertController addAction:[UIAlertAction actionWithTitle:@"Continue"
                                                             style:UIAlertActionStyleDefault
                                                           handler:^(UIAlertAction * action) {
+            [self.viewController.activityLogHelper logDeviceAttestationUserChoiceWithContinuePairing:YES];
+            [self.viewController.activityLogHelper logCommissioningGuideStep:SILMatterCommissioningGuideStepDeviceAttestationAndCompliance
+                                                                   details:@"Triggered by: App\nAction: Administrator chose to continue pairing after attestation failure."];
             NSError * err;
             [controller continueCommissioningDevice:device
                            ignoreAttestationFailure:YES

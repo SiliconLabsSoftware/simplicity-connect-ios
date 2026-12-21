@@ -15,6 +15,7 @@ protocol SILAWSIoTSubscribeViewModelProtocol {
 
 class SILAWSIoTSubscribeViewModel {
     var SILAWSIoTSubscribeViewModelDelegate: SILAWSIoTSubscribeViewModelProtocol?
+    weak var activityLogHelper: SILAWSIoTActivityLogHelper?
     var sensorsData: [Any] = []
 
     init(SILAWSIoTSubscribeViewModelDelegate: SILAWSIoTSubscribeViewModelProtocol? = nil, sensorsData: [Any]) {
@@ -23,11 +24,16 @@ class SILAWSIoTSubscribeViewModel {
     }
     func subscribeOverTopic(topicId: String){
         debugPrint("topicId - \(topicId)")
+        activityLogHelper?.logSubscribeStarted(topic: topicId)
         getAWSIoTSubscribeData(topicId: topicId) { (ReponsData: AWSIoTSubscribeModel?, APIClientError) in
             debugPrint("ReponsData = \(ReponsData)")
             if let responseData = ReponsData{
+                self.activityLogHelper?.logSensorDataLoaded(summary: SILAWSIoTActivityLogHelper.formatSensorSummary(from: responseData))
                 self.refromArray(allData: responseData)
             }else{
+                if APIClientError != nil {
+                    self.activityLogHelper?.logMessageDecodeFailed(error: APIClientError?.localizedDescription ?? "Decode failed")
+                }
                 self.SILAWSIoTSubscribeViewModelDelegate?.notifyAWSIoTSubscribeData(subscribeData: [])
             }
            
@@ -43,6 +49,7 @@ class SILAWSIoTSubscribeViewModel {
             let stringValue = NSString(data: payload, encoding: String.Encoding.utf8.rawValue)!
 
             print("received: \(stringValue)")
+            self.activityLogHelper?.logMessageReceived(topic: topicId, payloadSize: payload.count)
             
             do {
 //                    let json = try JSONSerialization.jsonObject(with: ReponsData ?? Data(), options: [])
@@ -55,7 +62,8 @@ class SILAWSIoTSubscribeViewModel {
 
             } catch let erro{
                 print(erro)
-                completionBlockSensor(nil, nil)
+                self.activityLogHelper?.logMessageDecodeFailed(error: erro.localizedDescription)
+                completionBlockSensor(nil, erro)
             }
 //            DispatchQueue.main.async {
 //                //self.subValueTextView.text = "\(stringValue)"

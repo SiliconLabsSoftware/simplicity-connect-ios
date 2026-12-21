@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import CoreBluetooth
 
 enum SILBlinkyLightState {
     case On
@@ -38,16 +39,23 @@ class SILBlinkyViewModel {
     private var deviceConnector: DeviceConnection
     private var connectedPeripheral: CBPeripheral
     private var peripheralDelegate: SILBlinkyPeripheralDelegate
+    private let logger: SILDemoLogger
 
-    init(deviceConnector: DeviceConnection, connectedPeripheral: CBPeripheral, name: String) {
+    init(deviceConnector: DeviceConnection, connectedPeripheral: CBPeripheral, name: String, logger: SILDemoLogger) {
         self.deviceConnector = deviceConnector
         self.connectedPeripheral = connectedPeripheral
         self.deviceName = name
-        self.peripheralDelegate = SILBlinkyPeripheralDelegate(peripheral: self.connectedPeripheral, name: name)
+        self.logger = logger
+        self.peripheralDelegate = SILBlinkyPeripheralDelegate(peripheral: self.connectedPeripheral,
+                                                              name: name,
+                                                              logger: logger)
     }
     
     public func viewDidLoad() {
         weak var weakSelf = self
+        
+        logger.info("Demo Started", source: .central, details: "Demo session initialized")
+        logger.info("Connected", source: .central, details: "Device: \(deviceName)")
         
         let peripheralStateSubscription = peripheralDelegate.newState().observe({ state in
             guard let weakSelf = weakSelf else {
@@ -121,26 +129,35 @@ class SILBlinkyViewModel {
         self.peripheralDelegate.discoverBlinkyService()
     }
     
-    public func removeObserverAndDisconnect() {
+    public func stopDemo(disconnectDevice: Bool = true) {
+        peripheralDelegate.stopSession()
         NotificationCenter.default.removeObserver(self)
-        deviceConnector.disconnectAllDevices()
+        if disconnectDevice {
+            logger.info("Demo Stopped", source: .central, details: "Disconnecting from \(deviceName)")
+            deviceConnector.disconnectAllDevices()
+        }
     }
     
     @objc func handleDisconnectNotification() {
         debugPrint("Did disconnect peripheral")
         
+        peripheralDelegate.stopSession()
         NotificationCenter.default.removeObserver(self)
+        logger.warning("Disconnected", source: .system, details: "Device connection ended")
         BlinkyState.value = .failure(reason: "Device disconnected")
     }
     
     @objc func handleBluetoothDisabledNotification() {
         debugPrint("Did disable Bluetooth")
         
+        peripheralDelegate.stopSession()
         NotificationCenter.default.removeObserver(self)
+        logger.error("Bluetooth Disabled", source: .system, details: "Bluetooth was turned off on the host")
         BlinkyState.value = .failure(reason: "Bluetooth disabled")
     }
     
     public func changeLightState() {
+        guard connectedPeripheral.state == .connected else { return }
         switch LightState.value {
         case .On:
             LightState.value = .Off

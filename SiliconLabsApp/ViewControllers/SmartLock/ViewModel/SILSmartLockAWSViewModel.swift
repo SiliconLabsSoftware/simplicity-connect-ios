@@ -16,6 +16,7 @@ protocol SILSmartLockAWSViewModelProtocol: NSObject {
 
 class SILSmartLockAWSViewModel: NSObject {
     var SILSmartLockAWSViewModelDelegate: SILSmartLockAWSViewModelProtocol?
+    weak var activityLogHelper: SILSmartLockActivityLogHelper?
     
     var networkSlowTimer: Timer?
     
@@ -72,15 +73,20 @@ class SILSmartLockAWSViewModel: NSObject {
     }
     
     func startNetworkSlowTimer(timeout: TimeInterval = 30.0, onTimeout: @escaping () -> Void) {
-        networkSlowTimer?.invalidate()
-        networkSlowTimer = Timer.scheduledTimer(withTimeInterval: timeout, repeats: false) { _ in
-            onTimeout()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.networkSlowTimer?.invalidate()
+            self.networkSlowTimer = Timer.scheduledTimer(withTimeInterval: timeout, repeats: false) { _ in
+                onTimeout()
+            }
         }
     }
     
     func invalidateNetworkSlowTimer() {
-        networkSlowTimer?.invalidate()
-        networkSlowTimer = nil
+        DispatchQueue.main.async { [weak self] in
+            self?.networkSlowTimer?.invalidate()
+            self?.networkSlowTimer = nil
+        }
     }
     
     //MARK: Connect via Certificate
@@ -96,6 +102,7 @@ class SILSmartLockAWSViewModel: NSObject {
                 self.handleConnectViaCert()
             }
         }else{
+            activityLogHelper?.logMQTTDisconnectRequested()
             handleDisconnect()
         }
     }
@@ -108,15 +115,18 @@ class SILSmartLockAWSViewModel: NSObject {
         print(certificateId ?? "No certificateId")
         
         if (certificateId == nil) {
+            let certificateFileName = certificateFileName(from: selectedCertificate)
+            activityLogHelper?.logCertificateImportStarted(fileName: certificateFileName)
             let certificateIdInBundle = searchForExistingCertificateIdInBundle { error in
                 print("Certificate import error: \(error)")
-                // Call mqttEventCallback with a custom error status
+                self.activityLogHelper?.logCertificateFailed(error: error.localizedDescription)
                 self.mqttEventCallback(.connectionRefused, error: error)
             }
             
             if (certificateIdInBundle == nil) {
                 
                 createCertificateIdAndStoreinNSUserDefaults(onSuccess: {generatedCertificateId in
+                    self.activityLogHelper?.logCertificateCreated()
                     let uuid = UUID().uuidString
                     self.iotDataManager.connect(
                         withClientId: uuid,
@@ -128,9 +138,13 @@ class SILSmartLockAWSViewModel: NSObject {
                     )
                 }, onFailure: {error in
                     print("Received error: \(error)")
+                    self.activityLogHelper?.logCertificateFailed(error: error.localizedDescription)
+                    self.mqttEventCallback(.connectionError, error: error)
                 })
             }
         } else {
+            let fileName = certificateFileName(from: certificateId)
+            activityLogHelper?.logCertificateReused(fileName: fileName)
             let uuid = UUID().uuidString;
             // Connect to the AWS IoT data plane service w/o certificate
             self.iotDataManager.connect(
@@ -197,6 +211,7 @@ class SILSmartLockAWSViewModel: NSObject {
             // our identity from the PKCS12 file in the bundle.
             defaults.set(certId, forKey:"certificateId")
             defaults.set("from-bundle", forKey:"certificateArn")
+            activityLogHelper?.logCertificateImported(fileName: certificateFileName(from: certId))
             DispatchQueue.main.async {
                 print("Final uuid:= \(uuid)")
                 print("Final ctrid:= \(certId)")
@@ -212,6 +227,7 @@ class SILSmartLockAWSViewModel: NSObject {
             }
         } else {
             let error = NSError(domain: "PKCS12", code: -2, userInfo: [NSLocalizedDescriptionKey: "Please enter a valid certificate and its corresponding password."])
+            activityLogHelper?.logCertificateFailed(error: error.localizedDescription)
             onFailure(error)
             return nil
         }
@@ -247,6 +263,7 @@ class SILSmartLockAWSViewModel: NSObject {
             self.iot.attachPrincipalPolicy(attachPrincipalPolicyRequest!).continueWith (block: { (task) -> AnyObject? in
                 if let error = task.error {
                     print("Failed: [\(error)]")
+                    self.activityLogHelper?.logCertificateFailed(error: error.localizedDescription)
                     onFailure(error)
                 } else  {
                     print("result: [\(String(describing: task.result))]")
@@ -263,45 +280,58 @@ class SILSmartLockAWSViewModel: NSObject {
         }
     }
     
+    private func certificateFileName(from path: String?) -> String {
+        guard let path, !path.isEmpty else { return "Not selected" }
+        return URL(fileURLWithPath: path).lastPathComponent
+    }
+
     // MARK: Handel Connect via Certificate
     func mqttEventCallback( _ status: AWSIoTMQTTStatus, error: Error? ) {
         DispatchQueue.main.async {
             print("connection status = \(status.rawValue)")
-            
+            let message: String
             switch status {
             case .connecting:
                 print( "connecting" )
-                
+                self.activityLogHelper?.logMQTTStatus(status, message: "Connecting to AWS Smart Lock")
+                return
+
             case .connected:
                 print("Connected" )
                 self.connected = true
-                self.SILSmartLockAWSViewModelDelegate?.notifySmartLockConnectionStatus(isConeected: self.connected, status: status, msg: " Successfully Connected")
+                message = "Successfully Connected"
+                self.activityLogHelper?.logMQTTStatus(status, message: message)
+                self.SILSmartLockAWSViewModelDelegate?.notifySmartLockConnectionStatus(isConeected: self.connected, status: status, msg: message)
+                NotificationCenter.default.post( name: Notification.Name(rawValue: "connectionStatusChanged"), object: self )
+                return
 
             case .disconnected:
                 print("Disconnected")
                 self.connected = false
-                self.SILSmartLockAWSViewModelDelegate?.notifySmartLockConnectionStatus(isConeected: self.connected, status: status, msg: "Disconnected: \(error?.localizedDescription ?? "")")
+                message = error.map { "Disconnected: \($0.localizedDescription)" } ?? "Disconnected"
                 
             case .connectionRefused:
                 print( "Connection Refused" )
                 self.connected = false
-                self.SILSmartLockAWSViewModelDelegate?.notifySmartLockConnectionStatus(isConeected: self.connected, status: status, msg: "Connection Refused: \(error?.localizedDescription ?? "")")
+                message = "Connection Refused: \(error?.localizedDescription ?? "AWS IoT rejected the MQTT connection")"
                 
             case .connectionError:
                 print( "Connection Error" )
                 self.connected = false
-                self.SILSmartLockAWSViewModelDelegate?.notifySmartLockConnectionStatus(isConeected: self.connected, status: status, msg: "Connection Error: \(error?.localizedDescription ?? "")")
+                message = "Connection Error: \(error?.localizedDescription ?? "Unable to establish MQTT connection")"
                 
             case .protocolError:
                 print( "Protocol Error" )
                 self.connected = false
-                self.SILSmartLockAWSViewModelDelegate?.notifySmartLockConnectionStatus(isConeected: self.connected, status: status, msg: "Protocol Error: \(status.rawValue)")
+                message = "Protocol Error: \(error?.localizedDescription ?? "MQTT protocol error (status \(status.rawValue))")"
             default:
                 print("unknown state: \(status.rawValue)")
                 self.connected = false
-                self.SILSmartLockAWSViewModelDelegate?.notifySmartLockConnectionStatus(isConeected: self.connected, status: status, msg: "unknown state: \(status.rawValue)")
+                message = "Unknown MQTT state: \(status.rawValue)"
             }
-            
+
+            self.activityLogHelper?.logMQTTStatus(status, message: message)
+            self.SILSmartLockAWSViewModelDelegate?.notifySmartLockConnectionStatus(isConeected: self.connected, status: status, msg: message)
             NotificationCenter.default.post( name: Notification.Name(rawValue: "connectionStatusChanged"), object: self )
         }
     }
@@ -343,23 +373,27 @@ class SILSmartLockAWSViewModel: NSObject {
     
     // MARK: - Smart Lock Control Methods
     
-    func lockDevice(pubTopic: String, onNetworkSlow: @escaping () -> Void) {
-        startNetworkSlowTimer(onTimeout: onNetworkSlow)
+    func lockDevice(pubTopic: String) {
+        activityLogHelper?.logAWSLockCommandSent(topic: pubTopic)
         iotDataManager?.publishString(SmartLockConstants.lockCommand, onTopic: pubTopic, qoS: .messageDeliveryAttemptedAtMostOnce)
     }
         
-    func unlockDevice(pubTopic: String, onNetworkSlow: @escaping () -> Void) {
-        startNetworkSlowTimer(onTimeout: onNetworkSlow)
+    func unlockDevice(pubTopic: String) {
+        activityLogHelper?.logAWSUnlockCommandSent(topic: pubTopic)
         iotDataManager?.publishString(SmartLockConstants.unlockCommand, onTopic: pubTopic, qoS: .messageDeliveryAttemptedAtMostOnce)
     }
         
     func getQueryStatus(pubTopic: String, onNetworkSlow: @escaping () -> Void) {
-        startNetworkSlowTimer(onTimeout: onNetworkSlow)
+        activityLogHelper?.logMQTTPublish(command: SmartLockConstants.wakeupQuery, topic: pubTopic)
+        startNetworkSlowTimer(onTimeout: {
+            self.activityLogHelper?.logNetworkSlow()
+            onNetworkSlow()
+        })
         iotDataManager?.publishString(SmartLockConstants.wakeupQuery, onTopic: pubTopic, qoS: .messageDeliveryAttemptedAtMostOnce)
     }
     
-    func sendCustomMessage(pubTopic: String, message: String, onNetworkSlow: @escaping () -> Void) {
-        startNetworkSlowTimer(onTimeout: onNetworkSlow)
+    func sendCustomMessage(pubTopic: String, message: String) {
+        activityLogHelper?.logMQTTPublish(command: message, topic: pubTopic)
         iotDataManager?.publishString(message, onTopic: pubTopic, qoS: .messageDeliveryAttemptedAtMostOnce)
     }
 

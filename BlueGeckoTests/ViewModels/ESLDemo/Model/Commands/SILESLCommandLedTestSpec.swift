@@ -44,6 +44,43 @@ class SILESLCommandLedTestSpec: QuickSpec {
                 
                 expect(self.sut.dataToSend).to(equal(dataToSend))
             }
+            
+            it("should append group id") {
+                let ledState = SILESLLedState.on
+                let address = SILESLIdAddress.broadcast
+                let index: UInt = 0
+                
+                self.sut = SILESLCommandLed(ledState: ledState, address: address, index: index, groupId: 2)
+                
+                let dataToSend = "led on all -g 2 index=0".bytes
+                
+                expect(self.sut.dataToSend).to(equal(dataToSend))
+            }
+            
+            it("should append delay schedule") {
+                let sut = SILESLCommandLed(ledState: .on,
+                                           address: .unicast(id: 0),
+                                           index: 0,
+                                           schedule: .delay(milliseconds: 5000))
+                expect(sut.dataToSend).to(equal("led on 0 index=0 --delay=5000".bytes))
+            }
+            
+            it("should append absolute zero for reset timed LED") {
+                let sut = SILESLCommandLed(ledState: .off,
+                                           address: .unicast(id: 0),
+                                           index: 0,
+                                           schedule: .cancelTimed)
+                expect(sut.dataToSend).to(equal("led off 0 index=0 --absolute=0".bytes))
+            }
+            
+            it("should append time schedule with group") {
+                let sut = SILESLCommandLed(ledState: .off,
+                                           address: .broadcast,
+                                           index: 0,
+                                           groupId: 1,
+                                           schedule: .atTime(hour: 16, minute: 30, second: 0))
+                expect(sut.dataToSend).to(equal("led off all -g 1 index=0 --time=16:30:00".bytes))
+            }
         }
         
         describe("led off") {

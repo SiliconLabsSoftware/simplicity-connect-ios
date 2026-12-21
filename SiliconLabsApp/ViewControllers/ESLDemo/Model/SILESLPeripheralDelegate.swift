@@ -43,8 +43,10 @@ enum SILESLPeripheralDelegateError: Error, LocalizedError {
 class SILESLPeripheralDelegate: NSObject, CBPeripheralDelegate {
     let peripheral: CBPeripheral
     var peripheralReferences: SILESLPeripheralGATTReferences
+    weak var activityLogHelper: SILESLActivityLogHelper?
     let initializationState = PublishRelay<SILESLPeripheralDelegateError?>()
     let notificationState = PublishRelay<SILESLPeripheralDelegateError?>()
+    private var hasReportedNotificationReady = false
     
     init(peripheral: CBPeripheral, peripheralReferences: SILESLPeripheralGATTReferences) {
         self.peripheral = peripheral
@@ -54,6 +56,7 @@ class SILESLPeripheralDelegate: NSObject, CBPeripheralDelegate {
     }
     
     func discoverGATTDatabase() {
+        hasReportedNotificationReady = false
         self.peripheral.discoverServices([SILESLPeripheralGATTDatabase.ESLDemoService.cbUUID])
     }
     
@@ -68,10 +71,21 @@ class SILESLPeripheralDelegate: NSObject, CBPeripheralDelegate {
             return
         }
         
-        self.notificationState.accept(nil)
+        reportNotificationReadyIfNeeded()
+    }
+    
+    private func reportNotificationReadyIfNeeded() {
+        guard !hasReportedNotificationReady,
+              let eslControlPoint = peripheralReferences.eslControlPoint, eslControlPoint.isNotifying,
+              let eslTransferImage = peripheralReferences.eslTransferImage, eslTransferImage.isNotifying else {
+            return
+        }
+        hasReportedNotificationReady = true
+        notificationState.accept(nil)
     }
     
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        activityLogHelper?.peripheral(peripheral, didDiscoverServices: error)
         guard error == nil else {
             self.initializationState.accept(.missingService)
             return
@@ -81,6 +95,7 @@ class SILESLPeripheralDelegate: NSObject, CBPeripheralDelegate {
             peripheralReferences.eslDemoService = services.first(where: { service in service.uuid == SILESLPeripheralGATTDatabase.ESLDemoService.cbUUID })
             
             if let eslDemoService = peripheralReferences.eslDemoService {
+                activityLogHelper?.logDiscoverCharacteristicsRequest()
                 peripheral.discoverCharacteristics([SILESLPeripheralGATTDatabase.ESLDemoService.ESLControlPoint.cbUUID,
                                                     SILESLPeripheralGATTDatabase.ESLDemoService.ESLTransferImage.cbUUID],
                                                    for: eslDemoService)
@@ -91,6 +106,7 @@ class SILESLPeripheralDelegate: NSObject, CBPeripheralDelegate {
     }
     
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        activityLogHelper?.logCharacteristicsDiscovered(error: error)
         guard error == nil else {
             self.initializationState.accept(.wrongCharacteristics)
             return
@@ -122,9 +138,12 @@ class SILESLPeripheralDelegate: NSObject, CBPeripheralDelegate {
     }
     
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        activityLogHelper?.peripheral(peripheral, didUpdateNotificationStateFor: characteristic, error: error)
         guard error == nil else {
             self.initializationState.accept(.notifactionStateUpdateError)
             return
         }
+        reportNotificationReadyIfNeeded()
     }
 }
+

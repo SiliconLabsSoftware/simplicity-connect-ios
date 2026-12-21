@@ -30,6 +30,7 @@
 #import "EVSEViewController.h"
 #import "OvenViewController.h"
 #import "RangeHoodViewController.h"
+#import "BlueGecko-Swift.h"
 
 @protocol MatterDeviceListDelegate <NSObject>
 - (void) didCommissionComplete:(BOOL)isCommissioned;
@@ -62,6 +63,8 @@
 @property (weak, nonatomic) EVSEViewController * evseViewController;
 @property (weak, nonatomic) OvenViewController * ovenViewController;
 @property (weak, nonatomic) RangeHoodViewController * rangeHoodViewController;
+@property (nonatomic, strong) SILMatterActivityLogHelper *activityLogHelper;
+@property (nonatomic, assign) BOOL didTearDown;
 
 @end
 
@@ -78,9 +81,12 @@ int commissiond;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    self.activityLogHelper = [[SILMatterActivityLogHelper alloc] init];
+    [self.activityLogHelper startSession];
+    [self.activityLogHelper logDemoStarted];
     _controller = InitializeMTR();
-    self.navigationItem.title = @"Matter Devices";
-    self.tabBarController.tabBar.hidden = YES;
+    [self setLeftAlignedTitle:@"Matter Devices"];
+    [self.tabBarController hideTabBarAndUpdateFrames];
     self.tableView.hidden = YES;
     self.noDevicesAddedView.hidden = YES;
     // Register cell
@@ -106,6 +112,7 @@ int commissiond;
     [super viewWillAppear: animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
     self.navigationController.navigationBar.tintColor = [UIColor whiteColor];
+    [self setLeftAlignedTitle:@"Matter Devices"];
     
     // Load connected device
     [self setRightBarButton];
@@ -121,17 +128,22 @@ int commissiond;
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
-    self.tabBarController.tabBar.hidden = YES;
+    [self.tabBarController hideTabBarAndUpdateFrames];
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    if (self.isMovingFromParentViewController || self.isBeingDismissed) {
+        [self.tabBarController showTabBarAndUpdateFrames];
+    }
     if ([_tempRefreshTimerHome isValid]) {
         [_tempRefreshTimerHome invalidate];
     }
     _tempRefreshTimerHome = nil;
     isTimerOn = 1;
-    //commissiond = 0;
+    if ([self isMovingFromParentViewController] || [self isBeingDismissed]) {
+        [self tearDownSessionWithReason:@"user_exit"];
+    }
 }
 
 -(void) initialSetup {
@@ -253,23 +265,45 @@ int commissiond;
 //}
 
 - (void) setRightBarButton {
-    UIImage* qrImg = [UIImage imageNamed:@"qr"];
-    //UIButton *btn = [[UIButton alloc] initWithFrame: CGRectMake(0,0,25,25)];
-    UIButton *btn = [[UIButton alloc] initWithFrame: CGRectMake(10,0,60,50)];
-    //[btn setBackgroundImage:qrImg forState:UIControlStateNormal];
-    [btn setImage:qrImg forState:UIControlStateNormal];
-    [btn addTarget:self action:@selector(goToScanScreen:) forControlEvents:UIControlEventTouchUpInside];
-    UIBarButtonItem *rightButton =[[UIBarButtonItem alloc] initWithCustomView:btn];
-    
-    UIImage* qrImg1 = [UIImage imageNamed:@"refresh"];
-    //UIButton *btn1 = [[UIButton alloc] initWithFrame: CGRectMake(-15,0,30,30)];
-    UIButton *btn1 = [[UIButton alloc] initWithFrame: CGRectMake(-15,0,30,30)];
-    [btn1 setBackgroundImage:qrImg1 forState:UIControlStateNormal];
-    //[btn1 setImage:qrImg1 forState:UIControlStateNormal];
-    [btn1 addTarget:self action:@selector(refressListScreen:) forControlEvents:UIControlEventTouchUpInside];
-    UIBarButtonItem *rightButton1 =[[UIBarButtonItem alloc] initWithCustomView:btn1];
-    
-    self.navigationItem.rightBarButtonItems = @[rightButton, rightButton1];
+    UIImage *qrImg = [UIImage imageNamed:@"qr"];
+    UIButton *qrButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    qrButton.frame = CGRectMake(0, 0, 44, 44);
+    qrButton.contentMode = UIViewContentModeScaleAspectFit;
+    [qrButton setImage:qrImg forState:UIControlStateNormal];
+    qrButton.tintColor = UIColor.whiteColor;
+    [qrButton addTarget:self action:@selector(goToScanScreen:) forControlEvents:UIControlEventTouchUpInside];
+    UIBarButtonItem *qrBarButton = [[UIBarButtonItem alloc] initWithCustomView:qrButton];
+
+    UIImage *refreshImg = [UIImage imageNamed:@"refresh"];
+    UIButton *refreshButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    refreshButton.frame = CGRectMake(0, 0, 44, 44);
+    refreshButton.contentMode = UIViewContentModeScaleAspectFit;
+    // Prefer setImage so Liquid Glass / custom-view clipping does not crop backgroundImage.
+    [refreshButton setImage:[refreshImg imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
+                   forState:UIControlStateNormal];
+    refreshButton.tintColor = UIColor.whiteColor;
+    [refreshButton addTarget:self action:@selector(refressListScreen:) forControlEvents:UIControlEventTouchUpInside];
+    UIBarButtonItem *refreshBarButton = [[UIBarButtonItem alloc] initWithCustomView:refreshButton];
+
+    if (@available(iOS 26.0, *)) {
+        qrBarButton.hidesSharedBackground = YES;
+        qrBarButton.sharesBackground = NO;
+        refreshBarButton.hidesSharedBackground = YES;
+        refreshBarButton.sharesBackground = NO;
+    }
+
+    // First item is trailing-most (QR at the edge, refresh to its left).
+    self.navigationItem.rightBarButtonItems = @[qrBarButton, refreshBarButton];
+}
+
+- (void)tearDownSessionWithReason:(NSString *)reason {
+    if (self.didTearDown) {
+        return;
+    }
+    self.didTearDown = YES;
+    [self.activityLogHelper logDemoStopped];
+    [self.activityLogHelper endSessionWithReason:reason];
+    self.activityLogHelper = nil;
 }
 
 - (void)goback {
@@ -308,7 +342,15 @@ int commissiond;
     NSString *deviceName = [deviceDic valueForKey:@"title"];
 
     if ([connectedDevice isEqual:@"1"]){
-        [self pushToClusterView:[NSString stringWithFormat:@"%@",[deviceDic valueForKey:@"deviceType"]] node:nodeNumber endpoint:endPointNumber deviceName:deviceName];
+        NSString *transport = [deviceDic valueForKey:@"commissioningTransport"];
+        if (transport != nil && [transport length] == 0) {
+            transport = nil;
+        }
+        [self pushToClusterView:[NSString stringWithFormat:@"%@",[deviceDic valueForKey:@"deviceType"]]
+                           node:nodeNumber
+                       endpoint:endPointNumber
+                     deviceName:deviceName
+         commissioningTransport:transport];
     }
 }
 
@@ -334,6 +376,7 @@ int commissiond;
         UIStoryboard *story = [UIStoryboard storyboardWithName:@"Cluster" bundle:[NSBundle mainBundle]];
         _qrCodeViewController = [story instantiateViewControllerWithIdentifier:@"QRCodeViewController"];
         _qrCodeViewController.delegate = self;
+        _qrCodeViewController.activityLogHelper = self.activityLogHelper;
         [self.navigationController pushViewController:_qrCodeViewController animated: YES];
     } else {
         if (@available(iOS 15.4, *)) {
@@ -346,6 +389,7 @@ int commissiond;
             [UIAlertController alertControllerWithTitle:@"Warning"
                                                 message:@"QRCode scanner to pair a matter device requires iOS >= 15.4"
                                          preferredStyle:UIAlertControllerStyleAlert];
+            [self.activityLogHelper logIOSVersionBelowMinimumWithRequiredVersion:@"15.4"];
             __weak typeof(self) weakSelf = self;
             [alertController addAction:[UIAlertAction actionWithTitle:@"I understand"
                                                                 style:UIAlertActionStyleDefault
@@ -360,7 +404,28 @@ int commissiond;
     }
 }
 
-- (void)pushToClusterView:(NSString *)deviceType node:(NSNumber *)nodeId endpoint:(NSNumber *)endPoint deviceName:(NSString *)deviceName{
+- (void)configureClusterLoggingContext:(id)viewController
+                            deviceName:(NSString *)deviceName
+                            deviceType:(NSString *)deviceType
+                commissioningTransport:(NSString *)commissioningTransport {
+    if (viewController == nil) {
+        return;
+    }
+    [viewController setValue:self.activityLogHelper forKey:@"activityLogHelper"];
+    [viewController setValue:deviceName forKey:@"deviceName"];
+    [viewController setValue:deviceType forKey:@"deviceType"];
+    [viewController setValue:commissioningTransport forKey:@"commissioningTransport"];
+}
+
+- (void)pushToClusterView:(NSString *)deviceType node:(NSNumber *)nodeId endpoint:(NSNumber *)endPoint deviceName:(NSString *)deviceName commissioningTransport:(NSString *)commissioningTransport {
+    // Oven / Range Hood may have lost commissioningTransport from older saved_list writes; default Wi-Fi for titles.
+    NSString *resolvedTransport = commissioningTransport;
+    if ((resolvedTransport == nil || resolvedTransport.length == 0) &&
+        ([deviceType isEqualToString:Oven] || [deviceType isEqualToString:RangeHood])) {
+        resolvedTransport = @"Wi-Fi";
+    }
+    commissioningTransport = resolvedTransport;
+    [self.activityLogHelper updateSubDemoLabelWithDeviceType:deviceType commissioningTransport:commissioningTransport];
     
     UIStoryboard *story = [UIStoryboard storyboardWithName:@"Cluster" bundle:[NSBundle mainBundle]];
     
@@ -368,41 +433,73 @@ int commissiond;
         _windowOpenCloseViewController = [story instantiateViewControllerWithIdentifier:@"WindowOpenCloseViewController"];
         _windowOpenCloseViewController.nodeId = nodeId;
         _windowOpenCloseViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_windowOpenCloseViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_windowOpenCloseViewController animated: YES];
     } else if ([deviceType isEqualToString:@"10"]){
         _doorLockViewController = [story instantiateViewControllerWithIdentifier:@"DoorLockViewController"];
         _doorLockViewController.nodeId = nodeId;
         _doorLockViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_doorLockViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_doorLockViewController animated: YES];
     } else if ([deviceType isEqualToString:DimmingLight] || [deviceType isEqualToString:EnhancedColorLight] || [deviceType isEqualToString:OnOffLight] || [deviceType isEqualToString:TemperatureColorLight]){
         _onOffViewController = [story instantiateViewControllerWithIdentifier:@"OnOffViewController"];
         _onOffViewController.nodeId = nodeId;
         _onOffViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_onOffViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_onOffViewController animated: YES];
     } else if ([deviceType isEqualToString:@"769"]){
         _thermostatViewController = [story instantiateViewControllerWithIdentifier:@"ThermostatViewController"];
         _thermostatViewController.nodeId = nodeId;
         _thermostatViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_thermostatViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_thermostatViewController animated: YES];
     } else if ([deviceType isEqualToString:@"267"]){
         _plugViewController = [story instantiateViewControllerWithIdentifier:@"PlugViewController"];
         _plugViewController.nodeId = nodeId;
         _plugViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_plugViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_plugViewController animated: YES];
     }else if ([deviceType isEqualToString:@"770"]){
         _temperatureSensorController = [story instantiateViewControllerWithIdentifier:@"TemperatureSensorController"];
         _temperatureSensorController.nodeId = nodeId;
         _temperatureSensorController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_temperatureSensorController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_temperatureSensorController animated: YES];
     }else if ([deviceType isEqualToString:@"21"]){
         _contactSensorViewController = [story instantiateViewControllerWithIdentifier:@"ContactSensorViewController"];
         _contactSensorViewController.nodeId = nodeId;
         _contactSensorViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_contactSensorViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_contactSensorViewController animated: YES];
     }else if ([deviceType isEqualToString:@"263"]){
         _occupancySensorViewController = [story instantiateViewControllerWithIdentifier:@"OccupancySensorViewController"];
         _occupancySensorViewController.nodeId = nodeId;
         _occupancySensorViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_occupancySensorViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_occupancySensorViewController animated: YES];
     } else if ([deviceType isEqualToString:@"259"] || [deviceType isEqualToString:DimmerSwitch]){
         _switchOnOffViewController = [story instantiateViewControllerWithIdentifier:@"SwitchOnOffViewController"];
@@ -410,6 +507,10 @@ int commissiond;
         _switchOnOffViewController.endPoint = endPoint;
         _switchOnOffViewController.deviceType = deviceType;
         _switchOnOffViewController.deviceName = deviceName;
+        [self configureClusterLoggingContext:_switchOnOffViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_switchOnOffViewController animated: YES];
     } else if ([deviceType isEqualToString:Dishwasher]){
         NSString *currentVersion = [[UIDevice currentDevice] systemVersion];
@@ -429,21 +530,37 @@ int commissiond;
         _airQualityViewController = [story instantiateViewControllerWithIdentifier:@"AirQualityViewController"];
         _airQualityViewController.nodeId = nodeId;
         _airQualityViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_airQualityViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_airQualityViewController animated: YES];
     } else if ([deviceType isEqualToString:ElectricVehicles] || [deviceType isEqualToString:@"1292"]) {
         _evseViewController = [story instantiateViewControllerWithIdentifier:@"EVSEViewController"];
         _evseViewController.nodeId = nodeId;
         _evseViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_evseViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_evseViewController animated: YES];
     }  else if ([deviceType isEqualToString: Oven]){
         _ovenViewController = [story instantiateViewControllerWithIdentifier:@"OvenViewController"];
         _ovenViewController.nodeId = nodeId;
         _ovenViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_ovenViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_ovenViewController animated: YES];
     } else if ([deviceType isEqualToString:RangeHood]) {
         _rangeHoodViewController = [story instantiateViewControllerWithIdentifier:@"RangeHoodViewController"];
         _rangeHoodViewController.nodeId = nodeId;
         _rangeHoodViewController.endPoint = endPoint;
+        [self configureClusterLoggingContext:_rangeHoodViewController
+                                    deviceName:deviceName
+                                    deviceType:deviceType
+                        commissioningTransport:commissioningTransport];
         [self.navigationController pushViewController:_rangeHoodViewController animated: YES];
     }
 }
@@ -638,6 +755,7 @@ int commissiond;
         NSString *connectedTOdeviceName = [deviceListTemp[index2] valueForKey:@"connectedToDeviceName"];
         NSString *deviceisBinded = [deviceListTemp[index2] valueForKey:@"isBinded"];
         NSString *connectedTOnodeId = [deviceListTemp[index2] valueForKey:@"connectedToNodeId"];
+        NSString *commissioningTransport = [deviceListTemp[index2] valueForKey:@"commissioningTransport"];
 
         NSMutableDictionary * deviceDic = [[NSMutableDictionary alloc] init];
         [deviceDic setObject:deviceType forKey:@"deviceType"];
@@ -649,6 +767,9 @@ int commissiond;
         [deviceDic setObject:connectedTOdeviceType forKey:@"connectedToDeviceType"];
         [deviceDic setObject:connectedTOdeviceName forKey:@"connectedToDeviceName"];
         [deviceDic setObject:connectedTOnodeId forKey:@"connectedToNodeId"];
+        if (commissioningTransport != nil) {
+            [deviceDic setObject:commissioningTransport forKey:@"commissioningTransport"];
+        }
         [deviceListTemp replaceObjectAtIndex:index2 withObject:deviceDic];
     }
     [[NSUserDefaults standardUserDefaults] setObject:deviceListTemp forKey:@"saved_list"];

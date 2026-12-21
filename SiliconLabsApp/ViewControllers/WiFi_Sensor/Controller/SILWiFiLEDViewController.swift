@@ -22,6 +22,7 @@ class SILWiFiLEDViewController: UIViewController {
 
 
     var silWiFiLedSensorsViewModelObject:SILWiFiLedSensorsViewModel = SILWiFiLedSensorsViewModel()
+    weak var activityLogHelper: SILWifiSensorsActivityLogHelper?
     var redColor: Bool = false
     var greenColor: Bool = false
     var blueColor: Bool = false
@@ -31,7 +32,7 @@ class SILWiFiLEDViewController: UIViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Do any additional setup after loading the view.
+        silWiFiLedSensorsViewModelObject.activityLogHelper = activityLogHelper
         //blubImg.image = LedImage.ledOnImage
         self.onBtn.backgroundColor = UIColor.appBoulder
         self.offBtn.backgroundColor = UIColor.appBoulder
@@ -54,6 +55,7 @@ class SILWiFiLEDViewController: UIViewController {
         greenColorVlue = "on"
         blueColorVlue = "on"
         SVProgressHUD.show(withStatus: "Connecting")
+        silWiFiLedSensorsViewModelObject.shouldLogNextRead = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
             getLedStatus()
         }
@@ -449,10 +451,10 @@ class SILWiFiLEDViewController: UIViewController {
         ledControll()
     }
     @IBAction func cancelBtn(_ sender: UIButton) {
-        //sensorePopupView.isHidden = true
         self.dismiss(animated: false, completion: nil)
     }
     @IBAction func refreshBtn(_ sender: UIButton) {
+        silWiFiLedSensorsViewModelObject.shouldLogNextRead = true
         getLedStatus()
     }
 }

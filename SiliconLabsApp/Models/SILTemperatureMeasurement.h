@@ -16,8 +16,10 @@
 @property (nonatomic) float value;
 @property (strong, nonatomic) NSDate *measurementDate;
 
-+ (SILTemperatureMeasurement *)decodeTemperatureMeasurementWithData:(NSData *)data;
-+ (SILTemperatureMeasurement *)decodeTemperatureMeasurementWithTemptype:(NSData *)data;
++ (SILTemperatureMeasurement *)decodeTemperatureMeasurementWithData:(NSData *)data
+    NS_SWIFT_NAME(decode(withData:));
++ (SILTemperatureMeasurement *)decodeTemperatureMeasurementWithTemptype:(NSData *)data
+    NS_SWIFT_NAME(decode(withTemptype:));
 
 - (float)valueInCelsius;
 - (float)valueInFahrenheit;

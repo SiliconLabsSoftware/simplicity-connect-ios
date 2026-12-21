@@ -18,6 +18,8 @@ protocol SILWiFiSensorsViewModelProtocol {
 class SILWiFiSensorsViewModel {
     //static let silwifiSensorsViewModelObject = SILWiFiSensorsViewModel()
     var SILWiFiSensorsViewModelDelegate: SILWiFiSensorsViewModelProtocol?
+    weak var activityLogHelper: SILWifiSensorsActivityLogHelper?
+    var shouldLogNextSensorRead = false
     var temperature = ""
     var humidity = ""
     var ambientLightLux = ""
@@ -40,23 +42,40 @@ class SILWiFiSensorsViewModel {
 
     
     func getAllSensor<T:Codable>(completionBlockSensor: @escaping (_ ReponsData: T?, _ APIClientError:Error?) -> Void)  {
-        APIRequest.sharedInstance.getApiCall(url: "all_sensors", demoType: .WiFiSensor) { ReponsData, APIClientError in
+        let endpoint = "all_sensors"
+        let url = URLForRequest(demoType: .WiFiSensor, uri: endpoint).getUrl()
+        if shouldLogNextSensorRead {
+            activityLogHelper?.logHTTPGet(endpoint: endpoint, url: url)
+            shouldLogNextSensorRead = false
+        }
+        APIRequest.sharedInstance.getApiCall(url: endpoint, demoType: .WiFiSensor) { ReponsData, APIClientError in
             if APIClientError == nil {
                 do {
-//                    let json = try JSONSerialization.jsonObject(with: ReponsData ?? Data(), options: [])
-//                    print(json)
-//                    let string = String(data: ReponsData ?? Data(), encoding: .utf8)!
-//                    print(string)
                     let decodaData = try JSONDecoder().decode(T.self, from: ReponsData ?? Data())
                     print("decodaData:= \(decodaData)")
+                    if let response = decodaData as? SILWifiSensorsHomeViewModel {
+                        let summary = SILWifiSensorsActivityLogHelper.formatAllSensorsSummary(
+                            temperature: response.temperature.temperatureCelcius,
+                            humidity: response.humidity.humidityPercentage,
+                            ambientLux: response.light.ambientLightLux
+                        )
+                        self.activityLogHelper?.logHTTPResponse(endpoint: endpoint, url: url, value: summary)
+                        self.activityLogHelper?.logAllSensorsLoaded(summary: summary)
+                    }
                     completionBlockSensor(decodaData, APIClientError)
 
                 } catch {
                     print(APIClientError)
+                    self.activityLogHelper?.logHTTPFailed(endpoint: endpoint,
+                                                          url: url,
+                                                          error: error.localizedDescription)
                     completionBlockSensor(nil, APIClientError)
                 }
             }else{
                 print(APIClientError)
+                self.activityLogHelper?.logHTTPFailed(endpoint: endpoint,
+                                                      url: url,
+                                                      error: APIClientError?.localizedDescription ?? "Request failed")
                 completionBlockSensor(nil, APIClientError)
             }
         }
@@ -294,55 +313,100 @@ class SILWiFiSensorsViewModel {
     
     
     func getTemperatureData(completionBlock: @escaping completionBlock)  {
-        APIRequest.sharedInstance.getApiCall(url: "temperature", demoType: .WiFiSensor) { ReponsData, APIClientError in
+        let endpoint = "temperature"
+        let url = URLForRequest(demoType: .WiFiSensor, uri: endpoint).getUrl()
+        if shouldLogNextSensorRead {
+            activityLogHelper?.logHTTPGet(endpoint: endpoint, url: url)
+            shouldLogNextSensorRead = false
+        }
+        APIRequest.sharedInstance.getApiCall(url: endpoint, demoType: .WiFiSensor) { ReponsData, APIClientError in
             if APIClientError == nil {
                 do {
                     let json = try JSONSerialization.jsonObject(with: ReponsData ?? Data(), options: [])
                     print(json)
                     if let temperatureDic: Dictionary = json as? Dictionary<String, Any>{
+                        let raw = "\(temperatureDic["temperature_celcius"] ?? "")"
+                        let value = SILWifiSensorsActivityLogHelper.formatTemperatureValue(raw)
+                        self.activityLogHelper?.logHTTPResponse(endpoint: endpoint, url: url, value: value)
                         completionBlock(temperatureDic, nil)
                     }
                 } catch {
+                    self.activityLogHelper?.logHTTPFailed(endpoint: endpoint,
+                                                          url: url,
+                                                          error: error.localizedDescription)
                     completionBlock(nil, APIClientError)
                     print(APIClientError)
                 }
             }else{
+                self.activityLogHelper?.logHTTPFailed(endpoint: endpoint,
+                                                      url: url,
+                                                      error: APIClientError?.localizedDescription ?? "Request failed")
                 completionBlock(nil, APIClientError)
             }
         }
     }
     func getHumidityData(completionBlock: @escaping completionBlock)  {
-        APIRequest.sharedInstance.getApiCall(url: "humidity", demoType: .WiFiSensor) { ReponsData, APIClientError in
+        let endpoint = "humidity"
+        let url = URLForRequest(demoType: .WiFiSensor, uri: endpoint).getUrl()
+        if shouldLogNextSensorRead {
+            activityLogHelper?.logHTTPGet(endpoint: endpoint, url: url)
+            shouldLogNextSensorRead = false
+        }
+        APIRequest.sharedInstance.getApiCall(url: endpoint, demoType: .WiFiSensor) { ReponsData, APIClientError in
             if APIClientError == nil {
                 do {
                     let json = try JSONSerialization.jsonObject(with: ReponsData ?? Data(), options: [])
                     print(json)
                     if let temperatureDic: Dictionary = json as? Dictionary<String, Any>{
+                        let raw = "\(temperatureDic["humidity_percentage"] ?? "")"
+                        let value = SILWifiSensorsActivityLogHelper.formatHumidityValue(raw)
+                        self.activityLogHelper?.logHTTPResponse(endpoint: endpoint, url: url, value: value)
                         completionBlock(temperatureDic, nil)
                     }
                 } catch {
+                    self.activityLogHelper?.logHTTPFailed(endpoint: endpoint,
+                                                          url: url,
+                                                          error: error.localizedDescription)
                     completionBlock(nil, APIClientError)
                     print(APIClientError)
                 }
             }else{
+                self.activityLogHelper?.logHTTPFailed(endpoint: endpoint,
+                                                      url: url,
+                                                      error: APIClientError?.localizedDescription ?? "Request failed")
                 completionBlock(nil, APIClientError)
             }
         }
     }
     func getLightData(completionBlock: @escaping completionBlock)  {
-        APIRequest.sharedInstance.getApiCall(url: "light", demoType: .WiFiSensor) { ReponsData, APIClientError in
+        let endpoint = "light"
+        let url = URLForRequest(demoType: .WiFiSensor, uri: endpoint).getUrl()
+        if shouldLogNextSensorRead {
+            activityLogHelper?.logHTTPGet(endpoint: endpoint, url: url)
+            shouldLogNextSensorRead = false
+        }
+        APIRequest.sharedInstance.getApiCall(url: endpoint, demoType: .WiFiSensor) { ReponsData, APIClientError in
             if APIClientError == nil {
                 do {
                     let json = try JSONSerialization.jsonObject(with: ReponsData ?? Data(), options: [])
                     print(json)
                     if let temperatureDic: Dictionary = json as? Dictionary<String, Any>{
+                        let raw = "\(temperatureDic["ambient_light_lux"] ?? "")"
+                        let value = SILWifiSensorsActivityLogHelper.formatAmbientValue(raw)
+                        self.activityLogHelper?.logHTTPResponse(endpoint: endpoint, url: url, value: value)
                         completionBlock(temperatureDic, nil)
                     }
                 } catch {
+                    self.activityLogHelper?.logHTTPFailed(endpoint: endpoint,
+                                                          url: url,
+                                                          error: error.localizedDescription)
                     completionBlock(nil, APIClientError)
                     print(APIClientError)
                 }
             }else{
+                self.activityLogHelper?.logHTTPFailed(endpoint: endpoint,
+                                                      url: url,
+                                                      error: APIClientError?.localizedDescription ?? "Request failed")
                 completionBlock(nil, APIClientError)
             }
         }

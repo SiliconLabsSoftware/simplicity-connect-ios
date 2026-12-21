@@ -55,6 +55,20 @@ class SILAdTypeCBPeripheralDecoder : NSObject {
             let eddystoneDataModel = eddystoneDecoder.decode()
             advertisementDataModels.append(eddystoneDataModel)
         }
+
+        if peripheral.beacon.type == .findMyApple {
+            let detail = SILFindMyAdvertisementDecoder.detailString(for: peripheral.beacon)
+            if let model = SILAdvertisementDataModel(value: detail, type: .findMyApple) {
+                advertisementDataModels.append(model)
+            }
+        }
+
+        if peripheral.beacon.type == .findMyGoogle {
+            let detail = SILFindMyAdvertisementDecoder.detailString(for: peripheral.beacon)
+            if let model = SILAdvertisementDataModel(value: detail, type: .findMyGoogle) {
+                advertisementDataModels.append(model)
+            }
+        }
         
         return advertisementDataModels
     }

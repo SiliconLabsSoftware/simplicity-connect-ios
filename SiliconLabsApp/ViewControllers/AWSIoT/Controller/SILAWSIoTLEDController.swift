@@ -20,6 +20,7 @@ class SILAWSIoTLEDController: UIViewController {
     @IBOutlet weak var cancelButton: UIButton!
 
     var SILAWSIoTLEDControllerDelegate: SILAWSIoTLEDControllerProtocol?
+    weak var activityLogHelper: SILAWSIoTActivityLogHelper?
 
     
     var redColor: Bool = false
@@ -111,6 +112,7 @@ class SILAWSIoTLEDController: UIViewController {
     }
     @IBAction func cancelBtn(_ sender: UIButton) {
         //sensorePopupView.isHidden = true
+        activityLogHelper?.logLEDControlClosed()
         SILAWSIoTLEDControllerDelegate?.notifyAWSIoTPublishViewClose(isClose: true)
         self.dismiss(animated: false, completion: nil)
     }
@@ -214,10 +216,13 @@ class SILAWSIoTLEDController: UIViewController {
             
             if let pubTopicStr = AWStopicUserDefault.string(forKey: publish_topic_name) {
                print(pubTopicStr)
+                let body = SILAWSIoTActivityLogHelper.formatLEDValue(red: redColorVlue, green: greenColorVlue, blue: blueColorVlue)
+                activityLogHelper?.logMQTTPublish(topic: pubTopicStr, body: body)
                 iotDataManager.publishString("\(convertedString ?? "defaultvalue")", onTopic: "\(pubTopicStr)", qoS: .messageDeliveryAttemptedAtMostOnce)
             }
             } catch let myJSONError {
                 print(myJSONError)
+                activityLogHelper?.logMQTTPublishFailed(error: myJSONError.localizedDescription)
             }
 
     }

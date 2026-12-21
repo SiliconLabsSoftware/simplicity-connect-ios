@@ -34,8 +34,7 @@ class SILRangeTestSelectDeviceViewController: UIViewController, SILDeviceSelecti
     
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        // show popup and connect if bluetooth is available
-        if bleStatus {
+        if bleStatus, popoverController == nil, isViewLoaded, view.window != nil {
             connect()
         }
     }
@@ -45,14 +44,13 @@ class SILRangeTestSelectDeviceViewController: UIViewController, SILDeviceSelecti
     }
     
     private func connect() {
+        guard popoverController == nil, view.window != nil else { return }
+        guard let deviceSelectionViewModel = SILDeviceSelectionViewModel(appType: app) else { return }
+
         connectButton.isEnabled = false
-        self.popoverController?.dismissPopover(animated: false)
+        deviceSelectionViewModel.filter = bluetoothConnectionsHandler?.filter
         
-        let viewModel = SILDeviceSelectionViewModel(appType: app)
-        viewModel?.filter = bluetoothConnectionsHandler?.filter
-        
-        let selectionViewController = SILDeviceSelectionViewController(deviceSelectionViewModel: viewModel!)
-        
+        let selectionViewController = SILDeviceSelectionViewController(deviceSelectionViewModel: deviceSelectionViewModel)
         selectionViewController.centralManager = centralManager
         selectionViewController.delegate = self
 
@@ -66,11 +64,17 @@ class SILRangeTestSelectDeviceViewController: UIViewController, SILDeviceSelecti
             let storyboard = UIStoryboard(name: "SILAppTypeRangeTest", bundle: nil)
             let selectionViewController = storyboard.instantiateViewController(withIdentifier: "SILRangeTestModeSelectionViewController") as! SILRangeTestModeSelectionViewController
             
-            guard let peripheral = peripheral.peripheral else { return }
+            guard let peripheral = peripheral.peripheral else {
+                self.connectButton.isEnabled = true
+                return
+            }
             
             selectionViewController.app = self.app;
             selectionViewController.delegate = self
-            selectionViewController.peripheral = SILRangeTestPeripheral(withPeripheral: peripheral, andCentralManager: self.centralManager)
+            selectionViewController.peripheral = SILRangeTestPeripheral(withPeripheral: peripheral,
+                                                                        andCentralManager: self.centralManager,
+                                                                        activityLogHelper: self.sil_useContext(type: SILRangeTestActivityLogContext.self)?.helper,
+                                                                        logPartition: "")
 
             self.popoverController = WYPopoverController.sil_presentCenterPopover(withContentViewController: selectionViewController, presenting: self, delegate: self, animated: true)
         }
@@ -95,10 +99,19 @@ class SILRangeTestSelectDeviceViewController: UIViewController, SILDeviceSelecti
             self.navigationController?.navigationBar.tintColor = .white
             let storyboard = UIStoryboard(name: "SILAppTypeRangeTest", bundle: nil)
             let viewController = storyboard.instantiateViewController(withIdentifier: "SILRangeTestAppViewController") as! SILRangeTestAppViewController
+            guard let peripheral = peripheral, let boardInfo = boardInfo else {
+                self.connectButton.isEnabled = true
+                return
+            }
+            let activityLogHelper = self.sil_useContext(type: SILRangeTestActivityLogContext.self)?.helper
+            let deviceName = peripheral.deviceName() ?? "Unknown"
+            activityLogHelper?.logModeSelected(mode)
+            activityLogHelper?.logDeviceConnected(deviceName: deviceName, mode: mode)
             let viewModel = SILRangeTestAppViewModel(withMode: mode,
-                                                     peripheral: peripheral!,
-                                                     boardInfo: boardInfo!,
-                                                     bluetoothConnectionsHandler: self.bluetoothConnectionsHandler)
+                                                     peripheral: peripheral,
+                                                     boardInfo: boardInfo,
+                                                     bluetoothConnectionsHandler: self.bluetoothConnectionsHandler,
+                                                     activityLogHelper: activityLogHelper)
                 
             viewController.app = app;
             viewController.viewModel = viewModel;

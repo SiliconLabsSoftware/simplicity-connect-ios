@@ -28,5 +28,7 @@ extern NSString * const SILNotificationDisplayToastResponse;
 extern NSString * const SILNotificationKeyIndex;
 extern NSString * const SILNotificationKeyUUID;
 extern NSString * const SILNotificationKeyDescription;
+extern NSString * const SILNotificationKeyTitle;
+extern NSString * const SILNotificationKeySubtitle;
 extern NSString * const SILNotificationKeyError;
 extern NSString * const SILNotificationKeyPeripheralName;

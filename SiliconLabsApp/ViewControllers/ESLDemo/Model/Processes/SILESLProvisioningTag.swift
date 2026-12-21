@@ -23,7 +23,7 @@ class SILESLProvisioningTag: NSObject, SILESLCommandRunner {
     private var timeout: TimeInterval! = 0.0
     private var currentRunningCommand: (any SILESLCommandRunner)?
     var commandResult: PublishRelay<Result<SILESLDemoViewModelState, SILESLCommandGenericError>> = PublishRelay()
-    private var disposeBag = DisposeBag()    
+    private var disposeBag = DisposeBag()
     var eslAddress: SILESLIdAddress?
     private var imageIndex: UInt?
     
@@ -86,12 +86,41 @@ class SILESLProvisioningTag: NSObject, SILESLCommandRunner {
                      imageIndex: UInt,
                      imageFile: URL,
                      showImageAfterUpdate: Bool = false) {
+        imageUpdate(address: address,
+                    uploads: [(imageIndex, imageFile)],
+                    showImageAfterUpdate: showImageAfterUpdate)
+    }
+    
+    func imageUpdate(address: SILESLIdAddress,
+                     uploads: [(UInt, URL)],
+                     showImageAfterUpdate: Bool = false) {
+        guard !uploads.isEmpty else {
+            commandResult.accept(.failure(.unknown))
+            return
+        }
+        pendingUploads = uploads
+        uploadCursor = 0
+        self.eslAddress = address
+        self.showImageAfterAllUploads = showImageAfterUpdate
+        imageUpdateNext()
+    }
+    
+    private var pendingUploads: [(UInt, URL)] = []
+    private var uploadCursor = 0
+    private var showImageAfterAllUploads = false
+    
+    private func imageUpdateNext() {
+        guard uploadCursor < pendingUploads.count else {
+            disconnectConnectedTag(showImageAfterUpdate: showImageAfterAllUploads)
+            return
+        }
+        
+        let job = pendingUploads[uploadCursor]
         let imageUpdate = commandRunnerFactory.createCommandImageUpdateRunner(peripheral: peripheral,
                                                                               peripheralReferences: peripheralReferences,
-                                                                              imageIndex: imageIndex,
-                                                                              imageFile: imageFile)
+                                                                              imageIndex: job.0,
+                                                                              imageFile: job.1)
         currentRunningCommand = imageUpdate
-        self.eslAddress = address
         
         imageUpdate.commandResult.asObservable().subscribe(onNext: { [weak self] result in
             guard let self = self else { return }
@@ -103,8 +132,9 @@ class SILESLProvisioningTag: NSObject, SILESLCommandRunner {
                 if let imageUpdateCommand = imageUpdateCommand {
                     let requestData = imageUpdateCommand.getRequestData()
                     self.imageIndex = requestData.imageIndex
-                    self.commandResult.accept(.success(.processInProgressDisplayImage(address: address, imageIndex: Int(requestData.imageIndex), imageFile: requestData.imageFile)))
-                    self.disconnectConnectedTag(showImageAfterUpdate: showImageAfterUpdate)
+                    self.commandResult.accept(.success(.processInProgressDisplayImage(address: self.eslAddress!, imageIndex: Int(requestData.imageIndex), imageFile: requestData.imageFile)))
+                    self.uploadCursor += 1
+                    self.imageUpdateNext()
                 }
 
             case .failure(let error):
@@ -137,14 +167,13 @@ class SILESLProvisioningTag: NSObject, SILESLCommandRunner {
             case .success:
                 if let _ = command, let error = error {
                     self.commandResult.accept(.failure(error))
+                } else if showImageAfterUpdate,
+                          let eslAddress = self.eslAddress,
+                          let imageIndex = self.imageIndex {
+                    self.displayImage(address: eslAddress, imageIndex: imageIndex, displayIndex: 0)
                 } else {
-                    if showImageAfterUpdate {
-                        if let eslAddress = self.eslAddress, let imageIndex = self.imageIndex {
-                            self.displayImage(address: eslAddress, imageIndex: imageIndex, displayIndex: 0)
-                        }
-                    } else {
-                        self.commandResult.accept(.success(.completed))
-                    }
+                    // Always terminate so the progress UI can dismiss.
+                    self.commandResult.accept(.success(.completed))
                 }
                 
             case .failure(let error):
@@ -170,7 +199,11 @@ class SILESLProvisioningTag: NSObject, SILESLCommandRunner {
             self.clearAfterCommand()
             
             switch result {
-            case .success:
+            case .success(let result):
+                let resolvedIndex = result.imageIndex ?? imageIndex
+                self.commandResult.accept(.success(.displayedImageUpdated(address: address, imageIndex: Int(resolvedIndex))))
+                // Provisioning ends here (unlike SILESLImageUpdate, which disconnects after display).
+                // Emit completed so the ViewModel clears state and the progress overlay dismisses.
                 self.commandResult.accept(.success(.completed))
                 
             case .failure(let error):
@@ -186,11 +219,40 @@ class SILESLProvisioningTag: NSObject, SILESLCommandRunner {
         self.currentRunningCommand = nil
     }
     
-    // Write 0x01 for cancel uploading image
+    /// Cancels an in-flight image transfer during provisioning, then disconnects.
+    /// Returns false if no image transfer is currently running.
     func cancelUploading() -> Bool {
-        let dataToSend = Data(repeating: 0x01, count: 1)
-        debugPrint("ESL Command Image Update: Chunk data \(dataToSend.bytes) Image Update CANCLED !!!")
-        peripheral.writeValue(dataToSend, for: self.peripheralReferences.eslTransferImage!, type: .withResponse)
+        guard let imageUpdate = currentRunningCommand as? SILESLCommandImageUpdateRunner else {
+            return false
+        }
+        
+        imageUpdate.cancel()
+        if let transfer = peripheralReferences.eslTransferImage {
+            let dataToSend = Data(repeating: 0x01, count: 1)
+            debugPrint("ESL Command Image Update: cancel transfer \(dataToSend.bytes)")
+            peripheral.writeValue(dataToSend, for: transfer, type: .withResponse)
+        }
+        clearAfterCommand()
+        disconnectConnectedTag(after: "Image Update", with: .canceled)
         return true
     }
+    
+    /// Best-effort stop used when leaving the demo screen or restarting provisioning.
+    /// Does not emit on `commandResult` — the ViewModel clears ownership itself.
+    func forceAbort() {
+        if let imageUpdate = currentRunningCommand as? SILESLCommandImageUpdateRunner {
+            imageUpdate.cancel()
+            if let transfer = peripheralReferences.eslTransferImage {
+                peripheral.writeValue(Data(repeating: 0x01, count: 1), for: transfer, type: .withResponse)
+            }
+        }
+        // Drop in-flight connect/configure/etc. without waiting — a new provision owns GATT next.
+        if let sessionOwner = currentRunningCommand as? NSObject {
+            if peripheral.delegate === sessionOwner {
+                peripheral.delegate = nil
+            }
+        }
+        clearAfterCommand()
+    }
 }
+

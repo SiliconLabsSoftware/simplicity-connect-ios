@@ -44,7 +44,6 @@ class SILWifiCommissioningDisconnectPopup: UIViewController {
     //MARK: ACTION METHOD
     
     @IBAction func didTappedYesBtn(_ sender: Any) {
-        self.dismiss(animated: true, completion: nil)
         self.delegate?.didTappedYesButton()
     }
     

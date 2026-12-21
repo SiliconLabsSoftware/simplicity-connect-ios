@@ -36,6 +36,7 @@ extern NSString * const SILImageNameHomeWifiProvision;
 extern NSString * const SILImageNameHomeAWSIoT;
 extern NSString * const SILImageNameHomeSmartLock;
 extern NSString * const SILImageNameEnergyHarvestingDevices;
+extern NSString * const SILImageNameCBAPDemo;
 
 
 extern NSString * const SILImageNameKeyboard;

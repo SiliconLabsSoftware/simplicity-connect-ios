@@ -274,26 +274,32 @@ struct DetailView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: {
+                        showSheet = false
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundColor(.white)
+                            Text("Back")
+                                .font(.custom("Stolzl-Medium", size: 14))
+                                .foregroundColor(.white)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .silHideSharedBackground()
+
                 ToolbarItem(placement: .principal) {
                     Text("System Information")
                         .font(.custom("Stolzl-Medium", size: 14))
                         .foregroundColor(.white)
                 }
+                .silHideSharedBackground()
             }
-            .navigationBarItems(leading: Button(action: {
-                showSheet = false
-            }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.white)
-                    Text("Back")
-                        .font(.custom("Stolzl-Medium", size: 14))
-                        .foregroundColor(.white)
-                }
-                .frame(minWidth: 70, minHeight: 44)
-                .contentShape(Rectangle())
-            })
         }
     }
     

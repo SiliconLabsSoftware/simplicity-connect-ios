@@ -52,10 +52,11 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
     
     var updateProgress: PublishRelay<String> = PublishRelay()
     var commandResult: PublishRelay<Result<Bool, SILESLCommandGenericError>> = PublishRelay()
+    var logContext: SILESLCommandRunnerLogContext?
     private let command: SILESLCommandImageUpdate
     private let peripheral: CBPeripheral
     private let peripheralReferences: SILESLPeripheralGATTReferences
-    private var timer: Timer?
+    private let session: SILESLGattCommandSession
     
     private let firstByteInChunk = (usual: UInt8(0), last: UInt8(1))
     private let efrMaxChunkSize = 182
@@ -69,8 +70,9 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
         self.peripheral = peripheral
         self.peripheralReferences = peripheralReferences
         self.command = command
+        self.session = SILESLGattCommandSession(peripheral: peripheral)
         super.init()
-        self.peripheral.delegate = self
+        self.session.attach(owner: self)
     }
     
     func getRequestData() -> (imageIndex: UInt, imageFile: URL) {
@@ -80,36 +82,40 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
     
     func perform(timeout: TimeInterval) {
         guard let eslControlPoint = peripheralReferences.eslControlPoint else {
-            commandResult.accept(.failure(.missingCharacteristic))
+            finish(.failure(.missingCharacteristic))
             return
         }
         
         guard eslControlPoint.isNotifying else {
-            commandResult.accept(.failure(.characteristicIsntNotifying))
+            finish(.failure(.characteristicIsntNotifying))
             return
         }
         
         guard let _ = self.command.imageFileData else {
-            commandResult.accept(.failure(.unknown))
+            finish(.failure(.unknown))
             return
         }
         
         self.timeout = timeout
         self.installTimer()
+        logContext?.logWrite(to: eslControlPoint)
         self.peripheral.writeValue(Data(bytes: command.dataToSend), for: eslControlPoint, type: .withResponse)
     }
     
+    func cancel() {
+        _ = session.complete()
+    }
+    
+    private func finish(_ result: Result<Bool, SILESLCommandGenericError>) {
+        guard session.complete() else { return }
+        commandResult.accept(result)
+    }
+    
     private func installTimer() {
-        DispatchQueue.main.async {
-            self.timer = Timer.scheduledTimer(withTimeInterval: self.timeout,
-                                         repeats: false) { [weak self] _ in
-                guard let self = self else { return }
-                debugPrint("ESL Command Image Update: Timeout")
-                self.timer?.invalidate()
-                self.timer = nil
-                self.peripheral.delegate = nil
-                self.commandResult.accept(.failure(.timeout))
-            }
+        session.startTimeout(self.timeout) { [weak self] in
+            debugPrint("ESL Command Image Update: Timeout")
+            self?.logContext?.logTimeout()
+            self?.finish(.failure(.timeout))
         }
     }
     
@@ -118,8 +124,9 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
             return
         }
         
+        logContext?.logWriteResponse(for: characteristic, error: error)
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
         
@@ -127,20 +134,21 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
     }
     
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        self.timer?.invalidate()
-        self.timer = nil
+        guard !session.isFinished else { return }
+        session.cancelTimeout()
         
         guard characteristic == peripheralReferences.eslControlPoint || characteristic == peripheralReferences.eslTransferImage else {
             return
         }
         
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            logContext?.logCharacteristicError(error!)
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
     
         guard let value = characteristic.value?.bytes else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         
@@ -149,6 +157,7 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
         if characteristic == peripheralReferences.eslControlPoint {
             processCommandResult(bytes: value)
         } else {
+            logContext?.helper?.logTransferImageNotify(bytes: value, partitionKey: logContext?.partitionKey ?? SILESLDemoConfiguration.partition(for: .tag))
             processResponseDuringUpdate(bytes: value)
         }
     }
@@ -158,12 +167,14 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
             return
         }
         
+        logContext?.logNotify(bytes: bytes)
         guard bytes[1] == 0 else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            logContext?.logAccessPointError(status: bytes[1])
+            finish(.failure(.errorFromAccessPoint))
             return
         }
 
-        commandResult.accept(.success(true))
+        finish(.success(true))
     }
     
     private func processResponseDuringUpdate(bytes: [UInt8]) {
@@ -173,12 +184,12 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
         let headerFirstByte = 239
   
         guard bytes.count == headerLength + offsetLength + reservedDataLength else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         
         guard Int(bytes[0]) == headerFirstByte else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            finish(.failure(.errorFromAccessPoint))
             return
         }
             
@@ -195,25 +206,26 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
         }
         
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
         
         debugPrint("ESL Command Image Update: Did update notification state \(characteristic.uuid) to value \(characteristic.isNotifying)")
         
         if !characteristic.isNotifying {
-            commandResult.accept(.failure(.characteristicIsntNotifying))
+            finish(.failure(.characteristicIsntNotifying))
         }
     }
     
     private func sendNextChunk(offset: Int) {
+        guard !session.isFinished else { return }
         guard let imageFileData = self.fileContent else { return }
         let progressInPercent = String(format: "%.1f", (Double(offset) / Double(imageFileData.count) * 100))
         updateProgress.accept("\(progressInPercent)%")
         
         let amountOfDataToSend = imageFileData.count - offset
         guard amountOfDataToSend >= 0 else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         let isLastChunk = amountOfDataToSend <= chunkSize
@@ -225,7 +237,21 @@ class SILESLCommandImageUpdateRunner: NSObject, SILESLCommandRunner, CBPeriphera
         
         debugPrint("ESL Command Image Update: Chunk data \(dataToSend.bytes)")
         
+        guard let eslTransferImage = self.peripheralReferences.eslTransferImage else {
+            finish(.failure(.missingCharacteristic))
+            return
+        }
+        
         self.installTimer()
-        peripheral.writeValue(dataToSend, for: self.peripheralReferences.eslTransferImage!, type: .withResponse)
+        let total = imageFileData.count
+        let transferred = min(offset + takeAmountOfBytes, total)
+        logContext?.helper?.logChunkWrite(data: dataToSend,
+                                          characteristic: eslTransferImage,
+                                          partitionKey: logContext?.partitionKey ?? SILESLDemoConfiguration.partition(for: .tag),
+                                          label: "Image Chunk",
+                                          transferredBytes: transferred,
+                                          totalBytes: total)
+        peripheral.writeValue(dataToSend, for: eslTransferImage, type: .withResponse)
     }
 }
+

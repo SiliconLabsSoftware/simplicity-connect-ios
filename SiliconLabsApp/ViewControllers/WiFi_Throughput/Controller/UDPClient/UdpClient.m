@@ -75,32 +75,29 @@
     NSString *host = IPaddress;
     if ([host length] == 0)
     {
-        //[self logError:@"Address required"];
         return;
     }
     
     int port = portNumber;
     if (port <= 0 || port > 65535)
     {
-        //[self logError:@"Valid port required"];
         return;
     }
 
-  
     if (timeCount < 30) {
-            //[self->asyncUdpSocket sendData:dataMy withTimeout:1 tag:self->TAG_SEND];
-            [self->asyncUdpSocket sendData:data toHost:IPaddress port:portNumber withTimeout:1 tag:self->TAG_SEND];
+        [self->asyncUdpSocket sendData:data toHost:IPaddress port:portNumber withTimeout:1 tag:self->TAG_SEND];
         NSLog(@"timeCount :::: %ld", timeCount);
-            self->TAG_SEND++;
-    }else{
-        [self->asyncUdpSocket close];
-        TOTAL_TIME = 0;
-        [asyncUdpSocket setDelegate:nil];
-        asyncUdpSocket = nil;
-        //[timer invalidate];
-        //timer = nil;
+        self->TAG_SEND++;
+    } else {
+        [self connectionClose];
     }
+}
 
+- (void)connectionClose {
+    [asyncUdpSocket close];
+    TOTAL_TIME = 0;
+    [asyncUdpSocket setDelegate:nil];
+    asyncUdpSocket = nil;
 }
 
 

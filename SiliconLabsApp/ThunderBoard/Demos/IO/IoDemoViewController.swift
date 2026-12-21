@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import SVProgressHUD
 
 fileprivate struct IOSectionViewData {
     enum SectionType {
@@ -52,6 +53,10 @@ class IoDemoViewController: DemoViewController, IoDemoInteractionOutput, Connect
 
     var interaction: IoDemoInteraction?
     var deviceConnector: DeviceConnection?
+
+    private let activityLogHelper = SILIoActivityLogHelper()
+    private var didTearDown = false
+    private var isExitingIntentionally = false
     
     private var rgbLedSection: Int {
         get {
@@ -75,8 +80,15 @@ class IoDemoViewController: DemoViewController, IoDemoInteractionOutput, Connect
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        activityLogHelper.startSession()
+        interaction?.configureActivityLogging(with: activityLogHelper)
+        let deviceName = interaction?.connectedDeviceName ?? "Unknown"
+        activityLogHelper.logDemoStarted(deviceName: deviceName)
+        if let bleDevice = interaction?.connectedBleDevice {
+            activityLogHelper.logGATTDiscoverySummary(from: bleDevice)
+        }
         setupTableView()
-        setLeftAlignedTitle("Blinky")
+        setupNavigationBar()
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -85,11 +97,14 @@ class IoDemoViewController: DemoViewController, IoDemoInteractionOutput, Connect
         self.navigationController?.navigationBar.tintColor = .white
         interaction?.checkMissingSensors()
         interaction?.updateView()
+        tableView.reloadData()
         self.navigationController?.tabBarController?.hideTabBarAndUpdateFrames()
     }
     
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        guard isMovingFromParent || isBeingDismissed else { return }
+
         if showRGB {
             interaction?.toggleLed(2)
         }
@@ -100,14 +115,8 @@ class IoDemoViewController: DemoViewController, IoDemoInteractionOutput, Connect
     
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        interaction?.turnOffLed(0)
-        interaction?.turnOffLed(1)
-        interaction?.turnOffLed(2)
-        deviceConnector?.disconnectAllDevices()
-        tableView.reloadData()
-        if let cell: LightsCell = tableView.cellForRow(at: IndexPath(row: 0, section: 1)) as? LightsCell {
-            cell.lights[0].isOn = false
-            cell.lights[1].isOn = false
+        if (isMovingFromParent || isBeingDismissed) && !didTearDown {
+            exitDemoFromUserBackAction(shouldNavigateHome: false)
         }
     }
     
@@ -137,6 +146,7 @@ class IoDemoViewController: DemoViewController, IoDemoInteractionOutput, Connect
     var showRGB: Bool = false
     
     @IBAction func showRGB(_ sender: UISwitch) {
+        activityLogHelper.logRgbSectionEnabled(sender.isOn)
         interaction?.toggleLed(2)
         showRGB = sender.isOn
         tableView.reloadData()
@@ -159,7 +169,116 @@ class IoDemoViewController: DemoViewController, IoDemoInteractionOutput, Connect
     }
     
     @IBAction func backButton() {
-        self.navigationController?.popViewController(animated: true)
+        exitDemoFromUserBackAction()
+    }
+
+    // MARK: - Activity Log
+
+    private func setupNavigationBar() {
+        setLeftAlignedTitle("Blinky")
+
+        let activityLogButton = UIBarButtonItem(image: UIImage(named: "logsIcon"),
+                                                style: .plain,
+                                                target: self,
+                                                action: #selector(activityLogBarButtonTapped(_:)))
+        navigationItem.rightBarButtonItem = activityLogButton
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        openActivityLog()
+    }
+
+    private func openActivityLog() {
+        let logViewController = SILDemoActivityLogViewController(source: .currentSession)
+        navigationController?.pushViewController(logViewController, animated: true)
+    }
+
+    override func handleBluetoothDisabledNotification() {
+        guard !didTearDown else { return }
+        let bluetoothDisabledAlert = SILBluetoothDisabledAlert.environment
+        self.alertWithOKButton(title: bluetoothDisabledAlert.title, message: bluetoothDisabledAlert.message) { [weak self] _ in
+            guard let self = self, !self.didTearDown else { return }
+            self.activityLogHelper.logBluetoothDisabled()
+            self.tearDown(endReason: "bluetooth_disabled", disconnectDevice: false)
+            self.popToDemoHome()
+        }
+    }
+
+    override func handleDeviceDisconnectNotification() {
+        guard !didTearDown, !isExitingIntentionally else { return }
+        let deviceName = interaction?.connectedDeviceName ?? "Device"
+        SVProgressHUD.dismiss()
+        activityLogHelper.logDisconnected()
+        tearDown(endReason: "device_disconnected", disconnectDevice: false)
+        popToDemoHome(andShowMessage: "\(deviceName) disconnected.", toastType: .disconnectionError)
+    }
+
+    private func exitDemoFromUserBackAction(shouldNavigateHome: Bool = true) {
+        guard !didTearDown else { return }
+        isExitingIntentionally = true
+        let deviceName = interaction?.connectedDeviceName ?? "Device"
+        tearDown(endReason: "user_exit", disconnectDevice: true, logDemoStopped: true, deviceName: deviceName)
+        if shouldNavigateHome {
+            popToDemoHome()
+        }
+    }
+
+    private func tearDown(endReason: String,
+                          disconnectDevice: Bool,
+                          logDemoStopped: Bool = false,
+                          deviceName: String? = nil) {
+        guard !didTearDown else { return }
+        didTearDown = true
+
+        let resolvedDeviceName = deviceName ?? interaction?.connectedDeviceName ?? "Device"
+
+        if logDemoStopped, disconnectDevice {
+            activityLogHelper.logDemoStopped(deviceName: resolvedDeviceName)
+        }
+
+        if let bleConnection = interaction?.demoConnection as? BleIoDemoConnection {
+            bleConnection.activityLogHelper = nil
+        }
+        if let bleDevice = interaction?.connectedBleDevice {
+            bleDevice.ioActivityLogHelper = nil
+        }
+
+        if disconnectDevice {
+            shutdownIoOutputs()
+            deviceConnector?.disconnectAllDevices()
+        }
+
+        activityLogHelper.endSession(reason: endReason)
+    }
+
+    private func shutdownIoOutputs() {
+        if showRGB {
+            interaction?.toggleLed(2)
+        }
+        showRGB = false
+        interaction?.turnOffLed(0)
+        interaction?.turnOffLed(1)
+        interaction?.turnOffLed(2)
+        tableView.reloadData()
+        if let cell: LightsCell = tableView.cellForRow(at: IndexPath(row: 0, section: 1)) as? LightsCell {
+            cell.lights[0].isOn = false
+            cell.lights[1].isOn = false
+        }
+    }
+
+    private func popToDemoHome(andShowMessage message: String? = nil, toastType: ToastType = .disconnectionError) {
+        guard let navigationController = navigationController else { return }
+
+        if let demoHome = navigationController.viewControllers.first(where: { $0 is SILAppSelectionViewController }) {
+            navigationController.popToViewController(demoHome, animated: true)
+        } else {
+            navigationController.popToRootViewController(animated: true)
+        }
+
+        guard let message = message else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            navigationController.showToast(message: message, toastType: toastType) {}
+        }
     }
     
     //MARK: - IoDemoInteractionOutput

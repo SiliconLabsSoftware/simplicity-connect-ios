@@ -12,17 +12,9 @@
 #import "DefaultsUtils.h"
 #import "DeviceSelector.h"
 #import <Matter/Matter.h>
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 #import "MatterHomeViewController.h"
-
-typedef NS_ENUM(NSInteger, AirQualityType) {
-    unknown = 0,
-    good = 1,
-    poor = 2,
-    fair = 3,
-    moderate = 4,
-    vPoor = 5,
-    ePoor = 6,
-};
 
 @interface AirQualityViewController ()
 @property (strong, nonatomic) NSTimer *airQualityRefreshTimer;
@@ -36,15 +28,22 @@ NSMutableArray * deviceListAirQuality;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
         deviceListAirQuality = [[NSMutableArray alloc] init];
         deviceListAirQuality = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
     [self readDevice];
     [self autoRefress];
+    [self.activityLogHelper resetLiveAirQualityTracking];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     
     _bgView.layer.cornerRadius = 10;
     _bgView.clipsToBounds = YES;
@@ -55,6 +54,9 @@ NSMutableArray * deviceListAirQuality;
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     if ([_airQualityRefreshTimer isValid]) {
         [_airQualityRefreshTimer invalidate];
     }
@@ -99,16 +101,34 @@ NSMutableArray * deviceListAirQuality;
             if (@available(iOS 16.4, *)) {
                 MTRBaseClusterAirQuality * airQuality = [[MTRBaseClusterAirQuality alloc] initWithDevice:chipDevice endpointID:@1 queue:dispatch_get_main_queue()];
                 
-                MTRSubscribeParams *parm = [[MTRSubscribeParams alloc]init];
-                parm.minInterval = @5;
-                parm.maxInterval = @10000.0;
-                [airQuality subscribeAttributeAirQualityWithParams: parm subscriptionEstablished:^ {
-                    //
+                MTRSubscribeParams *params = [[MTRSubscribeParams alloc] init];
+                params.minInterval = @5;
+                params.maxInterval = @10000.0;
+                [airQuality subscribeAttributeAirQualityWithParams:params subscriptionEstablished:^ {
+                    if (self.activityLogHelper != nil) {
+                        [self.activityLogHelper logClusterSubscriptionStartedWithCluster:@"AirQuality"
+                                                                               attribute:@"AirQuality"
+                                                                                endpoint:1];
+                    }
                 } reportHandler:^(NSNumber * _Nullable value, NSError * _Nullable error) {
-                    airValue = [NSString stringWithFormat:@" AQI: %d", value.intValue];
+                    if (error != nil) {
+                        if (self.activityLogHelper != nil) {
+                            [self.activityLogHelper logClusterAttributeReadWithCluster:@"AirQuality"
+                                                                             attribute:@"AirQuality"
+                                                                                 value:@""
+                                                                              endpoint:1
+                                                                                 error:error.localizedDescription];
+                        }
+                        return;
+                    }
+                    int qualityValue = value.intValue;
+                    airValue = [NSString stringWithFormat:@" AQI: %d", qualityValue];
                     NSLog(@"Air Quality Value:  %@", value);
                     self->_airQualityValueLabel.text = airValue;
-                    [self updateAirQualityStatus: value.intValue];
+                    [self updateAirQualityStatus:qualityValue];
+                    [self.activityLogHelper logLiveAirQualityWithValue:qualityValue
+                                                              endpoint:1
+                                                                nodeId:self.nodeId.unsignedLongLongValue];
                 }];
                 
             } else {
@@ -127,39 +147,13 @@ NSMutableArray * deviceListAirQuality;
 }
 
 - (void) updateAirQualityStatus:(int)type {
-    
-    AirQualityType airQuality = type;
-    
-    switch (airQuality) {
-        case unknown:
-            self.airQualityStatus.text = @"Unknown Quality";
-        case good:
-            self.airQualityStatus.text = @"Good Quality";
-            break;
-        case poor:
-            self.airQualityStatus.text = @"Fair Quality";
-            break;
-        case fair:
-            self.airQualityStatus.text = @"Moderate Quality";
-            break;
-        case moderate:
-            self.airQualityStatus.text = @"Poor Quality";
-            break;
-        case vPoor:
-            self.airQualityStatus.text = @"Very Poor Quality";
-            break;
-        case ePoor:
-            self.airQualityStatus.text = @"Emergency Poor Quality";
-            break;
-        default:
-            self.airQualityStatus.text = @"Unknown Quality";
-            break;
-    }
+    self.airQualityStatus.text = [SILMatterActivityLogHelper airQualityLabelForValue:type];
 }
 
 // MARK: UIButton actions
 
 - (IBAction)refressAction:(id)sender {
+    [self.activityLogHelper resetLiveAirQualityTracking];
     [self readAirQUalityData];
 }
 
@@ -187,6 +181,7 @@ NSMutableArray * deviceListAirQuality;
                                                        queue:dispatch_get_main_queue()];
             
             [descriptorCluster readAttributeDeviceListWithCompletionHandler:^(NSArray * _Nullable value, NSError * _Nullable error) {
+                 [SILMatterClusterActivityLogSupport logDescriptorResultWithHelper:self.activityLogHelper error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     return;
@@ -232,6 +227,7 @@ NSMutableArray * deviceListAirQuality;
     NSLog(@"deviceListTemp:- %@",deviceListAirQuality);
     [SVProgressHUD dismiss];
     if([connected isEqualToString:@"0"]){
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:node_id reason:@"Device is offline"];
         [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
     }
 }

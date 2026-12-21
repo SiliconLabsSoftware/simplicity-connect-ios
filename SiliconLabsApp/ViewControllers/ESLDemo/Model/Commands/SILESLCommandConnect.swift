@@ -17,6 +17,7 @@ class SILESLCommandConnect: SILESLCommand {
     
     private let address: SILAddress?
     private let qrData: [UInt8]?
+    private let groupId: UInt?
 
     var dataToSend: [UInt8] {
         get {
@@ -32,11 +33,13 @@ class SILESLCommandConnect: SILESLCommand {
     init(qrData: [UInt8]) {
         self.qrData = qrData
         self.address = nil
+        self.groupId = nil
     }
     
-    init(address: SILAddress) {
+    init(address: SILAddress, groupId: UInt? = nil) {
         self.address = address
         self.qrData = nil
+        self.groupId = groupId
     }
     
     func getFullCommand() -> String {
@@ -46,11 +49,19 @@ class SILESLCommandConnect: SILESLCommand {
         
         var command = name
         command.append(" ")
-        command.append(address.rawValue)
-            
-        if case .btAddress(let address) = address, address.addressType != .public {
-            command.append(" ")
-            command.append(address.addressType.rawValue)
+        
+        if case .eslId(let eslId) = address {
+            command.append(eslId.commandToken(groupId: groupId))
+        } else {
+            if case .btAddress(let btAddress) = address {
+                command.append(btAddress.address.lowercased())
+                if btAddress.addressType != .public {
+                    command.append(" ")
+                    command.append(btAddress.addressType.rawValue)
+                }
+            } else {
+                command.append(address.rawValue)
+            }
         }
             
         return command
@@ -63,10 +74,11 @@ class SILESLCommandConnectRunner: NSObject, SILESLCommandRunner, CBPeripheralDel
     typealias S = SILESLCommandConnect
     
     var commandResult: PublishRelay<Result<Bool, SILESLCommandGenericError>> = PublishRelay()
+    var logContext: SILESLCommandRunnerLogContext?
     private let command: SILESLCommandConnect
     private let peripheral: CBPeripheral
     private let peripheralReferences: SILESLPeripheralGATTReferences
-    private var timer: Timer?
+    private let session: SILESLGattCommandSession
     
     init(peripheral: CBPeripheral,
          peripheralReferences: SILESLPeripheralGATTReferences,
@@ -74,34 +86,35 @@ class SILESLCommandConnectRunner: NSObject, SILESLCommandRunner, CBPeripheralDel
         self.peripheral = peripheral
         self.peripheralReferences = peripheralReferences
         self.command = command
+        self.session = SILESLGattCommandSession(peripheral: peripheral)
         super.init()
-        self.peripheral.delegate = self
+        self.session.attach(owner: self)
     }
     
     func perform(timeout: TimeInterval) {
         guard let eslControlPoint = peripheralReferences.eslControlPoint else {
-            commandResult.accept(.failure(.missingCharacteristic))
+            finish(.failure(.missingCharacteristic))
             return
         }
         
         guard eslControlPoint.isNotifying else {
-            commandResult.accept(.failure(.characteristicIsntNotifying))
+            finish(.failure(.characteristicIsntNotifying))
             return
         }
         
-        DispatchQueue.main.async {
-            self.timer = Timer.scheduledTimer(withTimeInterval: timeout,
-                                         repeats: false) { [weak self] _ in
-                guard let self = self else { return }
-                debugPrint("ESL Command Connect: Timeout")
-                self.timer?.invalidate()
-                self.timer = nil
-                self.peripheral.delegate = nil
-                self.commandResult.accept(.failure(.timeout))
-            }
+        session.startTimeout(timeout) { [weak self] in
+            debugPrint("ESL Command Connect: Timeout")
+            self?.logContext?.logTimeout()
+            self?.finish(.failure(.timeout))
         }
         
+        logContext?.logWrite(to: eslControlPoint)
         self.peripheral.writeValue(Data(bytes: command.dataToSend), for: eslControlPoint, type: .withResponse)
+    }
+    
+    private func finish(_ result: Result<Bool, SILESLCommandGenericError>) {
+        guard session.complete() else { return }
+        commandResult.accept(result)
     }
     
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -109,8 +122,9 @@ class SILESLCommandConnectRunner: NSObject, SILESLCommandRunner, CBPeripheralDel
             return
         }
         
+        logContext?.logWriteResponse(for: characteristic, error: error)
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
         
@@ -123,12 +137,13 @@ class SILESLCommandConnectRunner: NSObject, SILESLCommandRunner, CBPeripheralDel
         }
         
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            logContext?.logCharacteristicError(error!)
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
     
         guard let value = characteristic.value?.bytes else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         
@@ -138,12 +153,14 @@ class SILESLCommandConnectRunner: NSObject, SILESLCommandRunner, CBPeripheralDel
             return
         }
         
+        logContext?.logNotify(bytes: value)
         guard value[1] == 0 else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            logContext?.logAccessPointError(status: value[1])
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         
-        commandResult.accept(.success(true))
+        finish(.success(true))
     }
     
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
@@ -152,14 +169,15 @@ class SILESLCommandConnectRunner: NSObject, SILESLCommandRunner, CBPeripheralDel
         }
         
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
         
         debugPrint("ESL Command Connect: Did update notification state \(characteristic.isNotifying) for characteristic")
         
         if !characteristic.isNotifying {
-            commandResult.accept(.failure(.characteristicIsntNotifying))
+            finish(.failure(.characteristicIsntNotifying))
         }
     }
 }
+

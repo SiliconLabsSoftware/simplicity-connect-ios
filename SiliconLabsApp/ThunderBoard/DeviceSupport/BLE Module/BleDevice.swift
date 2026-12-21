@@ -101,6 +101,9 @@ class BleDevice : NSObject, Device, DemoConfiguration, CBPeripheralDelegate {
         
         characteristics.forEach({
             log.debug("reading characteristic \($0)")
+            motionActivityLogHelper?.logReadRequest(for: $0)
+            environmentActivityLogHelper?.logReadRequest(for: $0)
+            ioActivityLogHelper?.logReadRequest(for: $0)
             self.cbPeripheral?.readValue(for: $0)
         })
     }
@@ -112,6 +115,9 @@ class BleDevice : NSObject, Device, DemoConfiguration, CBPeripheralDelegate {
         
         characteristics.forEach({
             log.debug("writing value to characteristic \($0)")
+            motionActivityLogHelper?.logWriteRequest(for: $0, value: value)
+            environmentActivityLogHelper?.logWriteRequest(for: $0, value: value)
+            ioActivityLogHelper?.logWriteRequest(for: $0, value: value)
             self.cbPeripheral.writeValue(value, for: $0, type: .withResponse)
         })
     }
@@ -167,6 +173,9 @@ class BleDevice : NSObject, Device, DemoConfiguration, CBPeripheralDelegate {
     //MARK:- Demo Connection Proxy Hooks
     
     internal var demoConnectionCharacteristicValueUpdated: ((_ characteristic: CBCharacteristic) -> Void)?
+    weak var motionActivityLogHelper: SILMotionActivityLogHelper?
+    weak var environmentActivityLogHelper: SILEnvironmentActivityLogHelper?
+    weak var ioActivityLogHelper: SILIoActivityLogHelper?
     internal var demoDeviceDisconnectedHook: (() -> Void)?
     
     //MARK:- Private
@@ -349,6 +358,10 @@ class BleDevice : NSObject, Device, DemoConfiguration, CBPeripheralDelegate {
             peripheral.discoverCharacteristics(nil, for: $0)
         })
         
+        motionActivityLogHelper?.peripheral(peripheral, didDiscoverServices: error)
+        environmentActivityLogHelper?.peripheral(peripheral, didDiscoverServices: error)
+        ioActivityLogHelper?.peripheral(peripheral, didDiscoverServices: error)
+        
         // if the custom power source service is available, we'll wait for
         // its characteristic to be read. otherwise, we can assume battery power
         if peripheral.services?.filter({ $0.uuid == CBUUID.PowerSourceServiceCustom }).count == 0 {
@@ -367,6 +380,10 @@ class BleDevice : NSObject, Device, DemoConfiguration, CBPeripheralDelegate {
         }
         
         log.debug("service: \(service.uuid) characteristics: \(String(describing: service.characteristics))")
+        
+        motionActivityLogHelper?.peripheral(peripheral, didDiscoverCharacteristicsFor: service, error: error)
+        environmentActivityLogHelper?.peripheral(peripheral, didDiscoverCharacteristicsFor: service, error: error)
+        ioActivityLogHelper?.peripheral(peripheral, didDiscoverCharacteristicsFor: service, error: error)
         
         // update capabilities based on characteristics
         updateCapabilities(characteristics)
@@ -416,6 +433,9 @@ class BleDevice : NSObject, Device, DemoConfiguration, CBPeripheralDelegate {
     
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         dispatch_main_sync {
+            motionActivityLogHelper?.peripheral(peripheral, didWriteValueFor: characteristic, error: error)
+            environmentActivityLogHelper?.peripheral(peripheral, didWriteValueFor: characteristic, error: error)
+            ioActivityLogHelper?.peripheral(peripheral, didWriteValueFor: characteristic, error: error)
             if error == nil {
                 self.characteristicDidWriteHook?(characteristic)
             }
@@ -521,8 +541,15 @@ class BleDevice : NSObject, Device, DemoConfiguration, CBPeripheralDelegate {
                 break
             }
 
-            if error == nil {
+            if let error = error {
+                motionActivityLogHelper?.peripheral(peripheral, didUpdateValueFor: characteristic, error: error)
+                environmentActivityLogHelper?.peripheral(peripheral, didUpdateValueFor: characteristic, error: error)
+                ioActivityLogHelper?.peripheral(peripheral, didUpdateValueFor: characteristic, error: error)
+            } else {
                 self.checkMissingCapabilities(characteristic)
+                motionActivityLogHelper?.peripheral(peripheral, didUpdateValueFor: characteristic, error: nil)
+                environmentActivityLogHelper?.peripheral(peripheral, didUpdateValueFor: characteristic, error: nil)
+                ioActivityLogHelper?.peripheral(peripheral, didUpdateValueFor: characteristic, error: nil)
                 self.characteristicUpdateHook?(characteristic)
                 self.demoConnectionCharacteristicValueUpdated?(characteristic)
             }
@@ -586,6 +613,9 @@ class BleDevice : NSObject, Device, DemoConfiguration, CBPeripheralDelegate {
     
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         dispatch_main_sync {
+            motionActivityLogHelper?.peripheral(peripheral, didUpdateNotificationStateFor: characteristic, error: error)
+            environmentActivityLogHelper?.peripheral(peripheral, didUpdateNotificationStateFor: characteristic, error: error)
+            ioActivityLogHelper?.peripheral(peripheral, didUpdateNotificationStateFor: characteristic, error: error)
             if error == nil {
                 log.debug("Characteristic \(characteristic.uuid) notifying \(characteristic.isNotifying)")
                 self.characteristicNotificationUpdateHook?(characteristic)

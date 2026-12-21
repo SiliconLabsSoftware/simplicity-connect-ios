@@ -12,12 +12,17 @@
 
 @class RangeHoodDeviceManager;
 
+@class SILMatterActivityLogHelper;
 NS_ASSUME_NONNULL_BEGIN
 
 @interface RangeHoodViewController : UIViewController
 
 @property (strong, nonatomic) NSNumber *nodeId;
 @property (strong, nonatomic) NSNumber *endPoint;
+@property (copy, nonatomic, nullable) NSString *deviceName;
+@property (copy, nonatomic, nullable) NSString *deviceType;
+@property (copy, nonatomic, nullable) NSString *commissioningTransport;
+@property (nonatomic, strong, nullable) SILMatterActivityLogHelper *activityLogHelper;
 
 // Fan UI Outlets
 @property (weak, nonatomic) IBOutlet UILabel *fanStatusLabel;

@@ -12,6 +12,7 @@
 #import "SILOTAFirmwareUpdate.h"
 #import "SILOTAHUDView.h"
 #import "SILAppearance.h"
+#import "BlueGecko-Swift.h"
 
 typedef NS_ENUM(NSInteger, SILOTAFileSelecting) {
     SILOTAFileSelectingNone,
@@ -132,6 +133,8 @@ SILOTAFirmwareUpdateViewModelDelegate, UIDocumentPickerDelegate>
 }
 
 - (IBAction)didTapStartOTAButton:(id)sender {
+    NSString *uploadMode = self.firmwareUpdateViewModel.updateMode == SILOTAModeReliability ? @"Reliable" : @"Fast";
+    [[SILBrowserActivityLogHelper shared] logOTAFirmwareUpdateInitiatedWithUploadMode:uploadMode];
     [self.delegate otaSetupViewControllerEnterDFUModeForFirmwareUpdate:self.firmwareUpdateViewModel.otaFirmwareUpdate];
 }
 
@@ -254,9 +257,22 @@ SILOTAFirmwareUpdateViewModelDelegate, UIDocumentPickerDelegate>
     
     if (self.fileSelecting == SILOTAFileSelectingApp) {
         self.firmwareUpdateViewModel.appFileURL = url;
+        [self logSelectedFirmwareFileAtURL:url fileType:@"APPLICATION"];
     } else if (self.fileSelecting == SILOTAFileSelectingStack) {
         self.firmwareUpdateViewModel.stackFileURL = url;
+        [self logSelectedFirmwareFileAtURL:url fileType:@"STACK"];
     }
+}
+
+- (void)logSelectedFirmwareFileAtURL:(NSURL *)url fileType:(NSString *)fileType {
+    NSString *fileName = url.lastPathComponent ?: @"Unknown";
+    NSNumber *fileSize = nil;
+    NSError *error = nil;
+    [url getResourceValue:&fileSize forKey:NSURLFileSizeKey error:&error];
+    NSInteger size = fileSize != nil ? fileSize.integerValue : 0;
+    [[SILBrowserActivityLogHelper shared] logOTAFirmwareFileSelectedWithFileName:fileName
+                                                                        fileSize:size
+                                                                        fileType:fileType];
 }
 
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller {

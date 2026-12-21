@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="24506" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25408" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES">
     <device id="retina6_0" orientation="portrait" appearance="light"/>
     <dependencies>
-        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="24504"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25407"/>
         <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="System colors in document resources" minToolsVersion="11.0"/>
@@ -29,10 +29,10 @@
                                 <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
                             </imageView>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="aba-tD-yy1" userLabel="LockView">
-                                <rect key="frame" x="0.0" y="0.0" width="390" height="844"/>
+                                <rect key="frame" x="0.0" y="47" width="390" height="797"/>
                                 <subviews>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="kYI-dR-8nB">
-                                        <rect key="frame" x="0.0" y="91" width="390" height="60"/>
+                                        <rect key="frame" x="0.0" y="0.0" width="390" height="60"/>
                                         <subviews>
                                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="dgw-5D-iie">
                                                 <rect key="frame" x="0.0" y="0.0" width="390" height="1"/>
@@ -43,7 +43,7 @@
                                                 </constraints>
                                             </view>
                                             <segmentedControl opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="top" segmentControlStyle="plain" selectedSegmentIndex="0" translatesAutoresizingMaskIntoConstraints="NO" id="HC6-AQ-OF5">
-                                                <rect key="frame" x="15" y="14.666666666666671" width="360" height="32"/>
+                                                <rect key="frame" x="15" y="14.666666666666664" width="360" height="32"/>
                                                 <segments>
                                                     <segment title="Control via BLE"/>
                                                     <segment title="Control via AWS"/>
@@ -65,7 +65,7 @@
                                         </constraints>
                                     </view>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Status" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="LK4-ZZ-S0N">
-                                        <rect key="frame" x="10" y="171" width="370" height="50"/>
+                                        <rect key="frame" x="10" y="80" width="370" height="50"/>
                                         <color key="tintColor" white="0.66666666669999997" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="50" id="Mld-7p-z5Y"/>
@@ -75,7 +75,7 @@
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="lockClose_icon" translatesAutoresizingMaskIntoConstraints="NO" id="s4y-7l-ZTB">
-                                        <rect key="frame" x="100" y="241" width="190" height="190"/>
+                                        <rect key="frame" x="100" y="150" width="190" height="190"/>
                                         <color key="tintColor" name="sil_siliconLabsRedColor"/>
                                         <constraints>
                                             <constraint firstAttribute="width" constant="190" id="Px3-gY-AFF"/>
@@ -83,7 +83,7 @@
                                         </constraints>
                                     </imageView>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="C3a-Pu-30m">
-                                        <rect key="frame" x="25" y="441" width="340" height="180"/>
+                                        <rect key="frame" x="25" y="350" width="340" height="180"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacing="20" translatesAutoresizingMaskIntoConstraints="NO" id="vWX-Lf-nCD">
                                                 <rect key="frame" x="20" y="25" width="300" height="35"/>
@@ -232,7 +232,7 @@
                                         </userDefinedRuntimeAttributes>
                                     </view>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="wUL-po-KEf">
-                                        <rect key="frame" x="25" y="631" width="340" height="53.333333333333371"/>
+                                        <rect key="frame" x="25" y="540" width="340" height="53.333333333333371"/>
                                         <subviews>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="* AWS Certificate and endpoints are not configured. To set it up, click the settings icon located in the top-right corner." lineBreakMode="tailTruncation" numberOfLines="5" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="EBm-nD-GK2">
                                                 <rect key="frame" x="20" y="0.0" width="312" height="43.333333333333336"/>
@@ -265,7 +265,7 @@
                                     <constraint firstItem="s4y-7l-ZTB" firstAttribute="top" secondItem="LK4-ZZ-S0N" secondAttribute="bottom" constant="20" id="qDA-7s-eSZ"/>
                                     <constraint firstItem="kYI-dR-8nB" firstAttribute="leading" secondItem="aba-tD-yy1" secondAttribute="leading" id="rtN-1N-kVf"/>
                                     <constraint firstItem="LK4-ZZ-S0N" firstAttribute="leading" secondItem="aba-tD-yy1" secondAttribute="leading" constant="10" id="wj2-XB-1E9"/>
-                                    <constraint firstItem="kYI-dR-8nB" firstAttribute="top" secondItem="aba-tD-yy1" secondAttribute="top" constant="91" id="yn7-DG-eGA"/>
+                                    <constraint firstItem="kYI-dR-8nB" firstAttribute="top" secondItem="aba-tD-yy1" secondAttribute="top" id="yn7-DG-eGA"/>
                                 </constraints>
                             </view>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="GHp-od-lig">
@@ -720,7 +720,7 @@
                             <constraint firstAttribute="bottom" secondItem="Paq-h4-ChO" secondAttribute="bottom" id="SBc-iu-KOH"/>
                             <constraint firstItem="aba-tD-yy1" firstAttribute="trailing" secondItem="vDu-zF-Fre" secondAttribute="trailing" id="Ugq-rb-Uka"/>
                             <constraint firstAttribute="bottom" secondItem="aba-tD-yy1" secondAttribute="bottom" id="Uhr-J2-ceU"/>
-                            <constraint firstItem="aba-tD-yy1" firstAttribute="top" secondItem="5EZ-qb-Rvc" secondAttribute="top" id="Wzd-g0-Dih"/>
+                            <constraint firstItem="aba-tD-yy1" firstAttribute="top" secondItem="vDu-zF-Fre" secondAttribute="top" id="Wzd-g0-Dih"/>
                             <constraint firstItem="Paq-h4-ChO" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" id="hTb-gb-l5m"/>
                             <constraint firstItem="Paq-h4-ChO" firstAttribute="trailing" secondItem="vDu-zF-Fre" secondAttribute="trailing" id="hpc-zO-dKS"/>
                             <constraint firstItem="Paq-h4-ChO" firstAttribute="top" secondItem="5EZ-qb-Rvc" secondAttribute="top" id="iPv-ET-Oju"/>

@@ -8,6 +8,7 @@
 
 import Foundation
 import SVProgressHUD
+import SwiftUI
 
 @objcMembers
 class SILAppSelectionViewController : UIViewController, UICollectionViewDataSource, UICollectionViewDelegate, UICollectionViewDelegateFlowLayout, SILDeviceSelectionViewControllerDelegate, WYPopoverControllerDelegate, SILThunderboardDeviceSelectionViewControllerDelegate, SILWifiOTAConfigViewControllerDelegate, SILWifiCommissioningViewControllerDelegate, NetServiceBrowserDelegate {
@@ -19,6 +20,10 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
     @IBOutlet weak var appsView: UIView!
     @IBOutlet weak var appCollectionView: UICollectionView!
     private var devicePopoverController: WYPopoverController?
+    private weak var wifiOTAConfigViewController: SILWifiOTAConfigViewController?
+    private weak var wifiSensorsCommissioningViewController: SILWifiCommissioningViewController?
+    private weak var awsIoTCommissioningViewController: SILWifiCommissioningViewController?
+    private weak var smartLockCommissioningViewController: SILWifiCommissioningViewController?
 
     private var peripheralManagerSubscription: SILObservableToken?
     private var disposeBag = SILObservableTokenBag()
@@ -140,14 +145,20 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
         let nextViewController = storyBoard.instantiateViewController(withIdentifier: "MatterHomeViewController")
         self.navigationController?.pushViewController(nextViewController, animated: true)
     }
-    private func moveToSILWifiSensorsDemoView() {
-        let storyBoard : UIStoryboard = UIStoryboard(name: "SILWifiSensors", bundle:nil)
-        let nextViewController = storyBoard.instantiateViewController(withIdentifier: "SILWifiSensorsHomeView")
+    private func moveToSILWifiSensorsDemoView(activityLogHelper: SILWifiSensorsActivityLogHelper?,
+                                              deviceName: String?) {
+        let storyBoard: UIStoryboard = UIStoryboard(name: "SILWifiSensors", bundle: nil)
+        guard let nextViewController = storyBoard.instantiateViewController(withIdentifier: "SILWifiSensorsHomeView") as? SILWifiSensorsHomeView else { return }
+        nextViewController.activityLogHelper = activityLogHelper
+        nextViewController.connectedDeviceName = deviceName
         self.navigationController?.pushViewController(nextViewController, animated: false)
     }
-    private func moveToSILAWSIoTDemoView() {
+    private func moveToSILAWSIoTDemoView(activityLogHelper: SILAWSIoTActivityLogHelper?,
+                                         deviceName: String?) {
         let storyBoard : UIStoryboard = UIStoryboard(name: "SILAWSIoT", bundle:nil)
-        let nextViewController = storyBoard.instantiateViewController(withIdentifier: "SILAWSIoTHomeViewController")
+        guard let nextViewController = storyBoard.instantiateViewController(withIdentifier: "SILAWSIoTHomeViewController") as? SILAWSIoTHomeViewController else { return }
+        nextViewController.activityLogHelper = activityLogHelper
+        nextViewController.connectedDeviceName = deviceName
         self.navigationController?.pushViewController(nextViewController, animated: false)
     }
     private func moveToSILWifiThroughputDemoView() {
@@ -162,6 +173,11 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
         self.navigationController?.pushViewController(nextViewController, animated: true)
     }
     
+    private func moveToCBAPDemoView() {
+        let hostingController = CBAPDemoHostingController()
+        navigationController?.pushViewController(hostingController, animated: true)
+    }
+
     private func moveToSILEnergyHarvestingDemoView() {
         SVProgressHUD.dismiss()
         let storyBoard : UIStoryboard = UIStoryboard(name: "SILEnergyHarvesting", bundle:nil)
@@ -177,18 +193,33 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
     }
     
     private func showWiFiOTAScreen() {
-        let OTAConfigViewController = SILWifiOTAConfigViewController()
-        OTAConfigViewController.delegate = self
-        self.devicePopoverController = WYPopoverController.sil_presentCenterPopover(withContentViewController: OTAConfigViewController, presenting: self,delegate: self, animated: true)
+        let configViewController = SILWifiOTAConfigViewController()
+        configViewController.delegate = self
+        wifiOTAConfigViewController = configViewController
+        let popoverNavigationController = UINavigationController(rootViewController: configViewController)
+        popoverNavigationController.preferredContentSize = SILWifiOTAConfigViewController.popoverNavigationContentSize
+        self.devicePopoverController = WYPopoverController.sil_presentCenterPopover(
+            withContentViewController: popoverNavigationController,
+            presenting: self,
+            delegate: self,
+            animated: true
+        )
     }
     
     //Add 25q4 GA...
-    private func moveToSILSmartLockDemoView(_ connectionOption: SILSmartLockConnectionOption, device: Device?, deviceConnector: DeviceConnection?, connectedPeripheral: CBPeripheral? ) {
+    private func moveToSILSmartLockDemoView(_ connectionOption: SILSmartLockConnectionOption,
+                                          device: Device?,
+                                          deviceConnector: DeviceConnection?,
+                                          connectedPeripheral: CBPeripheral?,
+                                          activityLogHelper: SILSmartLockActivityLogHelper? = nil,
+                                          deviceName: String? = nil) {
 
         let storyBoard : UIStoryboard = UIStoryboard(name: "SILSmartLock", bundle:nil)
         if let nextViewController = storyBoard.instantiateViewController(withIdentifier: "SILSmartLockViewController") as? SILSmartLockViewController {
            nextViewController.connectionType = connectionOption
            nextViewController.connectedPeripheral = connectedPeripheral
+           nextViewController.activityLogHelper = activityLogHelper
+           nextViewController.connectedDeviceName = deviceName
 
            self.navigationController?.pushViewController(nextViewController, animated: false)
         }
@@ -287,6 +318,8 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
             //moveToSILEnergyHarvestingDemoView()
             //self.presentDeviceSelectionViewController(app: app, animated: true) { $0!.advertisedLocalName == "BLE_CONFIGURATOR" }
             moveToSILEnergyHarvestingDemoView()
+        case .typeCBAPDemo:
+            moveToCBAPDemoView()
         default:
             return
         }
@@ -399,6 +432,7 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
                     wifiCommissioningController.demoScreenName = "typeWifiSensor"
                     wifiCommissioningController.delegateWifiCommissioning = self
                     wifiCommissioningController.isBleDisconnectFlow = false
+                    self.wifiSensorsCommissioningViewController = wifiCommissioningController
                     self.navigationController?.pushViewController(wifiCommissioningController, animated: true)
                 }
             case .typeAWSIOT:
@@ -408,6 +442,7 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
                     wifiCommissioningController.demoScreenName = "typeAWSIoT"
                     wifiCommissioningController.delegateWifiCommissioning = self
                     wifiCommissioningController.isBleDisconnectFlow = false
+                    self.awsIoTCommissioningViewController = wifiCommissioningController
                     self.navigationController?.pushViewController(wifiCommissioningController, animated: true)
                 }
             case .typeSmartLock:
@@ -417,6 +452,7 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
                     wifiCommissioningController.demoScreenName = "typeSmartLock"
                     wifiCommissioningController.delegateWifiCommissioning = self
                     wifiCommissioningController.isBleDisconnectFlow = true
+                    self.smartLockCommissioningViewController = wifiCommissioningController
                     self.navigationController?.pushViewController(wifiCommissioningController, animated: true)
                 }
             case .typeEnergyHarvestingDevices:
@@ -449,8 +485,11 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
         self.devicePopoverController?.dismissPopover(animated: true)
     }
     func didDismissSILWifiOTAConfigViewController() {
+        wifiOTAConfigViewController?.tearDownSessionIfNeeded(reason: "user_exit", logStopped: false)
+        wifiOTAConfigViewController = nil
         self.devicePopoverController?.dismissPopover(animated: true)
     }
+
     func runHealthThermometer(viewController: SILDeviceSelectionViewController, peripheral: CBPeripheral) {
         let storyboard = UIStoryboard(name: "SILAppTypeHealthThermometer", bundle: nil)
         let controller = storyboard.instantiateInitialViewController()
@@ -463,6 +502,8 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
     }
     
     func popoverControllerDidDismissPopover(_ popoverController: WYPopoverController!) {
+        wifiOTAConfigViewController?.tearDownSessionIfNeeded(reason: "user_exit")
+        wifiOTAConfigViewController = nil
         self.devicePopoverController?.dismissPopover(animated: true)
         self.devicePopoverController = nil
     }
@@ -481,6 +522,7 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
         let storyboard = UIStoryboard(name: "SILIOPTest", bundle: nil)
         if let iopVC = storyboard.instantiateInitialViewController() as? SILIOPTesterViewController {
             iopVC.deviceNameToSearch = text
+            iopVC.hidesBottomBarWhenPushed = true
             self.navigationController?.pushViewController(iopVC, animated: true)
         }
     }
@@ -597,22 +639,31 @@ class SILAppSelectionViewController : UIViewController, UICollectionViewDataSour
     func onceDeviceIsConnect(isConnectedDevice: Bool, demoType: String, connectedPeripheral: CBPeripheral?, CentralManager: SILCentralManager) {
         if demoType == "typeWifiSensor" {
             if isConnectedDevice {
-                moveToSILWifiSensorsDemoView()
+                let helper = wifiSensorsCommissioningViewController?.sensorsActivityLogHelperForHandoff
+                let deviceName = connectedPeripheral?.name
+                wifiSensorsCommissioningViewController = nil
+                moveToSILWifiSensorsDemoView(activityLogHelper: helper, deviceName: deviceName)
             }
         }else if demoType == "typeAWSIoT" {
             if isConnectedDevice {
-                moveToSILAWSIoTDemoView()
+                let helper = awsIoTCommissioningViewController?.awsIoTActivityLogHelperForHandoff
+                let deviceName = connectedPeripheral?.name
+                awsIoTCommissioningViewController = nil
+                moveToSILAWSIoTDemoView(activityLogHelper: helper, deviceName: deviceName)
             }
         }else if demoType == "typeSmartLock" {
             if isConnectedDevice {
-                moveToSILSmartLockDemoView(.wifi, device: nil, deviceConnector: nil, connectedPeripheral: connectedPeripheral)
+                let helper = smartLockCommissioningViewController?.smartLockActivityLogHelperForHandoff
+                let deviceName = connectedPeripheral?.name
+                smartLockCommissioningViewController = nil
+                moveToSILSmartLockDemoView(.wifi, device: nil, deviceConnector: nil, connectedPeripheral: connectedPeripheral, activityLogHelper: helper, deviceName: deviceName)
             }
         }else if demoType == "typeSmartLockDMP" {
             if isConnectedDevice {
-                // moveToSILSmartLockDemoView(.wifi, device: nil, deviceConnector: nil, connectedPeripheral: connectedPeripheral)
                 if let connectedLightingController = UIStoryboard(name: "SILAppTypeConnectedLighting", bundle: nil).instantiateInitialViewController() as? SILConnectedLightingViewController {
                     connectedLightingController.centralManager = CentralManager
                     connectedLightingController.connectedPeripheral = connectedPeripheral
+                    connectedLightingController.enteredFromWifiCommissioning = true
                     self.navigationController?.pushViewController(connectedLightingController, animated: true)
                 }
             }

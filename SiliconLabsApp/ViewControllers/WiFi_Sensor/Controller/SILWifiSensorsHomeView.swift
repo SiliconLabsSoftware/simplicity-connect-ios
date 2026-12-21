@@ -28,19 +28,34 @@ class SILWifiSensorsHomeView: UIViewController, SILWiFiSensorsViewModelProtocol 
     var apiCallTimer: Timer?
     
     var silwifiSensorsViewModelObject:SILWiFiSensorsViewModel = SILWiFiSensorsViewModel()
+    var activityLogHelper: SILWifiSensorsActivityLogHelper?
+    var connectedDeviceName: String?
+    private var didTearDown = false
+    private var didLogGatewayReady = false
+    private var didPerformInitialLoad = false
+    private var openSensorName: String = ""
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        //silwifiSensorsViewModelObject.checkServerAvailability()
-        //setupNavigationBar()
         silwifiSensorsViewModelObject.SILWiFiSensorsViewModelDelegate = self
+        silwifiSensorsViewModelObject.activityLogHelper = activityLogHelper
+        if activityLogHelper == nil {
+            let helper = SILWifiSensorsActivityLogHelper()
+            helper.startSession()
+            helper.logDemoStarted(deviceName: connectedDeviceName ?? "Device")
+            activityLogHelper = helper
+            silwifiSensorsViewModelObject.activityLogHelper = helper
+        }
         updateUI()
+        setupActivityLogBarButton()
     }
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         addRedLineBelowNavigationBar()
-//        SVProgressHUD.show(withStatus: "Connecting")
+        logGatewayReadyIfNeeded()
+        guard !didPerformInitialLoad else { return }
+        didPerformInitialLoad = true
         SVProgressHUD.show(withStatus: "Connecting")
         let networkOb = SILNetworkCheck()
         networkOb.requestAuthorization { val in
@@ -50,9 +65,17 @@ class SILWifiSensorsHomeView: UIViewController, SILWiFiSensorsViewModelProtocol 
             }else{
                 DispatchQueue.main.async {
                     SVProgressHUD.dismiss()
+                    self.activityLogHelper?.logLocalNetworkDenied()
                     self.showWifiDisabledAlert()
                 }
             }
+        }
+    }
+    
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isMovingFromParent {
+            tearDownSession(reason: "user_exit", logStopped: true)
         }
     }
     
@@ -61,29 +84,56 @@ class SILWifiSensorsHomeView: UIViewController, SILWiFiSensorsViewModelProtocol 
         super.viewDidAppear(animated)
         self.tabBarController?.tabBar.isHidden = true
     }
-    //MARK: Private func
-   private func apiCall(){
+    private func logGatewayReadyIfNeeded() {
+        guard !didLogGatewayReady else { return }
+        let ipAddress = UserDefaults.standard.string(forKey: "access_point_IPA") ?? ""
+        if ipAddress.isEmpty {
+            activityLogHelper?.logGatewayIPMissing()
+        } else {
+            didLogGatewayReady = true
+            activityLogHelper?.logSensorConnected(ipAddress: ipAddress)
+        }
+    }
+
+    private func setupActivityLogBarButton() {
+        let image = UIImage(named: "logsIcon")?.withRenderingMode(.alwaysTemplate)
+        let barButton = UIBarButtonItem(image: image,
+                                        style: .plain,
+                                        target: self,
+                                        action: #selector(activityLogBarButtonTapped(_:)))
+        barButton.tintColor = .white
+        SILNavBarChrome.hideSharedBackground(on: barButton)
+        navigationItem.rightBarButtonItem = barButton
+        navigationController?.navigationBar.tintColor = .white
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        openActivityLog()
+    }
+
+    private func openActivityLog() {
+        let logViewController = SILDemoActivityLogViewController(source: .currentSession)
+        navigationController?.pushViewController(logViewController, animated: true)
+    }
+
+    private func tearDownSession(reason: String, logStopped: Bool) {
+        guard !didTearDown else { return }
+        didTearDown = true
+        if logStopped {
+            activityLogHelper?.logSessionDisconnected()
+            activityLogHelper?.logDemoStopped(deviceName: connectedDeviceName ?? "Device")
+        }
+        activityLogHelper?.endSession(reason: reason)
+        activityLogHelper = nil
+        silwifiSensorsViewModelObject.activityLogHelper = nil
+    }
+
+    private func apiCall() {
         let seconds = 5.0
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-            // Put your code which should be executed with a delay here
             self.sensorTypeStr = ""
+            self.silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
             self.silwifiSensorsViewModelObject.getAllSensorValue()
-            
-//            self.silwifiSensorsViewModelObject.getTemperatureData { sensorsData, APIClientError in
-//                if APIClientError == nil{
-////                    DispatchQueue.main.async {
-////                        self.silwifiSensorsViewModelObject.getAllSensorData()
-////                        //self.silwifiSensorsViewModelObject.getAllSensor()
-////                    }
-//                    self.silwifiSensorsViewModelObject.getAllSensorValue()
-//                    
-//                }else{
-//                    DispatchQueue.main.async {
-//                        SVProgressHUD.dismiss()
-//                    }
-//                }
-//            }
-
         }
     }
     
@@ -91,6 +141,7 @@ class SILWifiSensorsHomeView: UIViewController, SILWiFiSensorsViewModelProtocol 
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             let message = "Please enable local network access in Settings > Privacy & Security."
             self.alertWithOKButton(title: "Local Network Disabled", message: message, completion: { _ in
+                self.tearDownSession(reason: "local_network_denied", logStopped: true)
                 self.navigationController?.popViewController(animated: true)
             })
         }
@@ -117,6 +168,7 @@ class SILWifiSensorsHomeView: UIViewController, SILWiFiSensorsViewModelProtocol 
  @IBAction func cancelBtn(_ sender: UIButton) {
         sensorePopupView.isHidden = true
         sensorTypeStr = ""
+        openSensorName = ""
         if self.apiCallTimer != nil{
             self.apiCallTimer?.invalidate()
             self.apiCallTimer = nil
@@ -124,6 +176,7 @@ class SILWifiSensorsHomeView: UIViewController, SILWiFiSensorsViewModelProtocol 
        
     }
     @IBAction func refreshBtn(_ sender: UIButton) {
+        silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
         if sensorTypeStr == SensorType.temp.rawValue {
             self.getTemp()
         }else if sensorTypeStr == SensorType.humudity.rawValue {
@@ -144,6 +197,7 @@ extension SILWifiSensorsHomeView {
                 self.noDataView.isHidden = true
                 self.collectionView.isHidden = false
             }else{
+                self.activityLogHelper?.logNoSensorData()
                 self.noDataView.isHidden = false
                 self.collectionView.isHidden = true
             }
@@ -175,13 +229,14 @@ extension SILWifiSensorsHomeView: UICollectionViewDelegate, UICollectionViewData
 extension SILWifiSensorsHomeView {
     
     func setTimer(apiType: String){
+        silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
         if apiType == SensorType.temp.rawValue {
             if self.apiCallTimer != nil{
                 self.apiCallTimer?.invalidate()
                 self.apiCallTimer = nil
             }
             apiCallTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true, block: { [weak self] (timer) in
-                //self?.getRequest()
+                self?.silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
                 self?.getTemp()
             })
         }else if apiType == SensorType.humudity.rawValue {
@@ -190,7 +245,7 @@ extension SILWifiSensorsHomeView {
                 self.apiCallTimer = nil
             }
             apiCallTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true, block: { [weak self] (timer) in
-                //self?.getRequest()
+                self?.silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
                 self?.getHumudity()
             })
         }else if apiType == SensorType.ambient.rawValue {
@@ -199,7 +254,7 @@ extension SILWifiSensorsHomeView {
                 self.apiCallTimer = nil
             }
             apiCallTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true, block: { [weak self] (timer) in
-                //self?.getRequest()
+                self?.silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
                 self?.getAmbient()
             })
             
@@ -280,6 +335,8 @@ extension SILWifiSensorsHomeView {
             case SensorType.temp.rawValue:
                 sensorePopupView.isHidden = false
                 self.sensorTypeStr = SensorType.temp.rawValue
+                openSensorName = SensorType.temp.rawValue
+                silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
                 let tempText = "\(sensorsDataDic["value"] ?? "")°C"
                 self.setPopUpData(sensorePopupViewTitle: SensorePopupViewName.temperaturePopupViewTitle.rawValue, sensoreTitleLbl: SensorTitle.temperatureTitle.rawValue, sensoreImg: SensorImage.temp ?? UIImage(), sensoreValueLbl: tempText)
                 self.applyTemperatureStyling(to: tempText)
@@ -287,17 +344,22 @@ extension SILWifiSensorsHomeView {
              case SensorType.humudity.rawValue:
                 sensorePopupView.isHidden = false
                 self.sensorTypeStr = SensorType.humudity.rawValue
+                openSensorName = SensorType.humudity.rawValue
+                silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
                 self.setPopUpData(sensorePopupViewTitle: SensorePopupViewName.humudityPopupViewTitle.rawValue, sensoreTitleLbl: SensorTitle.humudityTitle.rawValue, sensoreImg: SensorImage.humidity ?? UIImage(), sensoreValueLbl: "\(sensorsDataDic["value"] ?? "")%")
                 self.setTimer(apiType: SensorType.humudity.rawValue)
             case SensorType.ambient.rawValue:
                 sensorePopupView.isHidden = false
                 self.sensorTypeStr = SensorType.ambient.rawValue
+                openSensorName = SensorType.ambient.rawValue
+                silwifiSensorsViewModelObject.shouldLogNextSensorRead = true
                 self.setPopUpData(sensorePopupViewTitle: SensorePopupViewName.ambientLightPopupViewTitle.rawValue, sensoreTitleLbl: SensorTitle.ambientLightTitle.rawValue, sensoreImg: SensorImage.ambient ?? UIImage(), sensoreValueLbl: "\((sensorsDataDic["value"] as? [String: Any])?["ambient_light_lux"] ?? "") lx")
                 self.setTimer(apiType: SensorType.ambient.rawValue)
             case SensorType.led.rawValue:
                 sensorePopupView.isHidden = true
-                let SILWiFiLEDViewControllerObj = storyboard.instantiateViewController(withIdentifier: "SILWiFiLEDViewController")
+                let SILWiFiLEDViewControllerObj = storyboard.instantiateViewController(withIdentifier: "SILWiFiLEDViewController") as! SILWiFiLEDViewController
                 SILWiFiLEDViewControllerObj.modalPresentationStyle = UIModalPresentationStyle.overCurrentContext
+                SILWiFiLEDViewControllerObj.activityLogHelper = activityLogHelper
                 present(SILWiFiLEDViewControllerObj, animated: false)
 
                 //navigationController?.pushViewController(SILWiFiLEDViewControllerObj, animated: true)
@@ -310,6 +372,7 @@ extension SILWifiSensorsHomeView {
                 let SILWiFiMotionViewControllerObj = storyboard.instantiateViewController(withIdentifier: "SILWiFiMotionViewController") as! SILWiFiMotionViewController
                 SILWiFiMotionViewControllerObj.modalPresentationStyle = UIModalPresentationStyle.overCurrentContext
                 SILWiFiMotionViewControllerObj.motionData = sensorsDataDic
+                SILWiFiMotionViewControllerObj.activityLogHelper = activityLogHelper
                 present(SILWiFiMotionViewControllerObj, animated: false)
                 
             default:
@@ -317,6 +380,7 @@ extension SILWifiSensorsHomeView {
             }
         }
     }
+
 }
 
 extension SILWifiSensorsHomeView: UITextFieldDelegate {

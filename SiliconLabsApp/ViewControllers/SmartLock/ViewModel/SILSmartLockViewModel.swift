@@ -17,6 +17,9 @@ enum SILSmartLockState {
 class SILSmartLockViewModel {
     var smartLockOnOffState: SILObservable<SILSmartLockState> = SILObservable(initialValue: .unknown)
     var smartLockPeripheralState: SILObservable<SILSmartLockPeripheralDelegateState> = SILObservable(initialValue: .unknown)
+    weak var activityLogHelper: SILSmartLockActivityLogHelper? {
+        didSet { syncActivityLogHelper() }
+    }
     
     private var deviceName: String
     private var disposeBag = SILObservableTokenBag()
@@ -28,9 +31,15 @@ class SILSmartLockViewModel {
         self.connectedPeripheral = connectedPeripheral
         self.deviceName = name
         self.peripheralDelegate = SILSmartLockPeripheralDelegate(peripheral: self.connectedPeripheral, name: name)
+        self.peripheralDelegate.activityLogHelper = activityLogHelper
+    }
+    
+    private func syncActivityLogHelper() {
+        peripheralDelegate.activityLogHelper = activityLogHelper
     }
     
     public func viewDidLoad() {
+        syncActivityLogHelper()
         weak var weakSelf = self
         
         let peripheralStateSubscription = peripheralDelegate.newState().observe({ state in
@@ -54,19 +63,19 @@ class SILSmartLockViewModel {
                     debugPrint(value[0])
                     debugPrint(value[1])
                     debugPrint(value[2])
-                    if value[0] == 9 && value[1] == 1 && value[2] == 1 {
+                    let stateLabel = SILSmartLockActivityLogHelper.lockStateLabel(from: value)
+                    switch stateLabel {
+                    case "Locked":
                         weakSelf.smartLockOnOffState.value = .lock
                         debugPrint(" = Lock BLE = ")
-                    } else if value[0] == 9 && value[1] == 1 && value[2] == 0 {
+                    case "Unlocked":
                         weakSelf.smartLockOnOffState.value = .unlock
                         debugPrint(" = Unlock BLE = ")
-                    } else if value[0] == 11 && value[1] == 1 && value[2] == 1 {
-                        weakSelf.smartLockOnOffState.value = .lock
-                        debugPrint(" = Lock BLE = ")
-                    }else if value[0] == 11 && value[1] == 1 && value[2] == 0 {
-                        weakSelf.smartLockOnOffState.value = .unlock
-                        debugPrint("= Unlock BLE =")
+                    default:
+                        break
                     }
+                    let dataValue = SILSmartLockActivityLogHelper.formatStateData(value)
+                    weakSelf.activityLogHelper?.logBLEStateReceived(state: stateLabel, dataValue: dataValue)
                 }
             }
         })
@@ -106,6 +115,7 @@ class SILSmartLockViewModel {
     }
     
     public func queryCurrentStatus() {
+        activityLogHelper?.logBLEQueryRequested()
         peripheralDelegate.writeReadQueryValueToSmartLockCharacteristic()
     }
 }

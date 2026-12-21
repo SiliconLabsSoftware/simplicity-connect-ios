@@ -21,6 +21,7 @@ class MotionDemoInteraction: MotionDemoConnectionDelegate {
 
     fileprivate weak var output: MotionDemoInteractionOutput?
     fileprivate var connection: MotionDemoConnection?
+    var activityLogHelper: SILMotionActivityLogHelper?
     
     fileprivate static let defaultWheelSize: Meters = 0.0301
 
@@ -40,6 +41,25 @@ class MotionDemoInteraction: MotionDemoConnectionDelegate {
         self.output = output
         self.connection = demoConnection
         self.connection?.connectionDelegate = self
+    }
+
+    func configureActivityLogging(with helper: SILMotionActivityLogHelper) {
+        activityLogHelper = helper
+        if let bleConnection = connection as? BleMotionDemoConnection {
+            bleConnection.activityLogHelper = helper
+        }
+    }
+
+    var connectedDeviceName: String {
+        connection?.device.name ?? "Unknown"
+    }
+
+    var connectedBleDevice: BleDevice? {
+        connection?.device as? BleDevice
+    }
+
+    var demoConnection: MotionDemoConnection? {
+        connection
     }
     
     func checkMissingSensors() {
@@ -66,6 +86,9 @@ class MotionDemoInteraction: MotionDemoConnectionDelegate {
             return
         }
         
+        let includesRevolutionsReset = connection.capabilities.contains(.revolutions)
+        activityLogHelper?.logCalibrateButtonPressed(includesRevolutionsReset: includesRevolutionsReset)
+        activityLogHelper?.logCalibrateStarted()
         calibrating = true
         output?.deviceCalibrating(calibrating)
         
@@ -94,6 +117,9 @@ class MotionDemoInteraction: MotionDemoConnectionDelegate {
                 
                 strongSelf.calibrating = false
                 strongSelf.output?.deviceCalibrating(strongSelf.calibrating)
+                strongSelf.activityLogHelper?.logCalibrationSequenceComplete(
+                    includesRevolutionsReset: includesRevolutionsReset
+                )
                 operation.done()
             })
         }
@@ -131,6 +157,7 @@ class MotionDemoInteraction: MotionDemoConnectionDelegate {
     
     func startedCalibration() {
         log.info("Calibration Started")
+        activityLogHelper?.logCalibrationInProgress()
     }
     
     func finishedCalbration() {

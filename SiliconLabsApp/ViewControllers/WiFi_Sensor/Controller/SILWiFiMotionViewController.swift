@@ -21,6 +21,7 @@ class SILWiFiMotionViewController: UIViewController, SILWiFiMotionSensorsViewMod
     @IBOutlet weak var refreshBtn: UIButton!
 
     var silWiFiMotionSensorsViewModel:SILWiFiMotionSensorsViewModel = SILWiFiMotionSensorsViewModel()
+    weak var activityLogHelper: SILWifiSensorsActivityLogHelper?
     var apiCallTimer: Timer?
     
     private var accelerationXStr: String = ""
@@ -34,8 +35,8 @@ class SILWiFiMotionViewController: UIViewController, SILWiFiMotionSensorsViewMod
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Do any additional setup after loading the view.
         silWiFiMotionSensorsViewModel.SILWiFiMotionSensorsViewModelDelegate = self
+        silWiFiMotionSensorsViewModel.activityLogHelper = activityLogHelper
         
         closeBtn.layer.cornerRadius = 8
         closeBtn.setupOutlineButton()
@@ -63,11 +64,13 @@ class SILWiFiMotionViewController: UIViewController, SILWiFiMotionSensorsViewMod
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        silWiFiMotionSensorsViewModel.shouldLogNextMotionRead = true
         apiCallTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true, block: { [weak self] (timer) in
+            self?.silWiFiMotionSensorsViewModel.shouldLogNextMotionRead = true
             self?.silWiFiMotionSensorsViewModel.getMotionData()
         })
-        //silWiFiMotionSensorsViewModel.getMotionData()
     }
+
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         if self.apiCallTimer != nil{
@@ -77,7 +80,6 @@ class SILWiFiMotionViewController: UIViewController, SILWiFiMotionSensorsViewMod
     }
     
     @IBAction func cancelBtn(_ sender: UIButton) {
-        //sensorePopupView.isHidden = true
         if self.apiCallTimer != nil{
             self.apiCallTimer?.invalidate()
             self.apiCallTimer = nil
@@ -85,6 +87,7 @@ class SILWiFiMotionViewController: UIViewController, SILWiFiMotionSensorsViewMod
         self.dismiss(animated: false, completion: nil)
     }
     @IBAction func refreshBtn(_ sender: UIButton) {
+        silWiFiMotionSensorsViewModel.shouldLogNextMotionRead = true
         silWiFiMotionSensorsViewModel.getMotionData()
     }
     func uiUpdate(sensorsData: Dictionary<String, Any>){

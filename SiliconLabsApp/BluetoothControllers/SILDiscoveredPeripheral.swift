@@ -38,6 +38,10 @@ class SILDiscoveredPeripheral: NSObject {
     var isConnectable = false
     var hasTimedOut = false
     
+    /// Retains Find My / Find Hub classification across companion ads that omit tracker payloads.
+    private var stickyFindMyGoogleBeacon: SILBeacon?
+    private var stickyFindMyAppleBeacon: SILBeacon?
+    
     private var lastTimestamp = 0.0
     private var packetReceivedCount: Int64 = 0
     
@@ -112,7 +116,10 @@ class SILDiscoveredPeripheral: NSObject {
         andDiscoveringTimestamp timestamp: Double
     ) {
         hasTimedOut = false
-        advertisedLocalName = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral!.name
+        let previousName = advertisedLocalName
+        let previousBeacon = beacon
+        let incomingName = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral!.name
+        advertisedLocalName = preferredAdvertisedLocalName(incoming: incomingName, previous: previousName)
         advertisedServiceUUIDs = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID]
         txPowerLevel = advertisementData[CBAdvertisementDataTxPowerLevelKey] as? NSNumber
         if !isConnectable, let isConnectable = advertisementData[CBAdvertisementDataIsConnectable] as? NSNumber {
@@ -121,7 +128,8 @@ class SILDiscoveredPeripheral: NSObject {
         manufacturerData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? NSData
         solicitedServiceUUIDs = advertisementData[CBAdvertisementDataSolicitedServiceUUIDsKey] as? [CBUUID]
         dataServiceData = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: NSData]
-        beacon = parseBeaconData(advertisementData)
+        let parsedBeacon = parseBeaconData(advertisementData)
+        beacon = mergeBeacon(previous: previousBeacon, parsed: parsedBeacon)
         if isCorrectAdvertisingPacket(timestamp) {
             packetReceivedCount += 1
             calculateAdvertisingInterval(with: timestamp)
@@ -129,6 +137,96 @@ class SILDiscoveredPeripheral: NSObject {
         }
         rssiMeasurementTable.addRSSIMeasurement(RSSI)
         delegate?.peripheral(self, didUpdateWithAdvertisementData: advertisementData, andRSSI: RSSI)
+    }
+
+    private func preferredAdvertisedLocalName(incoming: String?, previous: String?) -> String? {
+        if isUsefulDeviceName(incoming) {
+            return incoming
+        }
+        if isUsefulDeviceName(previous) {
+            return previous
+        }
+        return incoming ?? previous ?? DefaultDeviceName
+    }
+
+    private func isUsefulDeviceName(_ name: String?) -> Bool {
+        guard let name else { return false }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        return trimmed.caseInsensitiveCompare(DefaultDeviceName) != .orderedSame
+    }
+
+    /// Prefer Find My / Find Hub classifications over Unspecified so companion ads don't drop tracker type.
+    private func mergeBeacon(previous: SILBeacon?, parsed: SILBeacon) -> SILBeacon {
+        if parsed.type == .findMyGoogle {
+            stickyFindMyGoogleBeacon = parsed
+            return parsed
+        }
+        if parsed.type == .findMyApple {
+            // Keep a more specific sticky subtype (e.g. GATT tag) over a weaker
+            // Path C "Find My Accessory" rewrite triggered by our own display name.
+            if let sticky = stickyFindMyAppleBeacon,
+               Self.isMoreSpecificFindMySubtype(sticky.findMySubtype, than: parsed.findMySubtype) {
+                return sticky
+            }
+            stickyFindMyAppleBeacon = parsed
+            return parsed
+        }
+        if let sticky = stickyFindMyAppleBeacon, sticky.type == .findMyApple {
+            return sticky
+        }
+        if let sticky = stickyFindMyGoogleBeacon, sticky.type == .findMyGoogle {
+            return sticky
+        }
+        if let previous, previous.type == .findMyGoogle || previous.type == .findMyApple {
+            return previous
+        }
+        return parsed
+    }
+
+    /// AirTag / unpaired > concrete Find My Device > broad Find My Accessory.
+    private static func isMoreSpecificFindMySubtype(_ existing: String?, than incoming: String?) -> Bool {
+        rankFindMySubtype(existing) > rankFindMySubtype(incoming)
+    }
+
+    private static func rankFindMySubtype(_ subtype: String?) -> Int {
+        let value = (subtype ?? "").lowercased()
+        if value.contains("airtag") || value.contains("unpaired") { return 3 }
+        if value.contains("find my device") { return 2 }
+        if value.contains("accessory") { return 1 }
+        return value.isEmpty ? 0 : 2
+    }
+
+    var isFindMyAppleIdentified: Bool {
+        beacon?.type == .findMyApple || stickyFindMyAppleBeacon?.type == .findMyApple
+    }
+
+    /// Apply Find My classification discovered via GATT probe (FindMyTAg Path B).
+    @objc(applyFindMyGATTClassificationWithSubtype:)
+    func applyFindMyGATTClassification(subtype: String) {
+        applyFindMyGATTClassification(subtype: subtype, displayName: nil)
+    }
+
+    /// Apply Find My classification with an optional GATT product display name
+    /// (product string from the Find My info service).
+    @objc(applyFindMyGATTClassificationWithSubtype:displayName:)
+    func applyFindMyGATTClassification(subtype: String, displayName: String?) {
+        let classified = SILBeacon()
+        classified.type = .findMyApple
+        classified.name = SILBeaconFindMyApple
+        classified.findMySubtype = subtype
+        classified.manufacturerID = String(format: "0x%04X", SILFindMyAdvertisementDecoder.appleCompanyID)
+        classified.findMyRawPayloadHex = "Detected via GATT Probe"
+        stickyFindMyAppleBeacon = classified
+        beacon = classified
+
+        if let displayName, isUsefulDeviceName(displayName) {
+            advertisedLocalName = displayName
+        } else if subtype.caseInsensitiveCompare("AirTag") == .orderedSame {
+            advertisedLocalName = "AirTag"
+        } else if !isUsefulDeviceName(advertisedLocalName) {
+            advertisedLocalName = subtype
+        }
     }
 
     private func isCorrectAdvertisingPacket(_ currentTimestamp: Double) -> Bool {
@@ -162,9 +260,36 @@ class SILDiscoveredPeripheral: NSObject {
     }
     
     private func parseBeaconData(_ advertisement: [String : Any]?) -> SILBeacon {
+        // Apple Find My — same discovery order as FindMyTag sample:
+        // manufacturer offline-finding → Find My service UUIDs → name contains "find my".
+        if let findMyApple = SILFindMyAdvertisementDecoder.appleFindMyBeacon(
+            fromAdvertisement: advertisement,
+            peripheralName: advertisedLocalName ?? peripheral?.name,
+            manufacturerData: manufacturerData as Data?,
+            serviceUUIDs: advertisedServiceUUIDs,
+            txPower: txPowerLevel
+        ) {
+            return findMyApple
+        }
+
+        // Google Find Hub tags only: Fast Pair + beacon-actions / companion, or brand allowlist.
+        // Bare FEAA FMDN frames (buds / other non-tag FHN advertisers) are not Find Hub.
+        if let findMyGoogle = SILFindMyAdvertisementDecoder.googleFindMyBeacon(
+            fromAdvertisement: advertisement,
+            peripheralName: advertisedLocalName ?? peripheral?.name,
+            manufacturerData: manufacturerData as Data?,
+            serviceUUIDs: advertisedServiceUUIDs,
+            serviceData: dataServiceData
+        ) {
+            return findMyGoogle
+        }
+
+        let feaaUUID = CBUUID(string: EddystoneService)
         if let _ = manufacturerData, let beacon = try? SILBeacon(advertisment: advertisement, name: advertisedLocalName) {
             return beacon
-        } else if hasEddystoneService, let dataServiceData = dataServiceData, let data = dataServiceData[CBUUID(string: EddystoneService)] as Data? {
+        } else if let dataServiceData = dataServiceData,
+                  let data = dataServiceData[feaaUUID] as Data? {
+            // Classic Eddystone frames on the same FEAA UUID.
             return SILBeacon(eddystone: data)
         }
 

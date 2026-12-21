@@ -15,12 +15,14 @@ protocol SILSmartLockSubscribeViewModelProtocol {
 
 class SILSmartLockSubscribeViewModel {
     var SILSmartLockSubscribeViewModelDelegate: SILSmartLockSubscribeViewModelProtocol?
+    weak var activityLogHelper: SILSmartLockActivityLogHelper?
     
     init(SILSmartLockSubscribeViewModelDelegate: SILSmartLockSubscribeViewModelProtocol? = nil) {
         self.SILSmartLockSubscribeViewModelDelegate = SILSmartLockSubscribeViewModelDelegate
     }
     
     func subscribeOverTopic(topicId: String) {
+        activityLogHelper?.logSubscribeStarted(topic: topicId)
         getSmartLockSubscribeData(topicId: topicId) { (responsData: String?, APIClientError) in
             self.SILSmartLockSubscribeViewModelDelegate?.notifySmartLockSubscribeData(subscribeData: responsData ?? nil)
         }
@@ -33,7 +35,10 @@ class SILSmartLockSubscribeViewModel {
             (payload) ->Void in
             let stringValue = NSString(data: payload, encoding: String.Encoding.utf8.rawValue)!
             print("received call back Subscribe: \(stringValue)")
-            completionBlockSensor(stringValue as? T, nil)
+            self.activityLogHelper?.logMessageReceived(topic: topicId, payload: stringValue as String)
+            DispatchQueue.main.async {
+                completionBlockSensor(stringValue as? T, nil)
+            }
         } )
     }
 }

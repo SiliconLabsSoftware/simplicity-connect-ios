@@ -31,6 +31,10 @@ class SILRangeTestPeripheral: NSObject {
     private var alreadyDiscoveredCharacteristics: RawCharacteristics = [:]
     
     weak var delegate: SILRangeTestPeripheralDelegate? = nil
+    weak var activityLogHelper: SILRangeTestActivityLogHelper?
+    var logPartition: String = ""
+    private var didStartActivityLogDiscovery = false
+    private var isDiscoveringForActivityLog = false
     private(set) var manufacturerData: SILRangeTestManufacturerData? = nil
     var state: CBPeripheralState {
         get {
@@ -38,15 +42,41 @@ class SILRangeTestPeripheral: NSObject {
         }
     }
     
-    init(withPeripheral peripheral: CBPeripheral, andCentralManager manager: SILCentralManager) {
+    convenience init(withPeripheral peripheral: CBPeripheral, andCentralManager manager: SILCentralManager) {
+        self.init(withPeripheral: peripheral,
+                  andCentralManager: manager,
+                  activityLogHelper: nil,
+                  logPartition: "")
+    }
+
+    init(withPeripheral peripheral: CBPeripheral,
+         andCentralManager manager: SILCentralManager,
+         activityLogHelper: SILRangeTestActivityLogHelper?,
+         logPartition: String) {
         self.manager = manager
         self.peripheral = peripheral
+        self.activityLogHelper = activityLogHelper
+        self.logPartition = logPartition
         
         super.init()
         
         prepareCharacteristics()
         self.peripheral.delegate = self
         registerForConnectingNotifications()
+    }
+
+    private var canLogActivity: Bool {
+        activityLogHelper != nil && !logPartition.isEmpty
+    }
+
+    func discoverAllGATTForActivityLog() {
+        guard !logPartition.isEmpty else { return }
+        guard !didStartActivityLogDiscovery else { return }
+        guard peripheral.state == .connected else { return }
+        didStartActivityLogDiscovery = true
+        isDiscoveringForActivityLog = true
+        activityLogHelper?.logDiscoverServicesRequest(partitionKey: logPartition)
+        peripheral.discoverServices(nil)
     }
     
     func discoveredPeripheral() -> SILDiscoveredPeripheral? {
@@ -114,6 +144,9 @@ class SILRangeTestPeripheral: NSObject {
             return
         }
         
+        if canLogActivity {
+            activityLogHelper?.logReadRequest(for: characteristic, partitionKey: logPartition)
+        }
         peripheral.readValue(for: characteristic)
     }
     
@@ -121,11 +154,14 @@ class SILRangeTestPeripheral: NSObject {
         let peripheralService = peripheral.services?.first { $0.uuid == serviceUUID }
         let peripheralCharacteristic = peripheralService?.characteristics?.first { $0.uuid == characteristicUUID }
         
-        if let characteristic = peripheralCharacteristic {
-            let rtCharacteristic = characteristics[serviceUUID]![characteristicUUID]!
+        if let characteristic = peripheralCharacteristic,
+           let rtCharacteristic = characteristics[serviceUUID]?[characteristicUUID] {
             let currentValue = rtCharacteristic.valueData
             
             if currentValue != data {
+                if canLogActivity {
+                    activityLogHelper?.logWriteRequest(data: data, for: characteristic, partitionKey: logPartition)
+                }
                 peripheral.writeValue(data, for: characteristic, type: .withResponse)
             }
         }
@@ -153,6 +189,10 @@ extension SILRangeTestPeripheral {
     }
     
     @objc private func notifyConnectionStateUpdate(_ notification: Notification) {
+        if let notifiedPeripheral = notification.userInfo?[SILCentralManagerPeripheralKey] as? CBPeripheral,
+           notifiedPeripheral.identifier != peripheral.identifier {
+            return
+        }
         delegate?.didUpdate(connectionState: state)
     }
     
@@ -188,7 +228,9 @@ extension SILRangeTestPeripheral {
     private func registerForValues(ofCharacteristic characteristicEnum: SILDeviceInformationServiceCharacteristics, withCallback callback: @escaping  (SILRangeTestCharacteristic) -> Void) {
         let characteristic = CBUUID(string: SILRangeTestCharacteristic.deviceInformationServiceCharacteristics[characteristicEnum]!)
         let service = CBUUID(string: SILRangeTestCharacteristic.services[.deviceInformation]!)
-        let rtCharacteristic = characteristics[service]![characteristic]!
+        guard let rtCharacteristic = characteristics[service]?[characteristic] else {
+            return
+        }
     
         getValue(forCharacteristic: characteristic, inService: service, withDataCallback: callback)
         callback(rtCharacteristic)
@@ -218,7 +260,9 @@ extension SILRangeTestPeripheral {
     private func registerForValues(ofCharacteristic characteristicEnum: SILRangeTestServiceCharacteristics, withCallback callback: @escaping  (SILRangeTestCharacteristic) -> Void) {
         let characteristic = CBUUID(string: SILRangeTestCharacteristic.rangeTestServiceCharacteristics[characteristicEnum]!)
         let service = CBUUID(string: SILRangeTestCharacteristic.services[.rangeTest]!)
-        let rtCharacteristic = characteristics[service]![characteristic]!
+        guard let rtCharacteristic = characteristics[service]?[characteristic] else {
+            return
+        }
         
         getValue(forCharacteristic: characteristic, inService: service, withDataCallback: callback)
         callback(rtCharacteristic)
@@ -512,6 +556,15 @@ extension SILRangeTestPeripheral {
 // MARK: - CBPeripheralDelegate
 extension SILRangeTestPeripheral: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        if isDiscoveringForActivityLog {
+            activityLogHelper?.peripheral(peripheral, didDiscoverServices: error, partitionKey: logPartition)
+            if error == nil, let services = peripheral.services, !services.isEmpty {
+                activityLogHelper?.logDiscoverCharacteristicsRequest(services: services, partitionKey: logPartition)
+                services.forEach { peripheral.discoverCharacteristics(nil, for: $0) }
+            }
+            isDiscoveringForActivityLog = false
+        }
+
         if let err = error {
             print("didDiscoverServices: \(peripheral) - \(err)")
             return
@@ -530,6 +583,13 @@ extension SILRangeTestPeripheral: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        if canLogActivity {
+            activityLogHelper?.peripheral(peripheral,
+                                          didDiscoverCharacteristicsFor: service,
+                                          error: error,
+                                          partitionKey: logPartition)
+        }
+
         if let err = error {
             print("didDiscoverCharacteristicsFor: \(service) - \(err)")
             return
@@ -565,6 +625,12 @@ extension SILRangeTestPeripheral: CBPeripheralDelegate {
     }
     
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        if canLogActivity {
+            activityLogHelper?.peripheral(peripheral,
+                                          didWriteValueFor: characteristic,
+                                          error: error,
+                                          partitionKey: logPartition)
+        }
         if let err = error {
             print("didWriteValueFor: \(characteristic) - \(err)")
             return
@@ -574,6 +640,12 @@ extension SILRangeTestPeripheral: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        if canLogActivity, !shouldSkipActivityLogForValueUpdate(characteristic) {
+            activityLogHelper?.peripheral(peripheral,
+                                          didUpdateValueFor: characteristic,
+                                          error: error,
+                                          partitionKey: logPartition)
+        }
         if let err = error {
             print("didUpdateValueFor: \(characteristic) - \(err)")
             return
@@ -646,6 +718,12 @@ extension SILRangeTestPeripheral: CBPeripheralDelegate {
     }
     
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        if canLogActivity {
+            activityLogHelper?.peripheral(peripheral,
+                                          didUpdateNotificationStateFor: characteristic,
+                                          error: error,
+                                          partitionKey: logPartition)
+        }
         if let err = error {
             print("didUpdateNotificationStateFor: \(characteristic) - \(err)")
             return
@@ -667,6 +745,18 @@ extension SILRangeTestPeripheral: CBPeripheralDelegate {
         }
         
         dataCallback(rtCharacteristic)
+    }
+
+    private func shouldSkipActivityLogForValueUpdate(_ characteristic: CBCharacteristic) -> Bool {
+        guard let enumValue = SILRangeTestCharacteristic.rangeTestServiceCharacteristics.first(where: {
+            $1.caseInsensitiveCompare(characteristic.uuid.uuidString) == .orderedSame
+        })?.key else { return false }
+        switch enumValue {
+        case .packetsSent, .per, .ma:
+            return true
+        default:
+            return false
+        }
     }
 }
 

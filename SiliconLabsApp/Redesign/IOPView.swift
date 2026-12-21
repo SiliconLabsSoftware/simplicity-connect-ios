@@ -9,35 +9,34 @@
 import SwiftUI
 
 struct IOPView: UIViewControllerRepresentable, PickerTabSubview {
-    var viewController : SILIOPTestDeviceSelectorController!
-    
-    init(){
+    /// Shared so SwiftUI re-creates of this struct still talk to the on-screen VC.
+    private static let sharedController: SILIOPTestDeviceSelectorController = {
         let storyboard = UIStoryboard(name: "SILIOPTest", bundle: nil)
-        viewController = (storyboard.instantiateViewController(withIdentifier: "SILIOPTestDeviceSelector") as! SILIOPTestDeviceSelectorController)
-    }
-    
+        return storyboard.instantiateViewController(withIdentifier: "SILIOPTestDeviceSelector") as! SILIOPTestDeviceSelectorController
+    }()
+
     func makeUIViewController(context: Context) -> SILIOPTestDeviceSelectorController {
-        return viewController
+        Self.sharedController
     }
-    
+
     func updateUIViewController(_ uiViewController: SILIOPTestDeviceSelectorController, context: Context) {
-        
     }
-    
+
     func floatingButtonAction() {
     }
-    
+
     func setFloatingButton(settings: FloatingButtonSettings) {
         settings.setPresented(false)
+        settings.setHidesTopPicker(false)
+        settings.setHidesTabBar(false)
     }
-    
-    var buttons : [NavBarButton] {
+
+    var buttons: [NavBarButton] {
         [NavBarButton(id: "Info button", image: Image(systemName: "questionmark.circle"), action: {
-            print("Second button iop")
-            viewController.presentInfoPopup(animated: true)
+            Self.sharedController.presentInfoPopup(animated: true)
         })]
     }
-    
+
     var title: String = "Interoperability Test"
 }
 

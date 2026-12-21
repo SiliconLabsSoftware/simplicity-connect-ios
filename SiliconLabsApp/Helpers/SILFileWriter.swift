@@ -8,13 +8,21 @@
 
 import Foundation
 
+enum SILFileWriterBaseLocation {
+    case documents
+    /// Cleared by the system and suitable for session-only files (e.g. ESL Demo images).
+    case temporary
+}
+
 class SILFileWriter : NSObject {
     fileprivate var fileHandle: FileHandle?
     
     private let exportDirName: String
+    private let baseLocation: SILFileWriterBaseLocation
     
-    init(exportDirName: String) {
+    init(exportDirName: String, baseLocation: SILFileWriterBaseLocation = .documents) {
         self.exportDirName = exportDirName
+        self.baseLocation = baseLocation
         super.init()
     }
     
@@ -45,9 +53,14 @@ class SILFileWriter : NSObject {
     }
     
     private var exportDirPath: String {
-        let documentDirPath = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
-        let exportDir = (documentDirPath as NSString).appendingPathComponent(exportDirName)
-        return exportDir
+        let rootPath: String
+        switch baseLocation {
+        case .documents:
+            rootPath = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
+        case .temporary:
+            rootPath = NSTemporaryDirectory()
+        }
+        return (rootPath as NSString).appendingPathComponent(exportDirName)
     }
     
     // @notes Create the file if it doesn't exist

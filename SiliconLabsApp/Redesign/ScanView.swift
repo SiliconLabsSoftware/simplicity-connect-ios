@@ -11,6 +11,12 @@ import SwiftUI
 struct ScanView: View {
     var body: some View {
         PickerTabView(title: "BLE Devices", pickableViews: [ScannerView(), RSSIGraphView(), ActiveConnectionsView()])
+            .onDisappear {
+                // Complete the browser session when leaving the Scan tab so Demo LOGS(N) updates.
+                if SILBrowserActivityLogHelper.shared.isSessionActive {
+                    SILBrowserActivityLogHelper.shared.endSession(reason: "Left Scan tab")
+                }
+            }
     }
 }
 

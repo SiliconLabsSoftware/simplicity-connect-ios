@@ -4,6 +4,8 @@
 #import "CHIPUIViewUtils.h"
 #import "DefaultsUtils.h"
 #import "DeviceSelector.h"
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 #import <Matter/Matter.h>
 #import <SVProgressHUD/SVProgressHUD.h>
 
@@ -14,6 +16,7 @@
 
 @implementation OnOffViewController {
     MTRDeviceController * _controller;
+    BOOL _didLogSubscriptionStarted;
 }
 @synthesize  nodeId, endPoint;
 NSMutableArray * lightDeviceList;
@@ -28,13 +31,18 @@ MTRSubscribeParams * subParamLight;
     lightDeviceList = [[NSMutableArray alloc] init];
     lightDeviceList = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
     subParamLight = [[MTRSubscribeParams alloc] initWithMinInterval:@2 maxInterval:@5];
+    SILMatterCommissioningTransport transport = [SILMatterActivityLogHelper commissioningTransportFromLabel:self.commissioningTransport];
+    [self.activityLogHelper logLightControlOpenedWithDeviceName:self.deviceName ?: @"Light"
+                                                         nodeId:self.nodeId.unsignedLongLongValue
+                                                     deviceType:self.deviceType ?: @""
+                                                      transport:transport];
     [self readDevice];
-    //[self readCurrentStateFromDevice];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     [self setupUIElements];
     
 }
@@ -43,6 +51,9 @@ MTRSubscribeParams * subParamLight;
 }
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [self.activityLogHelper logLightControlClosed];
+    }];
     NSDictionary* userInfo = @{@"controller": @"OnOffViewController"};
     [[NSNotificationCenter defaultCenter]
      postNotificationName:@"controllerNotification"
@@ -76,6 +87,7 @@ MTRSubscribeParams * subParamLight;
     
     if (@available(iOS 16.1, *)) {
         if (@available(iOS 16.1, *)) {
+            [self.activityLogHelper logOnOffCommandSentWithCommand:@"ON"];
             [onOffLight onWithCompletion:^(NSError * _Nullable error) {
                 if (error != nil) {
                     //[self setDeviceStatus:@"0" nodeId:self->nodeId];
@@ -83,6 +95,9 @@ MTRSubscribeParams * subParamLight;
                 NSString * resultString = (error != nil)
                               ? [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code]
                               : @"On";
+                [self.activityLogHelper logOnOffCommandResponseWithCommand:@"ON"
+                                                                   success:(error == nil)
+                                                                 errorCode:(error != nil) ? resultString : nil];
                 [self updateResult:resultString];
             }];
         } else {
@@ -96,6 +111,7 @@ MTRSubscribeParams * subParamLight;
 - (IBAction)offButtonTapped:(id)sender
 {
     if (@available(iOS 16.1, *)) {
+        [self.activityLogHelper logOnOffCommandSentWithCommand:@"OFF"];
         [onOffLight offWithCompletion:^(NSError * _Nullable error) {
             if (error != nil) {
                // [self setDeviceStatus:@"0" nodeId:self->nodeId];
@@ -103,6 +119,9 @@ MTRSubscribeParams * subParamLight;
             NSString * resultString = (error != nil)
             ? [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code]
             : @"Off";
+            [self.activityLogHelper logOnOffCommandResponseWithCommand:@"OFF"
+                                                               success:(error == nil)
+                                                             errorCode:(error != nil) ? resultString : nil];
             [self updateResult:resultString];
         }];
     } else {
@@ -114,10 +133,14 @@ MTRSubscribeParams * subParamLight;
     
     if (@available(iOS 16.1, *)) {
         if (@available(iOS 16.1, *)) {
+            [self.activityLogHelper logOnOffCommandSentWithCommand:@"Toggle"];
             [onOffLight toggleWithCompletion:^(NSError * _Nullable error) {
                 if (error == nil) {
+                    [self.activityLogHelper logOnOffCommandResponseWithCommand:@"Toggle" success:YES errorCode:nil];
                     [self readDeviceStateAfterToggle];
                 }else{
+                    NSString *resultString = [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code];
+                    [self.activityLogHelper logOnOffCommandResponseWithCommand:@"Toggle" success:NO errorCode:resultString];
                     //[self setDeviceStatus:@"0" nodeId:self->nodeId];
                 }
                
@@ -140,8 +163,17 @@ MTRSubscribeParams * subParamLight;
     MTRBaseDevice * _Nullable chipDevice = [MTRBaseDevice deviceWithNodeID:nodeId controller:_controller];
    //if (MTRGetConnectedDeviceWithID(_devId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
        if (chipDevice) {
+           if (!self->_didLogSubscriptionStarted) {
+               self->_didLogSubscriptionStarted = YES;
+               [self.activityLogHelper logOnOffSubscriptionStarted];
+           }
            [onOffLight subscribeAttributeOnOffWithParams:subParamLight subscriptionEstablished:^{
            } reportHandler:^(NSNumber * _Nullable value, NSError * _Nullable error) {
+                   if (error != nil) {
+                       return;
+                   }
+                   NSString *state = [value isEqual:@1] ? @"ON" : @"OFF";
+                   [self.activityLogHelper logOnOffSubscriptionReportWithState:state];
                    if([value isEqual:@1]){
                        [self updateResult:@"On"];
                    }else{
@@ -168,7 +200,11 @@ MTRSubscribeParams * subParamLight;
                 NSLog(@"chipDevice %@", value);
                 if (error != nil) {
                     //[self setDeviceStatus:@"0" nodeId:self->nodeId];
+                    [self.activityLogHelper logOnOffReadResponseWithState:@"Unknown" error:error.localizedDescription];
+                    return;
                 }
+                NSString *state = [value isEqual:@1] ? @"ON" : @"OFF";
+                [self.activityLogHelper logOnOffReadResponseWithState:state error:nil];
                 if ([value  isEqual: @1]) {
                     [self updateResult:@"On"];
                 } else {
@@ -217,6 +253,7 @@ MTRSubscribeParams * subParamLight;
                                                            queue:dispatch_get_main_queue()];
             
             [descriptorCluster readAttributeDeviceTypeListWithCompletion:^(NSArray * _Nullable value, NSError * _Nullable error) {
+                [SILMatterClusterActivityLogSupport logDescriptorResultWithHelper:self.activityLogHelper error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     //[self showAlertMessage: errorMessage];
@@ -226,7 +263,12 @@ MTRSubscribeParams * subParamLight;
             }];
             [onOffLight readAttributeOnOffWithCompletion:^(NSNumber * _Nullable value, NSError * _Nullable error) {
                 NSLog(@"chipDevice %@", value);
-                
+                if (error != nil) {
+                    [self.activityLogHelper logOnOffReadResponseWithState:@"Unknown" error:error.localizedDescription];
+                    return;
+                }
+                NSString *state = [value isEqual:@1] ? @"ON" : @"OFF";
+                [self.activityLogHelper logOnOffReadResponseWithState:state error:nil];
                 if ([value  isEqual: @1]) {
                     [self updateResult:@"On"];
                 } else {
@@ -236,6 +278,7 @@ MTRSubscribeParams * subParamLight;
             }];
             
         } else {
+            [self.activityLogHelper logMatterDeviceConnectionFailedWithReason:@"Failed to establish a connection with the device"];
             [self updateResult:[NSString stringWithFormat:@"Failed to establish a connection with the device"]];
             [self setDeviceStatus:@"0" nodeId:self->nodeId];
         }
@@ -262,6 +305,10 @@ MTRSubscribeParams * subParamLight;
         [deviceDic setObject:[NSString stringWithFormat:@"%@", [lightDeviceList[index2] valueForKey:@"connectedToDeviceType"]] forKey:@"connectedToDeviceType"];
         [deviceDic setObject:[NSString stringWithFormat:@"%@", [lightDeviceList[index2] valueForKey:@"connectedToDeviceName"]] forKey:@"connectedToDeviceName"];
         [deviceDic setObject:[NSString stringWithFormat:@"%@", [lightDeviceList[index2] valueForKey:@"connectedToNodeId"]] forKey:@"connectedToNodeId"];
+        NSString *commissioningTransport = [lightDeviceList[index2] valueForKey:@"commissioningTransport"];
+        if (commissioningTransport != nil) {
+            [deviceDic setObject:commissioningTransport forKey:@"commissioningTransport"];
+        }
         [lightDeviceList replaceObjectAtIndex:index2 withObject:deviceDic];
     }
     [[NSUserDefaults standardUserDefaults] setObject:lightDeviceList forKey:@"saved_list"];
@@ -272,6 +319,7 @@ MTRSubscribeParams * subParamLight;
     });
     
     if([connected isEqualToString:@"0"]){
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:node_id reason:@"Device is offline"];
         dispatch_async(dispatch_get_main_queue(), ^{
             [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
         });

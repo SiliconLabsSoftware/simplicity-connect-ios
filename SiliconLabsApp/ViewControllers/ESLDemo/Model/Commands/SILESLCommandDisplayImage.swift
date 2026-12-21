@@ -114,37 +114,46 @@ class SILESLCommandDisplayImage: SILESLCommand {
     private let eslId: SILESLIdAddress
     private let imageIndex: UInt
     private let displayIndex: UInt
-    private var timer: Timer?
+    private let groupId: UInt?
+    private let schedule: SILESLCommandSchedule
     
-    init(eslId: SILESLIdAddress, imageIndex: UInt, displayIndex: UInt) {
+    init(eslId: SILESLIdAddress,
+         imageIndex: UInt,
+         displayIndex: UInt,
+         groupId: UInt? = nil,
+         schedule: SILESLCommandSchedule = .immediate) {
         self.eslId = eslId
         self.imageIndex = imageIndex
         self.displayIndex = displayIndex
+        self.groupId = groupId
+        self.schedule = schedule
     }
     
     func getFullCommand() -> String {
         var command = name
         command.append(" ")
-        command.append(eslId.rawValue)
+        command.append(eslId.commandToken(groupId: groupId))
         command.append(" ")
         command.append("\(imageIndex)")
         command.append(" ")
         command.append("\(displayIndex)")
+        command.append(schedule.cliSuffix)
         
         return command
     }
 }
 
 class SILESLCommandDisplayImageRunner: NSObject, SILESLCommandRunner, CBPeripheralDelegate {
-    typealias T = Bool
+    typealias T = SILESLDisplayImageResult
     typealias W = SILESLCommandGenericError
     typealias S = SILESLCommandDisplayImage
     
-    var commandResult: PublishRelay<Result<Bool, SILESLCommandGenericError>> = PublishRelay()
+    var commandResult: PublishRelay<Result<SILESLDisplayImageResult, SILESLCommandGenericError>> = PublishRelay()
+    var logContext: SILESLCommandRunnerLogContext?
     private let command: SILESLCommandDisplayImage
     private let peripheral: CBPeripheral
     private let peripheralReferences: SILESLPeripheralGATTReferences
-    private var timer: Timer?
+    private let session: SILESLGattCommandSession
     
     init(peripheral: CBPeripheral,
          peripheralReferences: SILESLPeripheralGATTReferences,
@@ -152,34 +161,35 @@ class SILESLCommandDisplayImageRunner: NSObject, SILESLCommandRunner, CBPeripher
         self.peripheral = peripheral
         self.peripheralReferences = peripheralReferences
         self.command = command
+        self.session = SILESLGattCommandSession(peripheral: peripheral)
         super.init()
-        self.peripheral.delegate = self
+        self.session.attach(owner: self)
     }
     
     func perform(timeout: TimeInterval) {
         guard let eslControlPoint = peripheralReferences.eslControlPoint else {
-            commandResult.accept(.failure(.missingCharacteristic))
+            finish(.failure(.missingCharacteristic))
             return
         }
         
         guard eslControlPoint.isNotifying else {
-            commandResult.accept(.failure(.characteristicIsntNotifying))
+            finish(.failure(.characteristicIsntNotifying))
             return
         }
         
-        DispatchQueue.main.async {
-            self.timer = Timer.scheduledTimer(withTimeInterval: timeout,
-                                         repeats: false) { [weak self] _ in
-                guard let self = self else { return }
-                debugPrint("ESL Command Display Image: Timeout")
-                self.timer?.invalidate()
-                self.timer = nil
-                self.peripheral.delegate = nil
-                self.commandResult.accept(.failure(.timeout))
-            }
+        session.startTimeout(timeout) { [weak self] in
+            debugPrint("ESL Command Display Image: Timeout")
+            self?.logContext?.logTimeout()
+            self?.finish(.failure(.timeout))
         }
         
+        logContext?.logWrite(to: eslControlPoint)
         self.peripheral.writeValue(Data(bytes: command.dataToSend), for: eslControlPoint, type: .withResponse)
+    }
+    
+    private func finish(_ result: Result<SILESLDisplayImageResult, SILESLCommandGenericError>) {
+        guard session.complete() else { return }
+        commandResult.accept(result)
     }
     
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -187,8 +197,9 @@ class SILESLCommandDisplayImageRunner: NSObject, SILESLCommandRunner, CBPeripher
             return
         }
         
+        logContext?.logWriteResponse(for: characteristic, error: error)
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
         
@@ -201,12 +212,13 @@ class SILESLCommandDisplayImageRunner: NSObject, SILESLCommandRunner, CBPeripher
         }
         
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            logContext?.logCharacteristicError(error!)
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
     
         guard let value = characteristic.value?.bytes else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         
@@ -216,24 +228,30 @@ class SILESLCommandDisplayImageRunner: NSObject, SILESLCommandRunner, CBPeripher
             return
         }
         
+        logContext?.logNotify(bytes: value)
         guard value[1] == 0 else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            logContext?.logAccessPointError(status: value[1])
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         
         // group message response
         guard value[2] != 255 else {
-            commandResult.accept(.success(true))
+            finish(.success(SILESLDisplayImageResult(displayState: nil)))
             return
         }
       
         guard value[4] != 0 else {
             if let error = SILESLDisplayImageError(rawValue: String(value[5])) {
-                commandResult.accept(.failure(.tagResponseError(error: error)))
+                finish(.failure(.tagResponseError(error: error)))
+            } else {
+                finish(.failure(.errorFromAccessPoint))
             }
             return
         }
-        commandResult.accept(.success(true))
+        
+        let displayState = SILESLDisplayStateResponse(from: value)
+        finish(.success(SILESLDisplayImageResult(displayState: displayState)))
     }
     
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
@@ -242,14 +260,15 @@ class SILESLCommandDisplayImageRunner: NSObject, SILESLCommandRunner, CBPeripher
         }
         
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
         
         debugPrint("ESL Command Display Image: Did update notification state \(characteristic.isNotifying) for characteristic")
         
         if !characteristic.isNotifying {
-            commandResult.accept(.failure(.characteristicIsntNotifying))
+            finish(.failure(.characteristicIsntNotifying))
         }
     }
 }
+

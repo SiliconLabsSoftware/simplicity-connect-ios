@@ -137,7 +137,7 @@ CGFloat const SILDeviceSelectionViewModelRSSIThreshold = 1.0;
         case SILAppTypeConnectedDevice:
             return @"A circuit board (SoC) must be connected and running \"RAIL - SoC Light\"  or \"Amazon Sidewalk - SoC Dynamic Multiprotocol Light (BLE)\" firmware.";
         case SILAppTypeRangeTest:
-            return @"A circuit board (SoC) must be connected and running \"RAIL - SoC Range Test\" firmware.";
+            return @"A circuit board (SoC) must be connected and running \"RAIL Bluetooth DMP - SoC Range Test\" firmware.";
         case SILAppTypeMotion:
         case SILAppTypeEnvironment:
             return @"A circuit board (SoC) must be connected and running firmware with a title containing \"Bluetooth - SoC EFR32xG24 Dev Kit  or Bluetooth - SoC EFR32xG26 Dev Kit + AppLoader OTA DFU\" or \"Bluetooth - SoC Thunderboard EFR32BG22\"." ;

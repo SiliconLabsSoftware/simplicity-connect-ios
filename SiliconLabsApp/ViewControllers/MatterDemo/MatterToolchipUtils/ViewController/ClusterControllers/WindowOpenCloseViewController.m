@@ -12,9 +12,11 @@
 #import "DefaultsUtils.h"
 #import "DeviceSelector.h"
 #import <Matter/Matter.h>
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 
 @interface WindowOpenCloseViewController ()
-
+@property (nonatomic, assign) BOOL didLogDeviceConnected;
 @end
 
 @implementation WindowOpenCloseViewController
@@ -26,6 +28,11 @@ NSString *liftValue;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
     windowDeviceList = [[NSMutableArray alloc] init];
     windowDeviceList = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
     
@@ -40,8 +47,9 @@ NSString *liftValue;
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     [self setupUIElements];
-    
+
     // Get intial value from board
     [SVProgressHUD showWithStatus:@"Connecting to device..."];
     [self readLiftDeviceStatus];
@@ -51,8 +59,76 @@ NSString *liftValue;
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     NSDictionary* userInfo = @{@"controller": @"WindowOpenCloseViewController"};
     [[NSNotificationCenter defaultCenter] postNotificationName:@"controllerNotification" object:self userInfo:userInfo];
+}
+
+- (NSString *)windowSendDetailsWithCommand:(NSString *)command
+                                endpoint:(NSInteger)endpoint
+                              extraLines:(NSString *)extraLines {
+    NSMutableString *details = [NSMutableString stringWithFormat:
+                                @"Cluster: WindowCovering\nCommand: %@\nEndpoint: %ld\nNode ID: %@",
+                                command, (long)endpoint, self.nodeId];
+    if (extraLines.length > 0) {
+        [details appendFormat:@"\n%@", extraLines];
+    }
+    return details;
+}
+
+- (NSString *)windowResponseDetailsWithCommand:(NSString *)command error:(NSError *)error {
+    if (error != nil) {
+        return [NSString stringWithFormat:
+                @"Cluster: WindowCovering\nCommand: %@\nResult: Failed\nError: %@ (0x%02lx)",
+                command, error.localizedDescription, (long)error.code];
+    }
+    return [NSString stringWithFormat:@"Cluster: WindowCovering\nCommand: %@\nResult: Success", command];
+}
+
+- (void)logWindowAction:(NSString *)action details:(NSString *)details {
+    if (self.activityLogHelper == nil) {
+        return;
+    }
+    NSString *title = [NSString stringWithFormat:@"Window - %@", action];
+    [self.activityLogHelper logClusterUserActionWithTitle:title details:details ?: @""];
+}
+
+- (void)logWindowActionResponse:(NSString *)action command:(NSString *)command error:(NSError *)error {
+    if (self.activityLogHelper == nil) {
+        return;
+    }
+    NSString *suffix = (error != nil) ? @"failed" : @"response";
+    NSString *title = [NSString stringWithFormat:@"Window - %@ %@", action, suffix];
+    [self.activityLogHelper logClusterUserActionWithTitle:title
+                                                details:[self windowResponseDetailsWithCommand:command error:error]];
+}
+
+- (void)logWindowPositionReadWithLabel:(NSString *)label
+                               percent:(NSInteger)percent
+                             rawValue:(NSNumber *)rawValue
+                              endpoint:(NSInteger)endpoint
+                                 error:(NSError *)error {
+    if (self.activityLogHelper == nil) {
+        return;
+    }
+    if (error != nil) {
+        [self logWindowActionResponse:[NSString stringWithFormat:@"%@ read", label]
+                              command:[NSString stringWithFormat:@"Read%@Position", label]
+                                error:error];
+        return;
+    }
+    NSString *title = [NSString stringWithFormat:@"Window - %@: %ld%%", label, (long)percent];
+    NSString *details = [NSString stringWithFormat:
+                         @"Type: Read\nPosition: %@\nValue: %ld%%\nRaw: %@\nEndpoint: %ld\nNode ID: %@",
+                         label, (long)percent, rawValue, (long)endpoint, self.nodeId];
+    [self.activityLogHelper logClusterUserActionWithTitle:title details:details];
+    if (!self.didLogDeviceConnected) {
+        self.didLogDeviceConnected = YES;
+        [self.activityLogHelper logClusterUserActionWithTitle:@"Device connected"
+                                                    details:@"Cluster: WindowCovering\nConnection: Ready"];
+    }
 }
 
 // MARK: UI Setup
@@ -95,9 +171,14 @@ NSString *liftValue;
     }
 }
 
-- (void) updateWindowLiftValue: (NSNumber *) liftValue {
+- (void) updateWindowLiftValue:(NSNumber *)liftValue userPercent:(NSInteger)userPercent {
     NSInteger endpointVal = endPoint.intValue;
-    [self updateResult:[NSString stringWithFormat:@"Off command sent on endpoint %@", @(endpointVal)]];
+    NSString *action = [NSString stringWithFormat:@"Lift: %ld%%", (long)userPercent];
+    NSString *extra = [NSString stringWithFormat:@"UI Value: %ld%%\nDevice Value: %@ (percent100ths)", (long)userPercent, liftValue];
+    [self logWindowAction:action
+                  details:[self windowSendDetailsWithCommand:@"GoToLiftPercentage"
+                                                    endpoint:endpointVal
+                                                  extraLines:extra]];
     uint64_t _devId = nodeId.intValue;
     
     if (MTRGetConnectedDeviceWithID(_devId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
@@ -115,6 +196,7 @@ NSString *liftValue;
                 
                 [wind goToLiftPercentageWithParams: params completionHandler:^(NSError * _Nullable error) {
                     NSLog(@" Lift Button Tapped Responce");
+                    [self logWindowActionResponse:action command:@"GoToLiftPercentage" error:error];
                 }];
                 
             } else {
@@ -130,10 +212,14 @@ NSString *liftValue;
     }
 }
 
-- (void) updateWindowTiltValue: (NSNumber *) tiltValue {
-    
+- (void) updateWindowTiltValue:(NSNumber *)tiltValue userPercent:(NSInteger)userPercent {
     NSInteger endpointVal = endPoint.intValue;
-    [self updateResult:[NSString stringWithFormat:@"Off command sent on endpoint %@", @(endpointVal)]];
+    NSString *action = [NSString stringWithFormat:@"Tilt: %ld%%", (long)userPercent];
+    NSString *extra = [NSString stringWithFormat:@"UI Value: %ld%%\nDevice Value: %@ (percent100ths)", (long)userPercent, tiltValue];
+    [self logWindowAction:action
+                  details:[self windowSendDetailsWithCommand:@"GoToTiltPercentage"
+                                                    endpoint:endpointVal
+                                                  extraLines:extra]];
     uint64_t _devId = nodeId.intValue;
     
     if (MTRGetConnectedDeviceWithID(_devId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
@@ -148,6 +234,7 @@ NSString *liftValue;
                 parm.tiltPercent100thsValue = tiltValue;
                 [wind goToTiltPercentageWithParams: parm completionHandler:^(NSError * _Nullable error) {
                     NSLog(@"Tilt Button Tapped Responce");
+                    [self logWindowActionResponse:action command:@"GoToTiltPercentage" error:error];
                 }];
                 
             } else {
@@ -166,9 +253,11 @@ NSString *liftValue;
 // MARK: UIButton actions
 
 - (IBAction)onButtonTapped:(id)sender {
-    
     NSInteger endpointVal = endPoint.intValue;
-    [self updateResult:[NSString stringWithFormat:@"On command sent on endpoint %@", @(endpointVal)]];
+    [self logWindowAction:@"open"
+                  details:[self windowSendDetailsWithCommand:@"UpOrOpen"
+                                                    endpoint:endpointVal
+                                                  extraLines:nil]];
     uint64_t _devId = nodeId.intValue;
     
     if (MTRGetConnectedDeviceWithID(_devId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
@@ -182,6 +271,7 @@ NSString *liftValue;
                 if (@available(iOS 16.4, *)) {
                     [wind upOrOpenWithCompletion:^(NSError * _Nullable error) {
                         NSLog(@"open");
+                        [self logWindowActionResponse:@"open" command:@"UpOrOpen" error:error];
                         NSString * resultString = (error != nil)
                         ? [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code] : @"On";
                         [self updateResult:resultString];
@@ -204,9 +294,11 @@ NSString *liftValue;
 }
 
 - (IBAction)offButtonTapped:(id)sender {
-    
     NSInteger endpointVal = endPoint.intValue;
-    [self updateResult:[NSString stringWithFormat:@"Off command sent on endpoint %@", @(endpointVal)]];
+    [self logWindowAction:@"closed"
+                  details:[self windowSendDetailsWithCommand:@"DownOrClose"
+                                                    endpoint:endpointVal
+                                                  extraLines:nil]];
     uint64_t _devId = nodeId.intValue;
     
     if (MTRGetConnectedDeviceWithID(_devId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
@@ -218,6 +310,7 @@ NSString *liftValue;
                                                                                                     queue:dispatch_get_main_queue()];
                 [wind downOrCloseWithCompletion:^(NSError * _Nullable error) {
                     NSLog(@"Close");
+                    [self logWindowActionResponse:@"closed" command:@"DownOrClose" error:error];
                     NSString * resultString = (error != nil)
                     ? [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code] : @"Off";
                     [self updateResult:resultString];
@@ -354,7 +447,7 @@ NSString *liftValue;
         int value = _liftIntValue*100;
         int valueForLift = 10000 - value;
         NSNumber *liftValue = [NSNumber numberWithInt: valueForLift];
-        [self updateWindowLiftValue: liftValue];
+        [self updateWindowLiftValue:liftValue userPercent:_liftIntValue];
         [self readLiftDeviceStatus];
     }
 }
@@ -370,7 +463,7 @@ NSString *liftValue;
         int value = tiltIntValue*100;
         int valueForTilt = 10000 - value;
         NSNumber * tiltValue = [NSNumber numberWithInt: valueForTilt];
-        [self updateWindowTiltValue: tiltValue];
+        [self updateWindowTiltValue:tiltValue userPercent:tiltIntValue];
         [self readTildDeviceStatus];
     }
 }
@@ -404,6 +497,12 @@ NSString *liftValue;
             [wind readAttributeTargetPositionTiltPercent100thsWithCompletionHandler:^(NSNumber * _Nullable value, NSError * _Nullable error) {
                 NSLog(@"Tilt Percent position: %@", value);
                 [self updateWindowTiltUIStatus: value];
+                NSInteger percent = value != nil ? value.intValue / 100 : 0;
+                [self logWindowPositionReadWithLabel:@"Tilt"
+                                             percent:percent
+                                            rawValue:value
+                                            endpoint:endpoint
+                                               error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     return;
@@ -434,7 +533,12 @@ NSString *liftValue;
             [wind readAttributeTargetPositionLiftPercent100thsWithCompletionHandler:^(NSNumber * _Nullable value, NSError * _Nullable error) {
                 NSLog(@"Lift Percent position: %@", value);
                 [self updateWindowLiftUIStatus: value];
-                
+                NSInteger percent = value != nil ? value.intValue / 100 : 0;
+                [self logWindowPositionReadWithLabel:@"Lift"
+                                             percent:percent
+                                            rawValue:value
+                                            endpoint:endpoint
+                                               error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     return;
@@ -479,6 +583,7 @@ NSString *liftValue;
     NSLog(@"deviceListTemp:- %@",windowDeviceList);
     [SVProgressHUD dismiss];
     if([connected isEqualToString:@"0"]){
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:node_id reason:@"Device is offline"];
         [self showAlertPopup:@"Device is offline, Please check the device connectivity." back: true];
     }
 }

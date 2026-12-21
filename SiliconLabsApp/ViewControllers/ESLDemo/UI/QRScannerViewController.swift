@@ -16,6 +16,7 @@ class QRScannerViewController: UIViewController {
     private var captureSession: AVCaptureSession!
     private var videoPreviewLayer: AVCaptureVideoPreviewLayer!
     private var qrCodeFrameView: UIView?
+    private var hasHandledScan = false
     weak var delegate: QRMetadataDelegate?
     var viewModel: QRScannerViewModel!
     
@@ -110,6 +111,8 @@ class QRScannerViewController: UIViewController {
 
 extension QRScannerViewController: AVCaptureMetadataOutputObjectsDelegate {
     func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
+        guard !hasHandledScan else { return }
+
         if metadataObjects.count == 0 {
             qrCodeFrameView?.frame = CGRect.zero
             messageLabel.text = "No QR code is detected"
@@ -123,6 +126,8 @@ extension QRScannerViewController: AVCaptureMetadataOutputObjectsDelegate {
                 qrCodeFrameView?.frame = barCodeObject.bounds
             }
                 if let metadata = metadataObj.stringValue {
+                    hasHandledScan = true
+                    captureSession.stopRunning()
                     let qrData = viewModel.readQR(metadata: metadata)
                     delegate?.setQRData(qrData)
                     navigationController?.popViewController(animated: true)

@@ -14,7 +14,9 @@ typedef NS_ENUM(NSInteger, SILBeaconType) {
     SILBeaconTypeUnspecified,
     SILBeaconTypeIBeacon,
     SILBeaconTypeAltBeacon,
-    SILBeaconTypeEddystone
+    SILBeaconTypeEddystone,
+    SILBeaconTypeFindMyApple,
+    SILBeaconTypeFindMyGoogle
 };
 
 typedef NS_ENUM(NSInteger, SILEddystoneBeaconType) {
@@ -30,6 +32,8 @@ extern NSString * const SILBeaconUnspecified;
 extern NSString * const SILBeaconIBeacon;
 extern NSString * const SILBeaconAltBeacon;
 extern NSString * const SILBeaconEddystone;
+extern NSString * const SILBeaconFindMyApple;
+extern NSString * const SILBeaconFindMyG;
 
 @interface SILBeacon : NSObject
 
@@ -40,7 +44,7 @@ extern NSString * const SILBeaconEddystone;
 @property (assign, nonatomic) int8_t calibrationPower;
 @property (strong, nonatomic) NSNumber *txPower;
 @property (strong, nonatomic) CLBeacon *beacon; //used by iBeacons
-@property (strong, nonatomic) NSString *manufacturerID; // used by AltBeacons
+@property (strong, nonatomic) NSString *manufacturerID; // used by AltBeacons / Find My Apple
 @property (strong, nonatomic) NSNumber *refRSSI; //used by AltBeacons
 @property (strong, nonatomic) NSString *beaconNamespace; //used by Eddystone
 @property (strong, nonatomic) NSString *instance; //used by Eddystone
@@ -48,7 +52,22 @@ extern NSString * const SILBeaconEddystone;
 @property (strong, nonatomic) TLMData *tlmData; //used by Eddystone
 @property (nonatomic) SILBeaconType type;
 @property (nonatomic) SILEddystoneBeaconType eddystoneBeaconType; // used by Eddystone
-@property (nonatomic) NSData* eddystoneData; // used by Eddystone
+@property (nonatomic) NSData* eddystoneData; // used by Eddystone / Find My G service data
+
+/// Find My Apple subtype (e.g. AirTag / Find My Accessory) or Google tracking mode label.
+@property (copy, nonatomic, nullable) NSString *findMySubtype;
+@property (strong, nonatomic, nullable) NSNumber *findMyStatusByte;
+@property (strong, nonatomic, nullable) NSNumber *findMyFrameType;
+@property (strong, nonatomic, nullable) NSNumber *findMyEIDLength;
+@property (copy, nonatomic, nullable) NSString *findMyRawPayloadHex;
+
+/// Google Find Hub (FMDN).
+@property (copy, nonatomic, nullable) NSString *findHubServiceUUID;
+@property (copy, nonatomic, nullable) NSString *findHubCurve;
+@property (copy, nonatomic, nullable) NSString *findHubBatteryState;
+@property (copy, nonatomic, nullable) NSString *findHubHashedFlags;
+@property (copy, nonatomic, nullable) NSString *findHubEphemeralIdentifier;
+@property (strong, nonatomic, nullable) NSNumber *findHubUnwantedTrackingProtection;
 
 + (instancetype)beaconWithAdvertisment:(NSDictionary *)advertisement name:(NSString *)name error:(NSError **)error;
 + (instancetype)beaconWithIBeacon:(CLBeacon *)beacon;

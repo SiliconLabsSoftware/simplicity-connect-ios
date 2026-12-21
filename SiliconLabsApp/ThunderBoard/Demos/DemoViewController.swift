@@ -11,6 +11,7 @@ import SVProgressHUD
 
 class DemoViewController: UIViewController, UIGestureRecognizerDelegate {
 
+    private var isObservingDemoNotifications = false
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -21,16 +22,20 @@ class DemoViewController: UIViewController, UIGestureRecognizerDelegate {
         super.viewWillAppear(animated)
         addRedLineBelowNavigationBar()
         self.navigationController?.navigationBar.tintColor = .white
-        registerForBluetoothDisabledNotification()
+        registerForBluetoothDisabledNotificationIfNeeded()
         self.navigationController?.interactivePopGestureRecognizer?.delegate = self
     }
     
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        unregisterNotifications()
+        if isMovingFromParent || isBeingDismissed {
+            unregisterNotifications()
+        }
     }
     
-    private func registerForBluetoothDisabledNotification() {
+    private func registerForBluetoothDisabledNotificationIfNeeded() {
+        guard !isObservingDemoNotifications else { return }
+        isObservingDemoNotifications = true
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(handleBluetoothDisabledNotification),
                                                name: .SILThunderboardBluetoothDisabled,
@@ -42,6 +47,8 @@ class DemoViewController: UIViewController, UIGestureRecognizerDelegate {
     }
     
     private func unregisterNotifications() {
+        guard isObservingDemoNotifications else { return }
+        isObservingDemoNotifications = false
         NotificationCenter.default.removeObserver(self)
     }
     

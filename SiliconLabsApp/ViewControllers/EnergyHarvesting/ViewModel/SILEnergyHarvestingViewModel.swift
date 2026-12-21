@@ -7,11 +7,13 @@
 //
 
 import UIKit
+import CoreBluetooth
+
 protocol SILEnergyHarvestingViewModelDelegate: AnyObject {
     func energyHarvestingViewModel(didReceiveVoltage value: Int, RSSI: NSNumber, peripheralName: String, peripheralUUID: String, timeStamp: String, advertisingInterval: Double)
 }
 
-class SILEnergyHarvestingViewModel: NSObject,  SILEHBluetoothManagerDelegate{
+class SILEnergyHarvestingViewModel: NSObject, SILEHBluetoothManagerDelegate {
 
     var SILEnergyHarvestingViewModelDelegate: SILEnergyHarvestingViewModelDelegate?
     var energyHarvestingBluetoothManagerOBj: SILEHBluetoothManager!
@@ -19,33 +21,59 @@ class SILEnergyHarvestingViewModel: NSObject,  SILEHBluetoothManagerDelegate{
     var advertisingInterval = 0.0
     private var lastTimestamp = 0.0
     private var packetReceivedCount: Int64 = 0
+    private weak var activityLogHelper: SILEnergyHarvestingActivityLogHelper?
+    private static let displayTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter
+    }()
 
-    init(delegate: SILEnergyHarvestingViewModelDelegate)  {
+    init(delegate: SILEnergyHarvestingViewModelDelegate,
+         activityLogHelper: SILEnergyHarvestingActivityLogHelper? = nil) {
         super.init()
         SILEnergyHarvestingViewModelDelegate = delegate
-        self.energyHarvestingBluetoothManagerOBj = SILEHBluetoothManager(delegate: self)
+        self.activityLogHelper = activityLogHelper
+        self.energyHarvestingBluetoothManagerOBj = SILEHBluetoothManager(delegate: self,
+                                                                         activityLogHelper: activityLogHelper)
         advertisingInterval = 0
         lastTimestamp = 0
         packetReceivedCount = 0
+    }
+
+    func stopScanning() {
+        energyHarvestingBluetoothManagerOBj?.stopScanning()
     }
     
     func getEnergyHarvestingData(voltage: Data, peripheral: CBPeripheral, rssi: NSNumber, timeStamp: Double)  {
         let voltageInHex = voltage.decodeManufacturerDataForEnergyHarvesting()
         let volatgeInInt = voltageInHex.hexToMillivolts()
 
-           // timeDiff = timeStamp - self.timeDiff
         calculateAdvertisingInterval(with: timeStamp)
         lastTimestamp = timeStamp
-            
-       // advertisingInterval
-        
-        let currentDate = Date()
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm:ss" // 24-hour format. Use "hh:mm:ss a" for 12-hour format with AM/PM
-        let timeString = formatter.string(from: currentDate)
 
-        SILEnergyHarvestingViewModelDelegate?.energyHarvestingViewModel(didReceiveVoltage: volatgeInInt, RSSI: rssi, peripheralName: peripheral.name ?? "EH" , peripheralUUID: "\(peripheral.identifier)", timeStamp: timeString, advertisingInterval: advertisingInterval)
-        
+        let timeString = Self.displayTimeFormatter.string(from: Date())
+        let address = peripheral.identifier.uuidString
+        let advIntervalMs = Int((advertisingInterval * 1000).rounded())
+        let peripheralName = peripheral.name ?? "EH"
+        let peripheralUUID = peripheral.identifier.uuidString
+        let capturedInterval = advertisingInterval
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.activityLogHelper?.logDeviceFound(address: address)
+            self.activityLogHelper?.logAdvertisementReceived(address: address,
+                                                            voltageMv: volatgeInInt,
+                                                            rssi: rssi.intValue,
+                                                            advIntervalMs: advIntervalMs)
+            self.SILEnergyHarvestingViewModelDelegate?.energyHarvestingViewModel(
+                didReceiveVoltage: volatgeInInt,
+                RSSI: rssi,
+                peripheralName: peripheralName,
+                peripheralUUID: peripheralUUID,
+                timeStamp: timeString,
+                advertisingInterval: capturedInterval
+            )
+        }
     }
     //MARK:- SILEHBluetoothManagerDelegate
  
@@ -58,7 +86,6 @@ class SILEnergyHarvestingViewModel: NSObject,  SILEHBluetoothManagerDelegate{
     }
     
     private func timeDifference(advTimeStamp: Double) -> String {
-                //let advTimestamp = 780314283.577829
                 let referenceDate = Date(timeIntervalSinceReferenceDate: advTimeStamp)
                 let calendar = Calendar.current
                 let components = calendar.dateComponents([.hour, .minute], from: referenceDate)
@@ -85,7 +112,6 @@ class SILEnergyHarvestingViewModel: NSObject,  SILEHBluetoothManagerDelegate{
 
         if advertisingInterval == 0 {
             advertisingInterval = currentInterval
-            //advertisingInterval = 0.0
 
         } else if (currentInterval < advertisingInterval * multiplierForBegginingCalculating) && packetReceivedCount < minimumCount {
             advertisingInterval = currentInterval

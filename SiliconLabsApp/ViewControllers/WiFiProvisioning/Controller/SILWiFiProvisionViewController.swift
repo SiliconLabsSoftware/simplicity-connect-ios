@@ -32,11 +32,13 @@ class SILWiFiProvisionViewController: UIViewController, UITextFieldDelegate {
     //let eyeButton = UIButton()
     var selectedCellData: ScanResult?
     var isPassHide = false
+    weak var activityLogHelper: SILWifiProvisioningActivityLogHelper?
     private var wifiProvisionViewModelObj: SILWiFiProvisionViewModel = SILWiFiProvisionViewModel()
     var SILWiFiProvisionViewControllerDelegate: SILWiFiProvisionViewControllerProtocol?
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        wifiProvisionViewModelObj.activityLogHelper = activityLogHelper
 
         // Do any additional setup after loading the view.
         
@@ -110,6 +112,7 @@ class SILWiFiProvisionViewController: UIViewController, UITextFieldDelegate {
     
     @IBAction func cancelBtn(_ sender: UIButton) {
         passText.resignFirstResponder()
+        activityLogHelper?.logProvisioningCancelled()
         self.dismiss(animated: false, completion: nil)
     }
     
@@ -128,6 +131,7 @@ class SILWiFiProvisionViewController: UIViewController, UITextFieldDelegate {
             provision()
         }else{
             if wifiProvisionViewModelObj.passwordIsEmpty(textFieldTemp: passText){
+                activityLogHelper?.logInvalidPassword()
                 alertView(alertTitle: "Alert!", alertMsg: "Please enter the Wi-Fi password correctly.", alertType: "")
             }else{
                 SVProgressHUD.show(withStatus: "Connecting")
@@ -154,7 +158,9 @@ class SILWiFiProvisionViewController: UIViewController, UITextFieldDelegate {
         let paramStr = """
                        {"ssid": "\(selectedCellData?.ssid ?? "")", "passphrase": "\(passText?.text ?? "")", "security_type": "\(selectedCellData?.securityType ?? "")"}
                        """
-        wifiProvisionViewModelObj.connectAPI(paramData: paramStr) { [self] (_ responseValue: SILWiFiProvisioning?, APIClientError) in
+        wifiProvisionViewModelObj.connectAPI(ssid: selectedCellData?.ssid ?? "",
+                                             securityType: selectedCellData?.securityType ?? "",
+                                             paramData: paramStr) { [self] (_ responseValue: SILWiFiProvisioning?, APIClientError) in
             if APIClientError == nil{
             
                 if responseValue?.status == "ok" {

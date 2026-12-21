@@ -11,6 +11,7 @@ class IoDemoInteraction: IoDemoConnectionDelegate {
     
     fileprivate weak var output: IoDemoInteractionOutput?
     fileprivate var connection: IoDemoConnection?
+    var activityLogHelper: SILIoActivityLogHelper?
 
     var isBobcatDevice: Bool {
         get {
@@ -25,11 +26,31 @@ class IoDemoInteraction: IoDemoConnectionDelegate {
         self.connection = demoConnection
         self.connection?.connectionDelegate = self
     }
+
+    func configureActivityLogging(with helper: SILIoActivityLogHelper) {
+        activityLogHelper = helper
+        if let bleConnection = connection as? BleIoDemoConnection {
+            bleConnection.activityLogHelper = helper
+        }
+    }
+
+    var connectedDeviceName: String {
+        connection?.device.name ?? "Unknown"
+    }
+
+    var connectedBleDevice: BleDevice? {
+        connection?.device as? BleDevice
+    }
+
+    var demoConnection: IoDemoConnection? {
+        connection
+    }
     
     func checkMissingSensors() {
         guard let missingCapabilities = connection?.missingCapabilities else { return }
         
         if missingCapabilities.count > 0 {
+            activityLogHelper?.logBrokenSensors(missingCapabilities)
             output?.displayInfoAbout(missingCapabilities: missingCapabilities)
         }
     }

@@ -19,6 +19,7 @@
 + (instancetype)sharedInstance;
 - (void)clearLogs;
 - (NSString*)getLogsString;
+- (void)appendLogWithTitle:(NSString *)title subtitle:(NSString *)subtitle;
 
 @end
 

@@ -9,6 +9,7 @@
 protocol SILWifiCommissioningPasswordPopupDelegate: class {
     func didTappedOKButton(accessPoint: SILWifiCommissioningAccessPoint, password: String)
     func didTappedCancelButton()
+    func didEnterInvalidPassword(accessPoint: SILWifiCommissioningAccessPoint)
 }
 
 class SILWifiCommissioningPasswordPopup: UIViewController {
@@ -73,6 +74,7 @@ class SILWifiCommissioningPasswordPopup: UIViewController {
         
         guard let password = self.passwordTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !password.isEmpty else {
             self.showWrongPasswordAlert()
+            self.delegate?.didEnterInvalidPassword(accessPoint: self.accessPoint)
             self.view.endEditing(true)
             return
         }

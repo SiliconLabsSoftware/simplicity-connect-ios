@@ -55,7 +55,7 @@ protocol SILThroughputViewModelType {
     func changeTestState()
     func changePhoneTestModeSelection(newSelection: SILThroughputPhoneTestMode)
     func viewDidLoad()
-    func unregisterAndStopTests()
+    func unregisterAndStopTests(disconnectDevice: Bool)
 }
 
 class SILThroughputViewModel: SILThroughputViewModelType {
@@ -76,18 +76,28 @@ class SILThroughputViewModel: SILThroughputViewModelType {
     private var centralManager: SILCentralManager
     private var connectedPeripheral: CBPeripheral
     private var peripheralDelegate: SILThroughputPeripheralDelegate
-    
+    private let activityLogHelper: SILThroughputActivityLogHelper
+
     private var peripheralDelegateSubscription: SILObservableToken?
     private var peripheralManagerSubscription: SILObservableToken?
     private var disposeBag = SILObservableTokenBag()
-    
+
     private var isSubscribed: Bool = false
-    
-    init(peripheralManager: SILThroughputPeripheralManager, centralManager: SILCentralManager, connectedPeripheral: CBPeripheral) {
+    private var didLogEFRSubscribed = false
+    private var receivedConnectionParamUUIDs = Set<String>()
+    private var didLogConnectionParamsSummary = false
+
+    init(peripheralManager: SILThroughputPeripheralManager,
+         centralManager: SILCentralManager,
+         connectedPeripheral: CBPeripheral,
+         activityLogHelper: SILThroughputActivityLogHelper) {
         self.peripheralManager = peripheralManager
         self.centralManager = centralManager
         self.connectedPeripheral = connectedPeripheral
-        self.peripheralDelegate = SILThroughputPeripheralDelegate(peripheral: self.connectedPeripheral)
+        self.activityLogHelper = activityLogHelper
+        self.peripheralDelegate = SILThroughputPeripheralDelegate(peripheral: self.connectedPeripheral,
+                                                                  activityLogHelper: activityLogHelper)
+        self.peripheralManager.activityLogHelper = activityLogHelper
         self.peripheralManager.setSubscriber(uuid: connectedPeripheral.identifier.uuidString)
     }
     
@@ -103,11 +113,13 @@ class SILThroughputViewModel: SILThroughputViewModelType {
                 if weakSelf.isSubscribed == true {
                     weakSelf.testState.value = .initiatedCorrectly
                 } else {
+                    weakSelf.activityLogHelper.logGATTSetupFailed(reason: "EFR did not subscribe to the phone Throughput GATT service")
                     weakSelf.testState.value = .noSubscriber
                 }
 
             case let .failure(reason: reason):
                 debugPrint("ERROR \(reason)")
+                weakSelf.activityLogHelper.logGATTSetupFailed(reason: reason)
                 weakSelf.testState.value = .invalidCommunicationWithEFR
                 
             default:
@@ -120,6 +132,10 @@ class SILThroughputViewModel: SILThroughputViewModelType {
             guard let weakSelf = weakSelf else { return }
             debugPrint("EFR \(value) SUBSCRIBED!")
             weakSelf.isSubscribed = value
+            if value && !weakSelf.didLogEFRSubscribed {
+                weakSelf.didLogEFRSubscribed = true
+                weakSelf.activityLogHelper.logEFRSubscribedToPhoneGATT()
+            }
         })
         disposeBag.add(token: peripheralManagerIsSubscribed)
         
@@ -169,12 +185,14 @@ class SILThroughputViewModel: SILThroughputViewModelType {
         peripheralDelegate.discoverThroughputGATTServices()
     }
     
-    func unregisterAndStopTests() {
+    func unregisterAndStopTests(disconnectDevice: Bool = true) {
         unregisterNotifications()
         peripheralDelegate.stopTesting()
         peripheralManager.stopTest()
         peripheralManager.stopAdvertising()
-        centralManager.disconnect(from: connectedPeripheral)
+        if disconnectDevice {
+            centralManager.disconnect(from: connectedPeripheral)
+        }
     }
     
     private func readConnectionParameters() {
@@ -197,7 +215,8 @@ class SILThroughputViewModel: SILThroughputViewModelType {
     private func decodeConnectionParameter(data: Data, characteristic: CBCharacteristic) {
         let decoder = SILThroughputConnectionParametersDecoder()
         let decodedValue = decoder.decode(data: data, characterisitc: characteristic.uuid)
-        
+        receivedConnectionParamUUIDs.insert(characteristic.uuid.uuidString)
+
         switch decodedValue {
         case let .phy(phy: phy):
             self.phyStatus.value = phy
@@ -221,26 +240,53 @@ class SILThroughputViewModel: SILThroughputViewModelType {
         default:
             break
         }
+
+        logConnectionParametersSummaryIfReady()
     }
-    
+
+    private func logConnectionParametersSummaryIfReady() {
+        guard !didLogConnectionParamsSummary else { return }
+        guard receivedConnectionParamUUIDs.count >= 6 else { return }
+        didLogConnectionParamsSummary = true
+
+        let phy = phyStatus.value.rawValue
+        let interval = connectionIntervalStatus.value < 0 ? "N/A" : String(format: "%.2f ms", connectionIntervalStatus.value)
+        let latency = slaveLatencyStatus.value < 0 ? "N/A" : String(format: "%.2f ms", slaveLatencyStatus.value)
+        let supervision = supervisionTimeoutStatus.value < 0 ? "N/A" : String(format: "%.2f ms", supervisionTimeoutStatus.value)
+        let mtu = mtuStatus.value < 0 ? "N/A" : "\(mtuStatus.value) bytes"
+        let pdu = pduStatus.value < 0 ? "N/A" : "\(pduStatus.value) bytes"
+
+        activityLogHelper.logConnectionParametersLoaded(phy: phy,
+                                                        intervalMs: interval,
+                                                        latencyMs: latency,
+                                                        supervisionMs: supervision,
+                                                        mtu: mtu,
+                                                        pdu: pdu)
+    }
+
     func changeTestState() {
         if testButtonState.value == .readyForTesting {
             peripheralDelegate.phoneToEFRStatusChanged(isTesting: true)
-            
+
+            let testType: SILThroughputTestType
             if phoneTestModeSelected.value == .indicationsSelected {
-                peripheralManager.startTest(type: .indications)
+                testType = .indications
             } else {
-                peripheralManager.startTest(type: .notifications)
+                testType = .notifications
             }
+            peripheralManager.startTest(type: testType)
         } else if testButtonState.value == .phoneToEFRTest {
             peripheralDelegate.phoneToEFRStatusChanged(isTesting: false)
             peripheralManager.stopTest()
         }
     }
-        
+
     func changePhoneTestModeSelection(newSelection: SILThroughputPhoneTestMode) {
         if newSelection != phoneTestModeSelected.value {
             phoneTestModeSelected.value = newSelection
+            if testButtonState.value == .readyForTesting {
+                activityLogHelper.logTestModeChanged(mode: newSelection)
+            }
         }
     }
     

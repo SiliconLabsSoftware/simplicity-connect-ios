@@ -1,0 +1,51 @@
+name: 05-Spell-Check
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+      - master
+      - "release/**"
+  workflow_dispatch:
+
+concurrency:
+  group: spell-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spellcheck:
+    name: Spell check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run codespell
+        uses: codespell-project/actions-codespell@v2
+        with:
+          # Skip generated/binary/third-party trees; focus on app + docs + CI.
+          skip: >-
+            .git,
+            Pods,
+            Vendor,
+            Matter.framework,
+            DerivedData,
+            build,
+            .derivedData11,
+            MockingbirdSupport,
+            *.png,*.jpg,*.jpeg,*.gif,*.webp,*.ico,
+            *.pdf,*.zip,*.a,*.dylib,*.framework,
+            *.pbxproj,*.xcworkspace,*.xcodeproj,
+            *.storyboard,*.xib,*.xcassets,
+            Podfile.lock,Gemfile.lock,
+            *.min.js,*.map
+          # Domain / common false positives; extend as needed.
+          ignore_words_list: >-
+            silabs,gecko,gatt,ble,iot,te,aci,ans,inout,nd,parm,parms,pase,ser,statics
+          check_filenames: false
+          check_hidden: false

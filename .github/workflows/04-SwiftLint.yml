@@ -1,0 +1,30 @@
+name: 04-SwiftLint
+
+# Lint only Swift lines added or changed in the push, not untouched legacy code.
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+concurrency:
+  group: swiftlint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swiftlint:
+    name: SwiftLint (new code)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Lint new and changed Swift lines
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          SWIFTLINT_IMAGE: ghcr.io/realm/swiftlint:0.65.1
+        run: python3 .github/scripts/swiftlint_new_code.py

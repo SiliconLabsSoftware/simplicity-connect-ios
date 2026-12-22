@@ -19,13 +19,21 @@ class SILEnergyHarvestingViewController: UIViewController, UIGestureRecognizerDe
         
     private var voltageTimer: Timer?
     var energyHarvestingViewModelOBj: SILEnergyHarvestingViewModel!
+    private var activityLogHelper: SILEnergyHarvestingActivityLogHelper?
+    private var didTearDown = false
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        //
         setLeftAlignedTitle("Energy Harvesting")
+        setupActivityLogBarButton()
 
-        energyHarvestingViewModelOBj = SILEnergyHarvestingViewModel(delegate: self)
+        let helper = SILEnergyHarvestingActivityLogHelper()
+        helper.startSession()
+        helper.logDemoStarted()
+        activityLogHelper = helper
+
+        energyHarvestingViewModelOBj = SILEnergyHarvestingViewModel(delegate: self,
+                                                                    activityLogHelper: helper)
         subscribeChartToViewModel()
         setupScanningAction()
         resetGraphState()
@@ -36,27 +44,59 @@ class SILEnergyHarvestingViewController: UIViewController, UIGestureRecognizerDe
         addRedLineBelowNavigationBar()
         navigationController?.navigationBar.tintColor = .white
         navigationController?.tabBarController?.hideTabBarAndUpdateFrames()
-        // Full reset each appearance
-        resetGraphState()
-        viewModel.isScanning.accept(true)
-       // startVoltageSimulation()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        chartView.scrollToLatestData()
     }
     
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        // Only stop scanning / tear down when leaving the demo — not when pushing Activity Log.
+        guard isMovingFromParent || isBeingDismissed else { return }
+        tearDown()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isMovingFromParent || isBeingDismissed {
+            tearDown()
+        }
+    }
+
+    private func tearDown(endReason: String = "user_exit") {
+        guard !didTearDown else { return }
+        didTearDown = true
+
         viewModel.isScanning.accept(false)
         stopVoltageSimulation()
         chartView.resetGraphCompletely()
+
+        energyHarvestingViewModelOBj?.stopScanning()
+        activityLogHelper?.logScanStopped()
+        activityLogHelper?.logDemoStopped()
+        activityLogHelper?.endSession(reason: endReason)
+        activityLogHelper = nil
         energyHarvestingViewModelOBj = nil
     }
-    
-    // Removed duplicate logic from viewDidDisappear
-    // override func viewDidDisappear(_ animated: Bool) { super.viewDidDisappear(animated) }
+
+    private func setupActivityLogBarButton() {
+        let barButton = UIBarButtonItem(image: UIImage(named: "logsIcon"),
+                                        style: .plain,
+                                        target: self,
+                                        action: #selector(activityLogBarButtonTapped(_:)))
+        navigationItem.rightBarButtonItem = barButton
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        let logViewController = SILDemoActivityLogViewController(source: .currentSession)
+        navigationController?.pushViewController(logViewController, animated: true)
+    }
     
     private func resetGraphState() {
-        viewModel.clearData()
         chartView.resetGraphCompletely()
-        chartView.setStartTime(time: Date()) // single authoritative referenceDate
+        chartView.setStartTime(time: Date())
     }
     
     // MARK: Voltage Simulation
@@ -85,12 +125,6 @@ class SILEnergyHarvestingViewController: UIViewController, UIGestureRecognizerDe
         voltageTimer = nil
     }
     
-//    private func subscribeChartToViewModel() {
-//        // Bindings can be restored when RSSI data wiring is ready
-//        // viewModel.refresh.bind(to: chartView.refresh).disposed(by: disposeBag)
-//        // viewModel.peripherals.bind(to: chartView.input).disposed(by: disposeBag)
-//    }
-    
     private func subscribeChartToViewModel() {
         viewModel.refresh.asObservable()
             .bind(to: chartView.refresh)
@@ -102,14 +136,6 @@ class SILEnergyHarvestingViewController: UIViewController, UIGestureRecognizerDe
     }
     
     private func setupScanningAction() {
-        viewModel.isScanning
-            .bind(with: self) { _self, scanning in
-                if scanning {
-                    _self.chartView.startChart()
-                }
-            }
-            .disposed(by: disposeBag)
-        
         viewModel.blutoothDisabled
             .startWith(false)
             .bind(with: self) { _self, disabled in
@@ -153,13 +179,10 @@ extension SILEnergyHarvestingViewController: SILEnergyHarvestingViewModelDelegat
             self.deviceName.text = peripheralName
             self.uuidLabel.text = peripheralUUID
             self.voltageLabel.text = "\(value) mV"
-            //self.timeDifferanceLabel.text = "\(advertisingInterval * 1000) ms"
             self.timeDifferanceLabel.text = "\(String(format: "%.2f", timeVal)) ms"
             self.currentTimeLabel.text = timeStamp
             self.rssiLabel.text = "\(RSSI) RSSI"
+            self.chartView.addRandomVoltagePoint(voltageValue: Double(value))
         }
-        // If you want real voltage points, uncomment:
-        chartView.addRandomVoltagePoint(voltageValue: Double(value))
-        
     }
 }

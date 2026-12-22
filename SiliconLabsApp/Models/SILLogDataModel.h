@@ -12,7 +12,10 @@
 @interface SILLogDataModel : NSObject 
 
 @property (nonatomic, strong, readwrite) NSString* timestamp;
+@property (nonatomic, strong, readwrite) NSString* logTitle;
+@property (nonatomic, strong, readwrite) NSString* logSubtitle;
 @property (nonatomic, strong, readwrite) NSString* logDescription;
+@property (nonatomic, strong, readwrite) NSString* partitionKey;
 
 - (instancetype)initWithDesctiption:(NSString*)description;
 + (NSString*)prepareLogDescription:(NSString*)title andPeripheral:(CBPeripheral*)peripheral andError:(NSError*)error;

@@ -39,6 +39,7 @@ final class ThemePalette: NSObject {
 
     let success: UIColor
     let warning: UIColor
+    let gattReliabilityStatus: UIColor
 
     init(primaryBrand: UIColor,
          navigationPrimary: UIColor,
@@ -62,7 +63,8 @@ final class ThemePalette: NSObject {
          silverChalice: UIColor,
          boulder: UIColor,
          success: UIColor,
-         warning: UIColor) {
+         warning: UIColor,
+         gattReliabilityStatus: UIColor) {
         self.primaryBrand        = primaryBrand
         self.navigationPrimary   = navigationPrimary
         self.accent              = accent
@@ -86,6 +88,7 @@ final class ThemePalette: NSObject {
         self.boulder             = boulder
         self.success             = success
         self.warning             = warning
+        self.gattReliabilityStatus = gattReliabilityStatus
         super.init()
     }
 }
@@ -140,6 +143,7 @@ final class ThemeManager: NSObject {
         let success             = asset("sil_regularGreenColor",        fallback: .systemGreen)
         let warning             = asset("sil_yellowColor",              fallback: .systemYellow)
         let navigationPrimary   = asset("sil_navigationPrimaryColor",   fallback: UIColor(red: 0x33/255.0, green: 0x33/255.0, blue: 0x33/255.0, alpha: 1.0))
+        let gattReliabilityStatus   = asset("GATT_reliability_Status",   fallback: UIColor(red: 0x33/255.0, green: 0x33/255.0, blue: 0x33/255.0, alpha: 1.0))
 
         switch theme {
         case .blue:
@@ -154,7 +158,7 @@ final class ThemeManager: NSObject {
                 bgWhite: bgWhite, bgGrey: bgGrey,
                 lineGrey: lineGrey, lightGrey: lightGrey, refreshGrey: refreshGrey,
                 silver: silver, silverChalice: silverChalice, boulder: boulder,
-                success: success, warning: warning)
+                success: success, warning: warning, gattReliabilityStatus: gattReliabilityStatus)
 
         case .red:
             let brand  = asset("sil_siliconLabsRedColor", fallback: .systemRed)
@@ -168,7 +172,7 @@ final class ThemeManager: NSObject {
                 bgWhite: bgWhite, bgGrey: bgGrey,
                 lineGrey: lineGrey, lightGrey: lightGrey, refreshGrey: refreshGrey,
                 silver: silver, silverChalice: silverChalice, boulder: boulder,
-                success: success, warning: warning)
+                success: success, warning: warning, gattReliabilityStatus: gattReliabilityStatus)
         }
     }
 

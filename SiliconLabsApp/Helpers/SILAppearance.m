@@ -27,7 +27,7 @@
     
     UISegmentedControl.appearance.selectedSegmentTintColor = [UIColor sil_bgWhiteColor];
     UISegmentedControl.appearance.backgroundColor = [UIColor sil_lightGreyColor];
-    UIFont *segmentFont = [UIFont helveticaNeueBoldWithSize:11];
+    UIFont *segmentFont = [UIFont stolzlMediumWithSize:11] ?: [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
     [UISegmentedControl.appearance setTitleTextAttributes:@{ NSForegroundColorAttributeName : [UIColor blackColor], NSFontAttributeName : segmentFont } forState:UIControlStateNormal];
     [UISegmentedControl.appearance setTitleTextAttributes:@{ NSForegroundColorAttributeName : [UIColor blackColor], NSFontAttributeName : segmentFont } forState:UIControlStateSelected];
 }

@@ -14,6 +14,8 @@
 #import "UIColor+SILColors.h"
 #import "DeviceSelector.h"
 #import <Matter/Matter.h>
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 
 @interface SwitchOnOffViewController ()
 
@@ -40,6 +42,11 @@ NSMutableArray *bindedDevice;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
     controller = InitializeMTR();
     // Register cell
     [_tableView registerNib:[UINib nibWithNibName:@"SILLightSwitchTableViewCell" bundle:nil] forCellReuseIdentifier:@"SILLightSwitchTableViewCell"];
@@ -59,6 +66,7 @@ NSMutableArray *bindedDevice;
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     [self setupUIElements];
     self.noDeviceFoundView.hidden = true;
     
@@ -67,6 +75,9 @@ NSMutableArray *bindedDevice;
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     NSDictionary* userInfo = @{@"controller": @"SwitchOnOffViewController"};
     [[NSNotificationCenter defaultCenter]
      postNotificationName:@"controllerNotification"
@@ -441,6 +452,7 @@ NSMutableArray *bindedDevice;
 }
 
 -(void) showAlertPopup:(NSString *) message {
+    [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:self.nodeId reason:message];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Alert" message: message preferredStyle:UIAlertControllerStyleAlert];
     
     UIAlertAction *ok = [UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil];

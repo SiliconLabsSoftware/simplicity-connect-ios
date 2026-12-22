@@ -26,6 +26,11 @@ class SILAppSelectionCollectionViewCell: UICollectionViewCell {
         setupIconImageView()
         setupCellRoundedAppearance()
         setupDemoBanner()
+        // Icon strip uses SILRoundedViewBehaviour (UIControl), which steals taps from
+        // UICollectionView selection. Disable interaction so the full cell is tappable.
+        imageView?.isUserInteractionEnabled = false
+        demoBannerView?.isUserInteractionEnabled = false
+        iconImageView?.isUserInteractionEnabled = false
     }
 
     override func layoutSubviews() {

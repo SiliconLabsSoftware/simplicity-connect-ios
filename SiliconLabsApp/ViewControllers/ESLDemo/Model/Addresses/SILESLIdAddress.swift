@@ -8,9 +8,7 @@
 
 import Foundation
 
-enum SILESLIdAddress: RawRepresentable, Equatable {
-    typealias RawValue = String
-    
+enum SILESLIdAddress: Equatable {
     case unicast(id: UInt)
     case broadcast
     
@@ -27,14 +25,20 @@ enum SILESLIdAddress: RawRepresentable, Equatable {
     }
     
     var rawValue: String {
-        get {
-            switch self {
-            case .unicast(id: let id):
-                return "\(id)"
-                
-            case .broadcast:
-                return "all"
-            }
+        switch self {
+        case .unicast(id: let id):
+            return "\(id)"
+        case .broadcast:
+            return "all"
         }
+    }
+    
+    /// Appends ` -g <id>` when a non-default group filter is provided (CLI parity).
+    /// Group 0 is the AP default, so it is omitted to keep `led on 0 index=0` style commands.
+    func commandToken(groupId: UInt? = nil) -> String {
+        guard let groupId = groupId, groupId != SILESLDemoGroupManager.defaultGroupId else {
+            return rawValue
+        }
+        return "\(rawValue) -g \(groupId)"
     }
 }

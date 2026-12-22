@@ -48,6 +48,7 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
     private(set) var didReceivedAllPeripheralValues = false {
         didSet {
             if oldValue != didReceivedAllPeripheralValues && didReceivedAllPeripheralValues {
+                isApplyingPeripheralState = false
                 delegate?.didReceiveAllPeripheralValues()
             }
         }
@@ -56,6 +57,9 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
     private var waitingForDisconnectTimer: Timer?
     private var shouldDisconnect = false
     private weak var bluetoothConnectionsHandler: SILRangeTestBluetoothConnectionsHandler?
+    private weak var activityLogHelper: SILRangeTestActivityLogHelper?
+    private var isLoggingTestStart = false
+    private var isApplyingPeripheralState = true
     
     let peripheral: SILRangeTestPeripheral
     let mode: SILRangeTestMode
@@ -71,8 +75,16 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
                 
                 if isTestStarted {
                     shouldDisconnect = mode == .RX
+                    if !isApplyingPeripheralState {
+                        activityLogHelper?.logTestStarted(mode: mode)
+                        isLoggingTestStart = true
+                    }
                     startTest()
                 } else {
+                    if isLoggingTestStart && !isApplyingPeripheralState {
+                        activityLogHelper?.logTestStopped(mode: mode)
+                    }
+                    isLoggingTestStart = false
                     stopTest()
                 }
             }
@@ -87,6 +99,9 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
                 let packetCount = isPacketRepeatEnabled ? Double(UInt16.max) : getValue(forSetting: .packetCount)
                 
                 peripheral.setPacketCount(packetCount)
+                if !isApplyingPeripheralState {
+                    activityLogHelper?.logPacketRepeatEnabled(isPacketRepeatEnabled, mode: mode)
+                }
             }
             
             delegate?.updated(isPacketRepeatEnabled: isPacketRepeatEnabled)
@@ -97,21 +112,33 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
         didSet {
             if oldValue != isUartLogEnabled {
                 peripheral.setUartLogEnabled(isUartLogEnabled)
+                if !isApplyingPeripheralState {
+                    activityLogHelper?.logUartLogEnabled(isUartLogEnabled, mode: mode)
+                }
             }
             
             delegate?.updated(isUartLogEnabled: isUartLogEnabled)
         }
     }
     
-    init(withMode mode: SILRangeTestMode, peripheral: SILRangeTestPeripheral, boardInfo: SILRangeTestBoardInfo, bluetoothConnectionsHandler: SILRangeTestBluetoothConnectionsHandler?) {
+    init(withMode mode: SILRangeTestMode,
+         peripheral: SILRangeTestPeripheral,
+         boardInfo: SILRangeTestBoardInfo,
+         bluetoothConnectionsHandler: SILRangeTestBluetoothConnectionsHandler?,
+         activityLogHelper: SILRangeTestActivityLogHelper?) {
         self.mode = mode
         self.peripheral = peripheral
         self.boardInfo = boardInfo
         self.bluetoothConnectionsHandler = bluetoothConnectionsHandler
+        self.activityLogHelper = activityLogHelper
         
         super.init()
         
+        let partition = SILRangeTestDemoConfiguration.partition(for: mode)
+        self.peripheral.activityLogHelper = activityLogHelper
+        self.peripheral.logPartition = partition
         self.peripheral.delegate = self
+        self.peripheral.discoverAllGATTForActivityLog()
         self.registerForPeripheralValuesUpdates()
         self.bluetoothConnectionsHandler?.addConnectedPeripheral(self.peripheral.peripheral)
     }
@@ -222,6 +249,7 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
         case .all:
             break
         }
+        activityLogHelper?.logSettingChanged(setting: setting, value: value, mode: mode)
     }
     
     func didUpdate(connectionState: CBPeripheralState) {
@@ -231,8 +259,10 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
         }
         if connectionState == .disconnected {
             if shouldDisconnect {
+                activityLogHelper?.logExpectedDisconnect(mode: mode)
                 isTestStarted = true
             } else {
+                activityLogHelper?.logDisconnected(mode: mode)
                 bluetoothConnectionsHandler?.deviceDidDisconnect()
             }
         }
@@ -247,9 +277,16 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
             let rxValue = Int(rx)
             let totalRxValue = Int(totalRx)
             let perValue = totalRxValue == 0 ? 0 : (Float(totalRxValue - rxValue) / Float(totalRxValue)) * 100
+            guard let calculator = maCalculator else { return }
             
-            maCalculator!.add(rx: rxValue, andTotalRx: totalRxValue)
-            delegate?.updated(rx: rxValue, totalRx: totalRxValue, per: perValue, ma: maCalculator!.value)
+            calculator.add(rx: rxValue, andTotalRx: totalRxValue)
+            delegate?.updated(rx: rxValue, totalRx: totalRxValue, per: perValue, ma: calculator.value)
+            activityLogHelper?.logRXProgress(rssi: Int(manufData.rssi ?? 0),
+                                               rx: rxValue,
+                                               totalRx: totalRxValue,
+                                               per: perValue,
+                                               ma: calculator.value,
+                                               partitionKey: SILRangeTestDemoConfiguration.partition(for: mode))
         }
         
         if let rssi = manufData.rssi {
@@ -273,6 +310,14 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
         peripheral.delegate = nil
         peripheral.disconnect()
     }
+
+    func activityLogHelperForTeardown() -> SILRangeTestActivityLogHelper? {
+        activityLogHelper
+    }
+
+    private func totalRequiredPacketsForLogging() -> Int {
+        Int(model[.packetCount]!.selectedValue)
+    }
     
     private func runWaitingForDisconnectTimer() {
         self.shouldDisconnect = true
@@ -285,6 +330,7 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
         if (self.mode == .RX) {
             let maWindowSize = self.model[.maWindowSize]!.selectedValue
             maCalculator = SILRangeTestMovingAverageCalculator(withWindowSize: Int(maWindowSize))
+            activityLogHelper?.logScanStarted(partitionKey: SILRangeTestDemoConfiguration.partition(for: mode))
             peripheral.startGetheringAdvertisementData()
         } else if (self.mode == .TX) {
             let expectedNumberOfPacketsPerSecond: TimeInterval = 14
@@ -303,6 +349,7 @@ class SILRangeTestAppViewModel : NSObject, SILRangeTestPeripheralDelegate {
     
     private func stopTest() {
         if (self.mode == .RX) {
+            activityLogHelper?.logScanStopped(partitionKey: SILRangeTestDemoConfiguration.partition(for: mode))
             peripheral.stopGetheringAdvertisementData()
         } else if (self.mode == .TX) {
             self.txValueUpdater = nil
@@ -400,7 +447,7 @@ extension SILRangeTestAppViewModel {
         let value = self.getValue(forSetting: .phyConfig)
         let phyConfigIds = phyConfigList?.keys.sorted()
         let availableValues = phyConfigIds?.map { Double($0) }
-        let availableStringValues = phyConfigIds?.map { phyConfigList![$0]! }
+        let availableStringValues = phyConfigIds?.compactMap { phyConfigList?[$0] }
         
         self.set(value: value, andAvailableValues: availableValues, andAvailableStringValues: availableStringValues, forSetting: .phyConfig)
     }
@@ -432,13 +479,14 @@ extension SILRangeTestAppViewModel {
     private func onReceive(maWindowSize: Double?, minValue: Double?, maxValue: Double?) {
         var availableValues: [Double]? = nil
         
-        if let minVal = minValue, let maxVal = maxValue {
+        if let minVal = minValue, let maxVal = maxValue, minVal > 0, maxVal > 0 {
             let minValPower = Int(log2(minVal))
             let maxValPower = Int(log2(maxVal))
-            availableValues = []
-            
-            for power in minValPower...maxValPower {
-                availableValues?.append(pow(2, Double(power)))
+            if minValPower <= maxValPower {
+                availableValues = []
+                for power in minValPower...maxValPower {
+                    availableValues?.append(pow(2, Double(power)))
+                }
             }
         }
         
@@ -457,6 +505,11 @@ extension SILRangeTestAppViewModel {
     
     private func onReceive(packetsSent: Int?) {
         let txValue = packetsSent ?? 0
+        if mode == .TX, isTestStarted {
+            activityLogHelper?.logTXProgress(packetsSent: txValue,
+                                               totalRequiredPackets: totalRequiredPacketsForLogging(),
+                                               partitionKey: SILRangeTestDemoConfiguration.partition(for: mode))
+        }
         
         if let txValueUpdaterObj = txValueUpdater, isTestStarted {
             txValueUpdaterObj.update(withActualValue: txValue)

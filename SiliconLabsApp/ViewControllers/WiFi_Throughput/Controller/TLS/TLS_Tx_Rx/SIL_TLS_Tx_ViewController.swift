@@ -8,7 +8,7 @@
 
 import UIKit
 
-class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDelegate, UITableViewDataSource{
+class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDelegate, UITableViewDataSource, SILWifiThroughputLoggingViewController{
 
     
     @IBOutlet weak var lbl_Data_Logs: UILabel!
@@ -33,23 +33,34 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
     var SecCount = 0
     
     var dataTransferSpeedArray: [[String: String]] = []
-    
 
+    var activityLogHelper: SILWifiThroughputActivityLogHelper?
+    var wifiThroughputSubDemo: SILWifiThroughputDemoConfiguration.SubDemo = .tlsDownload
+    private var didLogServerStart = false
+    private var previousIntervalBytes = 0
+    private var didFinalizeTest = false
+    private var speedZeroCount = 0
+    private let maxTestDurationSeconds = 30
 
-    
+    private var resolvedSubDemo: SILWifiThroughputDemoConfiguration.SubDemo {
+        TLS_TX_RX == "DOWNLOAD" ? .tlsDownload : .tlsUpload
+    }
+
+    private var tlsModeLabel: String {
+        TLS_TX_RX == "DOWNLOAD" ? "TLS Download" : "TLS Upload"
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         addRedLineBelowNavigationBar()
+        wifiThroughputSubDemo = resolvedSubDemo
       if TLS_TX_RX == "DOWNLOAD" {
           setLeftAlignedTitle("TLS Download")
       }else if TLS_TX_RX == "UPLOAD" {
           setLeftAlignedTitle("TLS Upload")
       }
 
-        print("SIL_TLS_Tx_ViewController :  \(TLS_TX_RX)")
         tcpServer.setDelegateI_TLS_TxServer(self)
-        //network_Obj?.delegate = self
-        //setLeftAlignedTitle("Throughput Server")
         transerTableView.backgroundColor = UIColor.clear
         transerTableView.delegate = self
         transerTableView.dataSource =  self
@@ -57,17 +68,29 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
         transerTableView.showsHorizontalScrollIndicator = false
         dataTransferSpeedArray = []
         
-        //lbl_IP_address.text = ip_address
-        //lbl_serverPort.text = server_port
         lbl_Data_Logs.text = "Waiting for client to connect..."
+        SILWifiThroughputActivityLogUI.configureBarButton(on: self, action: #selector(activityLogBarButtonTapped(_:)))
         startSrerver()
         
         
     }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.tabBarController?.hideTabBarAndUpdateFrames()
+    }
     
     override func viewWillDisappear(_ animated: Bool) {
-        
-       closeServer()
+        super.viewWillDisappear(animated)
+        // Keep transfer alive when pushing Activity Logs; only tear down on real exit.
+        guard isMovingFromParent || isBeingDismissed else { return }
+        activityLogHelper?.logTestStopped(subDemo: wifiThroughputSubDemo, reason: "User navigated back")
+        stopTimer()
+        closeServer()
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        SILWifiThroughputActivityLogUI.openActivityLog(from: self)
     }
     
     func closeServer(){
@@ -77,9 +100,48 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
     }
     
     func startSrerver(){
-        
+        if !didLogServerStart {
+            didLogServerStart = true
+            activityLogHelper?.logTLSServerStarted(ip: ip_address ?? "",
+                                                  port: server_port ?? "",
+                                                  mode: tlsModeLabel)
+            activityLogHelper?.logConnectionStarted(subDemo: wifiThroughputSubDemo,
+                                                  transport: "TLS",
+                                                  ip: ip_address ?? "",
+                                                  port: server_port ?? "",
+                                                  direction: TLS_TX_RX == "DOWNLOAD" ? "Phone Server (Download)" : "Phone → Server (Upload)")
+        }
         tcpServer.creatrCerver()
 
+    }
+
+    private func stopTimer() {
+        timer.invalidate()
+    }
+
+    private func finishTest(reason: String) {
+        guard !didFinalizeTest else { return }
+        didFinalizeTest = true
+        stopTimer()
+        timerStart = 0
+
+        let duration = max(SecCount, 1)
+        let bandwidth: Float = Float((messageData.count * Int(8.388608)) / 1_000_000).round(to: 2)
+        let bandwidthPerSec = bandwidth / Float(duration)
+
+        if TLS_TX_RX == "DOWNLOAD" {
+            lbl_Data_Logs.text = "Result :: Total Data received : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(duration) sec"
+        } else {
+            lbl_Data_Logs.text = "Result :: Total Data Transferred : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(duration) sec"
+        }
+        activityLogHelper?.logTestAutoStopped(subDemo: wifiThroughputSubDemo,
+                                              reason: reason)
+        activityLogHelper?.logTestCompleted(subDemo: wifiThroughputSubDemo,
+                                            totalBytes: messageData.length,
+                                            durationSec: duration,
+                                            avgMbps: bandwidthPerSec)
+        updateTable(bandWidht: 0)
+        closeServer()
     }
 
 
@@ -92,12 +154,15 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
     func onDidConnect(toHost host: String!, port: UInt16) {
         
         lbl_Data_Logs.text = "Did connect with client with IP :\(String(describing: host)) to Port :\(port)"
+        activityLogHelper?.logClientConnected(host: host ?? "", port: port)
+        activityLogHelper?.logConnectionEstablished(subDemo: wifiThroughputSubDemo,
+                                                    transport: "TLS",
+                                                    ip: host,
+                                                    port: "\(port)")
     }
     
     func onDidRead(_ data: Data!, withTag tag: Int) {
-       
-        
-        //If TLS_TX_RX is false then enable reciving data after connection
+        guard !didFinalizeTest else { return }
         
         if TLS_TX_RX == "DOWNLOAD" {
             
@@ -105,26 +170,45 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
                 
                 
                 self.timerStart = 1
-                var previousBytesSent: Int = 0
+                activityLogHelper?.logTestStarted(subDemo: wifiThroughputSubDemo,
+                                                  ip: ip_address ?? "",
+                                                  port: server_port ?? "")
+                previousIntervalBytes = 0
                 
-                self.timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true, block: { (_) in
-                    let bytesSent = self.messageData.count
-                    //                let speed =  abs(bytesSent-previousBytesSent)
-                    let speed =  Float(abs(bytesSent-previousBytesSent))
+                self.timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true, block: { [weak self] (_) in
+                    guard let self = self, !self.didFinalizeTest else { return }
+                    let totalBytes = self.messageData.count
+                    let intervalBytes = max(0, totalBytes - self.previousIntervalBytes)
+                    self.previousIntervalBytes = totalBytes
+
+                    if intervalBytes == 0 {
+                        self.speedZeroCount += 1
+                        if totalBytes > 0, self.speedZeroCount >= 2 {
+                            self.finishTest(reason: "No more data transferred")
+                        }
+                        return
+                    }
+                    self.speedZeroCount = 0
+
                     self.SecCount = self.SecCount+1
-                    //let Bandwidth : Float = Float((speed*8)/1000000)
-                    let Bandwidth : Float = Float((speed*8.388608)/1000000)
-                    //let dataTransferSpeedDic = ["Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec", "Transfer": "\(speed.byteSize) Kbps", "Bandwidth": "\(Bandwidth) Mbits/sec"]
-                    let dataTransferSpeedDic = ["Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec", "Transfer": "\(speed.byteSize)", "Bandwidth": "\(Bandwidth.round(to: 2)) Mbits/sec"]
+                    let bandwidthMbps = Float((Float(intervalBytes) * 8.388608) / 1_000_000)
+                    let dataTransferSpeedDic = [
+                        "Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec",
+                        "Transfer": intervalBytes.byteSize,
+                        "Bandwidth": "\(bandwidthMbps.round(to: 2)) Mbits/sec"
+                    ]
                     
                     self.dataTransferSpeedArray.append(dataTransferSpeedDic)
                     
                     
                     self.lbl_Data_Logs.text =  "Test in progress. Total data received :\(self.messageData.count.byteSize)"
                     
-                    self.updateTable(bandWidht: Bandwidth)
-                    
-                    previousBytesSent = bytesSent
+                    self.updateTable(bandWidht: bandwidthMbps)
+                    self.activityLogHelper?.logLiveThroughput(subDemo: self.wifiThroughputSubDemo,
+                                                              intervalSec: self.SecCount,
+                                                              intervalBytes: intervalBytes,
+                                                              bandwidthMbps: bandwidthMbps,
+                                                              totalBytes: totalBytes)
                 })
                 
             }
@@ -133,10 +217,18 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
     }
     
     func onSocketDidDisconnectWithError(_ err: (any Error)!) {
-       
+        if didFinalizeTest {
+            SecCount = 0
+            timerStart = 0
+            messageData = NSMutableData()
+            return
+        }
+
         if messageData.length == 0{
            
-            timer.invalidate()
+            stopTimer()
+            activityLogHelper?.logConnectionFailed(error: err?.localizedDescription ?? "TLS connection error",
+                                                   retryOffered: false)
             let alertController = UIAlertController(title: "Alert!", message: "TLS connection Error! Please Try again.", preferredStyle: .alert)
 
             let cancelAction = UIAlertAction(title: "Ok", style: .cancel, handler: nil)
@@ -146,19 +238,23 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
             
         }else{
             
-            //let Bandwidth : Float = Float((messageData.count*8)/1000000)
             let Bandwidth : Float = Float((messageData.count*Int(8.388608))/1000000).round(to: 2)
-            let bandwidthPerSec = Bandwidth/Float(self.SecCount)
+            let duration = max(SecCount, 1)
+            let bandwidthPerSec = Bandwidth/Float(duration)
 
             if TLS_TX_RX == "DOWNLOAD" {
-                lbl_Data_Logs.text = "Result :: Total Data received : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(self.SecCount) sec"
+                lbl_Data_Logs.text = "Result :: Total Data received : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(duration) sec"
             }else if TLS_TX_RX == "UPLOAD" {
-                lbl_Data_Logs.text = "Result :: Total Data Transferred : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(self.SecCount) sec"
+                lbl_Data_Logs.text = "Result :: Total Data Transferred : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(duration) sec"
             }
-            //lbl_Data_Logs.text = "Result :: Total Data Transfered : \(messageData.count.byteSize) Throughput Achieved : \(Bandwidth/Float(SecCount)) Mbps in  :  \(self.SecCount) sec"
+            activityLogHelper?.logTestCompleted(subDemo: wifiThroughputSubDemo,
+                                                totalBytes: messageData.length,
+                                                durationSec: duration,
+                                                avgMbps: bandwidthPerSec)
+            didFinalizeTest = true
             SecCount = 0
             timerStart = 0
-            timer.invalidate()
+            stopTimer()
             messageData = NSMutableData()
             self.updateTable(bandWidht: 0)
             closeServer()
@@ -166,12 +262,16 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
     }
     
     func onDidWriteData(withTag tag: Int) {
-       
+        guard !didFinalizeTest else { return }
+
         if messageData.length == 0{
             self.lbl_Data_Logs.text = "Connection established ...."
+            activityLogHelper?.logConnectionEstablished(subDemo: wifiThroughputSubDemo,
+                                                        transport: "TLS",
+                                                        ip: ip_address,
+                                                        port: server_port)
         }
         
-        //If TLS_TX_RX is true then start sending data after connection
         if TLS_TX_RX == "UPLOAD" {
             self.SendData()
         }
@@ -179,14 +279,18 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
     }
     
     func onConnectionSucess() {
-//        
+        guard !didFinalizeTest else { return }
+
         if messageData.length == 0{
             DispatchQueue.main.async {
                 self.lbl_Data_Logs.text = "Connection established ...."
             }
+            activityLogHelper?.logConnectionEstablished(subDemo: wifiThroughputSubDemo,
+                                                        transport: "TLS",
+                                                        ip: ip_address,
+                                                        port: server_port)
         }
         
-        //If TLS_TX_RX is true then start sending data after connection
         if TLS_TX_RX == "UPLOAD" {
             self.SendData()
         }
@@ -196,33 +300,62 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
     
     
     func SendData(){
-        
+        guard !didFinalizeTest else { return }
+        if SecCount >= maxTestDurationSeconds {
+            finishTest(reason: "30 second upload duration reached")
+            return
+        }
+
          if timerStart == 0{
             
              self.timerStart = 1
-             var previousBytesSent: Int = 0
+             activityLogHelper?.logTestStarted(subDemo: wifiThroughputSubDemo,
+                                               ip: ip_address ?? "",
+                                               port: server_port ?? "")
+             previousIntervalBytes = 0
             
-             DispatchQueue.main.async {
-                 
-                 self.timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true, block: { (_) in
-                     
-                     let bytesSent = self.messageData.count
-                     //                let speed =  abs(bytesSent-previousBytesSent)
-                     let speed =  Float(abs(bytesSent-previousBytesSent))
+             DispatchQueue.main.async { [weak self] in
+                 guard let self else { return }
+
+                 self.timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true, block: { [weak self] (_) in
+                     guard let self = self, !self.didFinalizeTest else { return }
+
+                     let totalBytes = self.messageData.count
+                     let intervalBytes = max(0, totalBytes - self.previousIntervalBytes)
+                     self.previousIntervalBytes = totalBytes
+
+                     if intervalBytes == 0 {
+                         self.speedZeroCount += 1
+                         if totalBytes > 0, self.speedZeroCount >= 2 {
+                             self.finishTest(reason: "No more data transferred")
+                         }
+                         return
+                     }
+                     self.speedZeroCount = 0
+
                      self.SecCount = self.SecCount+1
-                     //let Bandwidth : Float = Float((speed*8)/1000000)
-                     let Bandwidth : Float = Float((speed*8.388608)/1000000)
-                     //let dataTransferSpeedDic = ["Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec", "Transfer": "\(speed.byteSize) Kbps", "Bandwidth": "\(Bandwidth) Mbits/sec"]
-                     let dataTransferSpeedDic = ["Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec", "Transfer": "\(speed.byteSize)", "Bandwidth": "\(Bandwidth.round(to: 2)) Mbits/sec"]
+                     let bandwidthMbps = Float((Float(intervalBytes) * 8.388608) / 1_000_000)
+                     let dataTransferSpeedDic = [
+                         "Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec",
+                         "Transfer": intervalBytes.byteSize,
+                         "Bandwidth": "\(bandwidthMbps.round(to: 2)) Mbits/sec"
+                     ]
                      
                      self.dataTransferSpeedArray.append(dataTransferSpeedDic)
                      
                      
                      self.lbl_Data_Logs.text =  "Test in progress. Total data sent :\(self.messageData.count.byteSize)"
                      
-                     self.updateTable(bandWidht: Bandwidth)
-                     
-                     previousBytesSent = bytesSent
+                     self.updateTable(bandWidht: bandwidthMbps)
+                     self.activityLogHelper?.logLiveThroughput(subDemo: self.wifiThroughputSubDemo,
+                                                               intervalSec: self.SecCount,
+                                                               intervalBytes: intervalBytes,
+                                                               bandwidthMbps: bandwidthMbps,
+                                                               totalBytes: totalBytes,
+                                                               progressPercent: min(100, (self.SecCount * 100) / self.maxTestDurationSeconds))
+                     if self.SecCount >= self.maxTestDurationSeconds {
+                         self.finishTest(reason: "30 second upload duration reached")
+                     }
                  })
              }
              
@@ -252,27 +385,22 @@ class SIL_TLS_Tx_ViewController: UIViewController,ITLS_TxServer, UITableViewDele
 extension SIL_TLS_Tx_ViewController {
     
     func updateTable(bandWidht: Float){
-        if TLS_TX_RX == "DOWNLOAD" {
-            let testre =   SILWifiThroughputResult(wifiSender: .wifiEFRToPhone, wifiTestType: .wifiNone, wifiValueInBits: Int(bandWidht))
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
-                wifiSpeedGaugeView.updateView(throughputResult: testre)
-                transerTableView.reloadData()
-                scrollToBottom()
-            }
-        }else if TLS_TX_RX == "UPLOAD" {
-            let testre =   SILWifiThroughputResult(wifiSender: .wifiPhoneToEFR, wifiTestType: .wifiNone, wifiValueInBits: Int(bandWidht))
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
-                wifiSpeedGaugeView.updateView(throughputResult: testre)
-                transerTableView.reloadData()
-                scrollToBottom()
-            }
+        let sender: SILWiFiThroughputTestDirection = TLS_TX_RX == "DOWNLOAD" ? .wifiEFRToPhone : .wifiPhoneToEFR
+        let testre = SILWifiThroughputResult(wifiSender: sender, wifiTestType: .wifiNone, wifiValueInBits: Int(bandWidht))
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.wifiSpeedGaugeView.updateView(throughputResult: testre)
+            self.transerTableView.reloadData()
+            self.scrollToBottom()
         }
-
     }
     
     func scrollToBottom(){
-        DispatchQueue.main.async {
-            let indexPath = IndexPath(row: self.dataTransferSpeedArray.count-1, section: 0)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let rowCount = self.transerTableView.numberOfRows(inSection: 0)
+            guard rowCount > 0 else { return }
+            let indexPath = IndexPath(row: rowCount - 1, section: 0)
             self.transerTableView.scrollToRow(at: indexPath, at: .bottom, animated: true)
         }
     }

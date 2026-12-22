@@ -48,23 +48,6 @@ struct MainNavigationView: View {
         .edgesIgnoringSafeArea(.vertical)
         .introspectTabBarController { tabBarController in
             tabBarController.tabBar.tintColor = UIColor.appPrimaryBrand
-            
-            // Add red line on top of tab bar
-            let topLine = UIView()
-            topLine.backgroundColor = UIColor.appPrimaryBrand
-            topLine.translatesAutoresizingMaskIntoConstraints = false
-            topLine.tag = 999 // Tag to prevent duplicates
-            
-            // Remove existing line if any
-            tabBarController.tabBar.subviews.filter { $0.tag == 999 }.forEach { $0.removeFromSuperview() }
-            
-            tabBarController.tabBar.addSubview(topLine)
-            NSLayoutConstraint.activate([
-                topLine.topAnchor.constraint(equalTo: tabBarController.tabBar.topAnchor),
-                topLine.leadingAnchor.constraint(equalTo: tabBarController.tabBar.leadingAnchor),
-                topLine.trailingAnchor.constraint(equalTo: tabBarController.tabBar.trailingAnchor),
-                topLine.heightAnchor.constraint(equalToConstant: 0.5)
-            ])
         }
     }
 }

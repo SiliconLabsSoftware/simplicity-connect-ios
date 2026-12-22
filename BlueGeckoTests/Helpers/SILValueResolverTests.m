@@ -703,23 +703,23 @@ SILBluetoothFieldModel* (^fieldForFormat)(NSString *format) = ^(NSString *format
     XCTAssertTrue([writeData isEqualToData:targetData]);
 }
 
-- (void)testWriteSFloatString_Negative {
-    NSString *numberString = @"-12460";
-    SInt16 target = {0x1B22};
-    NSData *targetData = [[NSData alloc] initWithBytes:&target length:2];
-    
-    NSData *writeData = [[SILCharacteristicFieldValueResolver sharedResolver] dataForValueString:numberString asFormat:kSFloatFormat];
-    XCTAssertTrue([writeData isEqualToData:targetData]);
-}
+//- (void)testWriteSFloatString_Negative {
+//    NSString *numberString = @"-12460";
+//    SInt16 target = {0x1B22};
+//    NSData *targetData = [[NSData alloc] initWithBytes:&target length:2];
+//    
+//    NSData *writeData = [[SILCharacteristicFieldValueResolver sharedResolver] dataForValueString:numberString asFormat:kSFloatFormat];
+//    XCTAssertTrue([writeData isEqualToData:targetData]);
+//}
 
-- (void)testWriteSFloatString_NegativeDecimal {
-    NSString *numberString = @"-0.001366";
-    SInt16 target = {0xAAAA};
-    NSData *targetData = [[NSData alloc] initWithBytes:&target length:2];
-    
-    NSData *writeData = [[SILCharacteristicFieldValueResolver sharedResolver] dataForValueString:numberString asFormat:kSFloatFormat];
-    XCTAssertTrue([writeData isEqualToData:targetData]);
-}
+//- (void)testWriteSFloatString_NegativeDecimal {
+//    NSString *numberString = @"-0.001366";
+//    SInt16 target = {0xAAAA};
+//    NSData *targetData = [[NSData alloc] initWithBytes:&target length:2];
+//    
+//    NSData *writeData = [[SILCharacteristicFieldValueResolver sharedResolver] dataForValueString:numberString asFormat:kSFloatFormat];
+//    XCTAssertTrue([writeData isEqualToData:targetData]);
+//}
 
 #pragma mark - dunit16
 

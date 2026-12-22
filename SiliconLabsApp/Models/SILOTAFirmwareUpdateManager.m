@@ -14,6 +14,7 @@
 #import "NSError+SILHelpers.h"
 #import <SVProgressHUD/SVProgressHUD.h>
 #import "SILOTAFirmwareFile.h"
+#import "BlueGecko-Swift.h"
 #if ENABLE_HOMEKIT
 #import "SILHomeKitManager.h"
 #endif
@@ -271,6 +272,8 @@ BOOL isSeriesTwo = NO;
             self.otaControlWriteMode = SILOTAControlWriteModeTerminating;
         }
     } else if ([characteristic isEqual:[self.peripheral otaControlCharacteristic]]) {
+        // Log after advancing OTA state so logging never stalls firmware transfer.
+        SILOTAControlWriteMode confirmedMode = self.otaControlWriteMode;
         if (isOTADataCharacteristicReady) {
             if (self.otaControlWriteMode == SILOTAControlWriteModeInitiating) { //add for Serise 3
                 dispatch_async(dispatch_get_main_queue(), ^{
@@ -286,13 +289,32 @@ BOOL isSeriesTwo = NO;
             }
             self.otaControlWriteMode = SILOTAControlWriteModeUnset;
         } else {
-            if (self.otaControlWriteMode == SILOTAControlWriteModeTerminating) {
+            // Wait for initiate (0x00) confirm before sending image data — avoids GATT 0x81.
+            if (self.otaControlWriteMode == SILOTAControlWriteModeInitiating) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (self.location < self.fileData.length) {
+                        [self writeFileDataToCharacteristic:[self.peripheral otaDataCharacteristic]];
+                    }
+                });
+            } else if (self.otaControlWriteMode == SILOTAControlWriteModeTerminating) {
                 self.fileProgress = nil;
                 dispatch_async(dispatch_get_main_queue(), ^{
                     [self handleCompletionWithMode:self.firmwareUpdateMode peripheral:peripheral error:error];
                 });
             }
             self.otaControlWriteMode = SILOTAControlWriteModeUnset;
+        }
+
+        if ([SILBrowserActivityLogHelper shared].isSessionActive) {
+            NSData *confirmedData = nil;
+            if (confirmedMode == SILOTAControlWriteModeInitiating) {
+                char value = kSILInitiateDFUData;
+                confirmedData = [NSData dataWithBytes:&value length:1];
+            } else if (confirmedMode == SILOTAControlWriteModeTerminating) {
+                char value = kSILTerminateFimwareUpdateData;
+                confirmedData = [NSData dataWithBytes:&value length:1];
+            }
+            [[SILBrowserActivityLogHelper shared] logOTAWriteConfirmedWithData:confirmedData characteristic:characteristic];
         }
     }
 }
@@ -317,26 +339,18 @@ BOOL isSeriesTwo = NO;
         // so the peripheral (e.g. Series 3 bootloader) is ready before we send the first chunk.
     } else {
         self.expectingToDisconnectFromPeripheral = NO;
+        if ([file.fileData length] == 0) {
+            NSError *error = [NSError sil_errorWithCode:SILErrorCodeOTAFailedToReadFile underlyingError:nil];
+            [self handleCompletionWithMode:self.firmwareUpdateMode peripheral:nil error:error];
+            return;
+        }
+        // Prepare payload first, then send initiate (0x00). Image bytes start only after
+        // control write is confirmed in didWriteValueForCharacteristic (avoids GATT 0x81).
+        self.fileData = file.fileData;
+        self.location = 0;
+        self.length = [SILOTAFirmwareUpdateManager maximumByteAlignedWriteValueLengthForPeripheral:self.peripheral forType:CBCharacteristicWriteWithoutResponse];
         [self writeSingleByteValue:kSILInitiateDFUData toCharacteristic:[self.peripheral otaControlCharacteristic]];
         self.otaControlWriteMode = SILOTAControlWriteModeInitiating;
-        
-        // TODO: Move something executing here to a background queue. There is too much happening on the main queue at this
-        // moment. We have to dispatch openWithCompletionHandler: on the main queue in order to not have an exception thrown.
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if ([file.fileData length] > 0) {
-                self.fileData = file.fileData;
-                self.location = 0;
-                // Even though the data characteristic is advertised as WriteWithResponse and WriteWithoutResponse, choose
-                // WriteWithoutResponse.
-                self.length = [SILOTAFirmwareUpdateManager maximumByteAlignedWriteValueLengthForPeripheral:self.peripheral forType:CBCharacteristicWriteWithoutResponse];
-                if (self.location < self.fileData.length) {
-                    [self writeFileDataToCharacteristic:[self.peripheral otaDataCharacteristic]];
-                }
-            } else {
-                NSError *error = [NSError sil_errorWithCode:SILErrorCodeOTAFailedToReadFile underlyingError:nil];
-                [self handleCompletionWithMode:self.firmwareUpdateMode peripheral:nil error:error];
-            }
-        });
     }
 }
 

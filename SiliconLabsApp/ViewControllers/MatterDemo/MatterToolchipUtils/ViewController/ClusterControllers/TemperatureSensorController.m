@@ -11,6 +11,8 @@
 #import "DefaultsUtils.h"
 #import "DeviceSelector.h"
 #import <Matter/Matter.h>
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 
 @interface TemperatureSensorController ()
 
@@ -23,6 +25,11 @@ NSMutableArray * temperatureDeviceList;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
     // Do any additional setup after loading the view.
     temperatureDeviceList = [[NSMutableArray alloc] init];
     temperatureDeviceList = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
@@ -32,6 +39,7 @@ NSMutableArray * temperatureDeviceList;
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     _deviceCurrentStatusLabel.hidden = YES;
 }
 - (void)viewDidAppear:(BOOL)animated{
@@ -40,6 +48,9 @@ NSMutableArray * temperatureDeviceList;
 }
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     NSDictionary* userInfo = @{@"controller": @"TemperatureSensorController"};
     [[NSNotificationCenter defaultCenter]
      postNotificationName:@"controllerNotification"
@@ -127,6 +138,7 @@ NSMutableArray * temperatureDeviceList;
                                                        queue:dispatch_get_main_queue()];
             
             [descriptorCluster readAttributeDeviceListWithCompletionHandler:^(NSArray * _Nullable value, NSError * _Nullable error) {
+                 [SILMatterClusterActivityLogSupport logDescriptorResultWithHelper:self.activityLogHelper error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     //[self showAlertMessage: errorMessage];
@@ -174,6 +186,7 @@ NSMutableArray * temperatureDeviceList;
     NSLog(@"deviceListTemp:- %@",temperatureDeviceList);
     [SVProgressHUD dismiss];
     if([connected isEqualToString:@"0"]){
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:node_id reason:@"Device is offline"];
         [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
     }else{
         [self readTemperatureSensor];

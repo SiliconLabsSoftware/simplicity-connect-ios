@@ -33,6 +33,14 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
     var timer: Timer?
     var index = 0.0
     var devicePopoverController: WYPopoverController?
+    weak var activityLogHelper: SILWifiOTAActivityLogHelper?
+    var onPresentActivityLog: (() -> Void)?
+    var onTransferFlowEnded: (() -> Void)?
+
+    private var didAcceptDeviceConnection = false
+    private var loggedProgressMilestones = Set<Int>()
+    private let progressMilestones = [25, 50, 75]
+    private var btn_activityLog: UIButton?
 
     
     required init?(coder aDecoder: NSCoder) {
@@ -60,10 +68,56 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
     override func viewDidLoad() {
         super.viewDidLoad()
         self.setupTextLabels()
+        setupActivityLogButton()
         network_Obj?.delegate = self
         startSrerver()
         uploadData()
         
+    }
+
+    private func setupActivityLogButton() {
+        let button = UIButton(type: .system)
+        let image = UIImage(named: "logsIcon") ?? UIImage(systemName: "list.bullet.rectangle")
+        button.setImage(image, for: .normal)
+        button.tintColor = UIColor.appPrimaryBrand
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.addTarget(self, action: #selector(activityLogButtonTapped), for: .touchUpInside)
+        view.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            button.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12),
+            button.widthAnchor.constraint(equalToConstant: 32),
+            button.heightAnchor.constraint(equalToConstant: 32)
+        ])
+        btn_activityLog = button
+    }
+
+    @objc private func activityLogButtonTapped() {
+        onPresentActivityLog?()
+    }
+
+    private var totalFileKB: Int {
+        Int(Float(file_length / 1024).rounded(.up))
+    }
+
+    private var totalPacketCount: Int {
+        max(totalFileKB, 1)
+    }
+
+    private func resetTransferLoggingState() {
+        loggedProgressMilestones.removeAll()
+    }
+
+    private func logProgressIfNeeded(packetsSent: Int) {
+        let totalPackets = totalPacketCount
+        let percent = min(100, (packetsSent * 100) / totalPackets)
+        for milestone in progressMilestones where percent >= milestone && !loggedProgressMilestones.contains(milestone) {
+            loggedProgressMilestones.insert(milestone)
+            let milestonePackets = Int(ceil(Double(totalPackets * milestone) / 100.0))
+            activityLogHelper?.logTransferProgress(percent: milestone,
+                                                   packetsSent: milestonePackets,
+                                                   totalPackets: totalPackets)
+        }
     }
     
     @objc func uploadFileStatus(_ start: Bool) {
@@ -77,8 +131,10 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
     @objc func uploadFile(_ fileCount: Int) {
         self.start_timer()
         file_finalCount = fileCount
-        let totalFileLenth = Float(self.file_length/1024).rounded(.up)
+        let totalFileLenth = Float(totalFileKB)
          upload_Percentage = (Float(fileCount) / Float(totalFileLenth))
+
+        logProgressIfNeeded(packetsSent: fileCount)
 
         DispatchQueue.main.async {
             self.lbl_fileLenth.text = "\(fileCount)/\(Int(totalFileLenth))"
@@ -96,11 +152,13 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
     }
     
     @objc func firmwareupdate_timeout(){
+        activityLogHelper?.logTransferTimeout()
         network_Obj?.closeSocket()
         print("Time out cancel process ")
         let alert = UIAlertController(title: "Alert", message: "TCP connect timeout.Please try again.", preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Ok", style: .destructive, handler: { alert in
             self.network_Obj?.closeSocket()
+            self.onTransferFlowEnded?()
             self.devicePopoverController?.dismissPopover(animated: true)
         }))
                         
@@ -117,12 +175,20 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
     
     @objc func onNetTestResult(_ result: Bool) {
         print("RESULT: \(result)")
-       
+        if result {
+            didAcceptDeviceConnection = true
+            activityLogHelper?.logClientConnected()
+        } else if didAcceptDeviceConnection {
+            activityLogHelper?.logClientConnectFailed()
+        } else {
+            activityLogHelper?.logOTAServerFailed()
+        }
     }
     @objc func onConnectionClose(_ status: Bool) {
         if status == true {
-            let totalFileLenth = Float(self.file_length/1024).rounded(.up)
-            if file_finalCount == Int(totalFileLenth) {
+            let totalPackets = totalPacketCount
+            if file_finalCount == totalPackets {
+                activityLogHelper?.logFirmwareUpdatedSuccessfully()
                 DispatchQueue.main.async {
                    
                     self.Timeout_Timer?.invalidate()
@@ -136,7 +202,7 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
                     self.btn_cancel.backgroundColor = UIColor.appPrimaryBrand
                 }
             }else{
-                
+                activityLogHelper?.logTransferIncomplete(packetsSent: file_finalCount, totalPackets: totalPacketCount)
                 DispatchQueue.main.async {
                     self.btn_cancel.setTitle("Cancel", for: .normal)
                 }
@@ -148,16 +214,22 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
     
     @objc func firmwaeUpdateStart(_ status: Bool) {
         if status == true {
+            activityLogHelper?.logUpdateReinitiated()
+            resetTransferLoggingState()
             DispatchQueue.main.async {
                 self.lbl_status.text = "Reinitiating Firmware update......"
                 self.btn_cancel.setTitle("Cancel", for: .normal)
             }
         }
     }
-    func startSrerver(){
-        
-        network_Obj?.creatrCerver()
-
+    func startSrerver() {
+        _ = network_Obj?.creatrCerver()
+        let host = ip_address ?? ""
+        let port = server_port ?? ""
+        let name = file_name ?? ""
+        let size = Int(file_length)
+        activityLogHelper?.logOTAServerStarted(ip: host, port: port, fileName: name, fileSize: size)
+        activityLogHelper?.logWaitingForClient()
     }
  
     
@@ -166,7 +238,7 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
         btn_cancel.layer.cornerRadius = 10
         btn_cancel.layer.masksToBounds = true
         btn_cancel.backgroundColor = UIColor.appPrimaryBrand
-        let totalFileLenth = Float(self.file_length/1024).rounded(.up)
+        let totalFileLenth = Float(totalFileKB)
         self.lbl_fileName.text =   ": \(file_name ?? "0.0.0.0")"
         self.lbl_serverPort.text = ": \(server_port ?? "0000")"
         self.lbl_IP_address.text = ": \(ip_address ?? "filename.rps")"
@@ -181,12 +253,14 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
            print(buttonTitle)
             if buttonTitle == "Done" {
                 network_Obj?.closeSocket()
+                onTransferFlowEnded?()
                 self.devicePopoverController?.dismissPopover(animated: true)
-                //self.delegate?.didDismissSILWifiOTAFileTranferViewController()
             }else{
                 let alert = UIAlertController(title: "Alert", message: "Are you sure you want to cancel firmware update process.", preferredStyle: .alert)
                 let yesAction = UIAlertAction(title: "Yes", style: .destructive) { _ in
+                    self.activityLogHelper?.logUpdateCancelled()
                     self.network_Obj?.closeSocket()
+                    self.onTransferFlowEnded?()
                     self.devicePopoverController?.dismissPopover(animated: true)
                     
                 }
@@ -200,5 +274,4 @@ class SILWifiOTAFileTranferViewController: UIViewController, NetTestDelegate, WY
          }
         
     }
-//func 
 }

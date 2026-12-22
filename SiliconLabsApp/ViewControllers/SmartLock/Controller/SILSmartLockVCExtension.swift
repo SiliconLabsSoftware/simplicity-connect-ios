@@ -37,12 +37,14 @@ extension SILSmartLockViewController: UIDocumentPickerDelegate {
             
             if let filename =  urls.first?.lastPathComponent {
                 self.awsCertificateFileTextField.text = filename
+                activityLogHelper?.logCertificateSelected(fileName: filename)
             }
         }
     }
     
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         debugPrint("DID CANCEL")
+        activityLogHelper?.logCertificateSelectionCancelled()
         controller.dismiss(animated: true, completion: nil)
     }
 }
@@ -76,16 +78,11 @@ extension SILSmartLockViewController: UITextFieldDelegate, UITextViewDelegate {
     }
     
     func addDoneButtonOnKeyboard() {
-        let toolbar = UIToolbar()
-        toolbar.sizeToFit()
-        let flexSpace = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
-        let doneButton = UIBarButtonItem(title: "Done", style: .done, target: self, action: #selector(doneButtonAction))
-        // Set blue color and bold font for Done button text
-        let attributes: [NSAttributedString.Key: Any] = [.foregroundColor: UIColor.appPrimaryBrand, .font: UIFont.boldSystemFont(ofSize: 15) ]
-        doneButton.setTitleTextAttributes(attributes, for: .normal)
-        doneButton.setTitleTextAttributes(attributes, for: .highlighted)
-        toolbar.items = [flexSpace, doneButton]
-        
+        let toolbar = UIToolbar.silKeyboardDoneToolbar(
+            target: self,
+            action: #selector(doneButtonAction)
+        )
+
         awsCustomCommandTextField.inputAccessoryView = toolbar
         // awsCertificateFileTextField.inputAccessoryView = toolbar
         awsCertificatePasswordTextField.inputAccessoryView = toolbar

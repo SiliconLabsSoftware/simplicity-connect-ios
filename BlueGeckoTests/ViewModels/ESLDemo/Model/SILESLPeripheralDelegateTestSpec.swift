@@ -202,9 +202,10 @@ class SILESLPeripheralDelegateTestSpec: QuickSpec {
                 expect(observerWasCalled).to(equal(true))
             }
             
-            it("should do nothing on update without error") {
+            it("should do nothing on update without error when characteristics are not ready") {
                 self.sut.peripheral(self.peripheralMock, didUpdateNotificationStateFor:mockESLControlPoint, error: nil)
                 
+                // Still subscribed to initializationState; ready path publishes on notificationState instead.
                 expect(observerWasCalled).to(equal(false))
             }
         }

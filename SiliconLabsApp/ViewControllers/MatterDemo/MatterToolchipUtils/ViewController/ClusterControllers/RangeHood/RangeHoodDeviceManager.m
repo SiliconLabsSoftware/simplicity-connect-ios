@@ -24,6 +24,23 @@
 #pragma mark - Fan Operations
 
 - (void)readFanStateWithCompletion:(RangeHoodStateCompletion)completion {
+    if (@available(iOS 16.4, *)) {
+        [self readFanModeWithCompletion:^(NSNumber * _Nullable fanMode, NSError * _Nullable error) {
+            if (error) {
+                [self readFanOnOffStateWithCompletion:completion];
+                return;
+            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                completion([RangeHoodDeviceManager isFanOnForFanMode:fanMode], nil);
+            });
+        }];
+        return;
+    }
+
+    [self readFanOnOffStateWithCompletion:completion];
+}
+
+- (void)readFanOnOffStateWithCompletion:(RangeHoodStateCompletion)completion {
     uint64_t deviceId = self.nodeId.unsignedLongLongValue;
 
     MTRGetConnectedDeviceWithID(deviceId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
@@ -234,6 +251,75 @@
             });
         }
     });
+}
+
+- (void)subscribeToFanModeWithParams:(MTRSubscribeParams *)params modeChangeHandler:(RangeHoodFanModeChangeHandler)handler {
+    uint64_t deviceId = self.nodeId.unsignedLongLongValue;
+
+    MTRGetConnectedDeviceWithID(deviceId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
+        if (!chipDevice) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                handler(nil, error ?: [self connectionError]);
+            });
+            return;
+        }
+
+        if (@available(iOS 16.4, *)) {
+            MTRBaseClusterFanControl *fanCluster = [[MTRBaseClusterFanControl alloc] initWithDevice:chipDevice
+                                                                                        endpointID:self.fanEndpoint
+                                                                                             queue:dispatch_get_main_queue()];
+
+            [fanCluster subscribeAttributeFanModeWithParams:params
+                                    subscriptionEstablished:nil
+                                              reportHandler:^(NSNumber * _Nullable fanMode, NSError * _Nullable error) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    handler(fanMode, error);
+                });
+            }];
+        } else {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                NSError *versionError = [NSError errorWithDomain:@"RangeHoodDeviceManager"
+                                                            code:-1
+                                                        userInfo:@{NSLocalizedDescriptionKey: @"FanControl cluster requires iOS 16.4+"}];
+                handler(nil, versionError);
+            });
+        }
+    });
+}
+
++ (NSString *)labelForFanMode:(NSNumber *)fanMode {
+    if (!fanMode) {
+        return @"Unknown";
+    }
+
+    switch (fanMode.intValue) {
+        case 0: return @"Off";
+        case 1: return @"Low";
+        case 2: return @"Medium";
+        case 3: return @"High";
+        case 4: return @"On";
+        case 5: return @"Auto";
+        case 6: return @"Smart";
+        default: return [NSString stringWithFormat:@"Mode %@", fanMode];
+    }
+}
+
++ (NSString *)displayNameForFanMode:(NSNumber *)fanMode {
+    if (!fanMode) {
+        return @"Unknown";
+    }
+    return [NSString stringWithFormat:@"%@ (%@)", [self labelForFanMode:fanMode], fanMode];
+}
+
++ (NSString *)fanStateDescriptionForFanMode:(NSNumber *)fanMode {
+    if (!fanMode || fanMode.intValue == 0) {
+        return @"OFF";
+    }
+    return [NSString stringWithFormat:@"ON (Speed %@)", fanMode];
+}
+
++ (BOOL)isFanOnForFanMode:(NSNumber *)fanMode {
+    return fanMode != nil && fanMode.intValue != 0;
 }
 
 #pragma mark - Light Operations

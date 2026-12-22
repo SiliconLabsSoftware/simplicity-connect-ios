@@ -8,6 +8,7 @@
 
 import Foundation
 import SVProgressHUD
+import UIKit
 
 class SILThroughputViewController: UIViewController, UIGestureRecognizerDelegate, CBCentralManagerDelegate {
     @IBOutlet weak var speedGaugeView: SILThroughputGaugeView!
@@ -30,7 +31,10 @@ class SILThroughputViewController: UIViewController, UIGestureRecognizerDelegate
     @IBOutlet weak var startStopTestButton: SILPrimaryButton!
     
     private var viewModel: SILThroughputViewModel!
-    
+    private let activityLogHelper = SILThroughputActivityLogHelper()
+    private var didTearDown = false
+    private var isExitingIntentionally = false
+
     var peripheralManager: SILThroughputPeripheralManager!
     var centralManager: SILCentralManager!
     var connectedPeripheral: CBPeripheral!
@@ -46,26 +50,34 @@ class SILThroughputViewController: UIViewController, UIGestureRecognizerDelegate
         self.setImagesForSelectionModeButtons()
         
         self.showProgressView()
-        
-        viewModel = SILThroughputViewModel(peripheralManager: peripheralManager, centralManager: centralManager, connectedPeripheral: connectedPeripheral)
+
+        activityLogHelper.startSession()
+        activityLogHelper.logDemoStarted(deviceName: connectedPeripheral.name ?? "Unknown")
+
+        viewModel = SILThroughputViewModel(peripheralManager: peripheralManager,
+                                         centralManager: centralManager,
+                                         connectedPeripheral: connectedPeripheral,
+                                         activityLogHelper: activityLogHelper)
         viewModel.viewDidLoad()
-        
+
         setLeftAlignedTitle("Throughput")
+        setupActivityLogBarButton()
         manager = CBCentralManager()
         manager.delegate = self
     }
-    
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        
+        navigationController?.interactivePopGestureRecognizer?.delegate = self
         subscribeToConnectionParameters()
         subscribeToViewControllerUpdateEvents()
-        
     }
-    
+
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        viewModel.unregisterAndStopTests()
+        if isMovingFromParent || isBeingDismissed {
+            tearDown(endReason: "user_exit", disconnectDevice: true)
+        }
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -162,9 +174,7 @@ class SILThroughputViewController: UIViewController, UIGestureRecognizerDelegate
         let peripheralConnectionStatus = viewModel.peripheralConnectionStatus.observe( { value in
             guard let weakSelf = weakSelf else { return }
             if !value {
-                weakSelf.viewModel.unregisterAndStopTests()
-                SVProgressHUD.dismiss()
-                weakSelf.navigationController?.popToRootViewController(animated: true)
+                weakSelf.handleUnexpectedDisconnect()
             }
         })
         disposeBag.add(token: peripheralConnectionStatus)
@@ -192,7 +202,7 @@ class SILThroughputViewController: UIViewController, UIGestureRecognizerDelegate
                 DispatchQueue.main.async {
                     weakSelf.showCharacteristicArentNotyfingErrorDialog()
                 }
-                
+
             case .noSubscriber:
                 weakSelf.showNoSubscriberErrorDialog()
                 
@@ -258,22 +268,97 @@ class SILThroughputViewController: UIViewController, UIGestureRecognizerDelegate
         debugPrint("NOTIFICATIONS BUTTON WAS TAPPED")
         viewModel.changePhoneTestModeSelection(newSelection: .notificationsSelected)
     }
-    
+
     @IBAction func indicationsButtonWasTapped(_ sender: UIButton) {
         debugPrint("INDICATIONS BUTTON WAS TAPPED")
         viewModel.changePhoneTestModeSelection(newSelection: .indicationsSelected)
     }
+
     @IBAction func didBackButtonTapped(_ sender: UIButton) {
-        backToHomeScreenActions()
+        exitDemoFromUserBackAction()
     }
-    
+
+    override func leftAlignedTitleBackAction() {
+        exitDemoFromUserBackAction()
+    }
+
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        return true
+        if gestureRecognizer == navigationController?.interactivePopGestureRecognizer {
+            if navigationController?.topViewController != self {
+                return true
+            }
+            exitDemoFromUserBackAction()
+            return true
+        }
+        return false
     }
-    
+
+    private func setupActivityLogBarButton() {
+        let barButton = UIBarButtonItem(image: UIImage(named: "logsIcon"),
+                                        style: .plain,
+                                        target: self,
+                                        action: #selector(activityLogBarButtonTapped(_:)))
+        navigationItem.rightBarButtonItem = barButton
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        openActivityLog()
+    }
+
+    private func openActivityLog() {
+        let logViewController = SILDemoActivityLogViewController(source: .currentSession)
+        navigationController?.pushViewController(logViewController, animated: true)
+    }
+
+    private func exitDemoFromUserBackAction() {
+        isExitingIntentionally = true
+        let deviceName = connectedPeripheral?.name ?? "Device"
+        tearDown(endReason: "user_exit", disconnectDevice: true, logDemoStopped: true, deviceName: deviceName)
+        popToDemoHome()
+    }
+
+    private func handleUnexpectedDisconnect() {
+        guard !didTearDown, !isExitingIntentionally else { return }
+        let deviceName = connectedPeripheral?.name ?? "Device"
+        SVProgressHUD.dismiss()
+        activityLogHelper.logDisconnected()
+        tearDown(endReason: "device_disconnected", disconnectDevice: false)
+        popToDemoHome(andShowMessage: "\(deviceName) disconnected.", toastType: .disconnectionError)
+    }
+
+    private func tearDown(endReason: String,
+                          disconnectDevice: Bool,
+                          logDemoStopped: Bool = false,
+                          deviceName: String? = nil) {
+        guard !didTearDown else { return }
+        didTearDown = true
+
+        if logDemoStopped, let deviceName = deviceName {
+            activityLogHelper.logDemoStopped(deviceName: deviceName)
+        }
+
+        disposeBag.invalidateTokens()
+        viewModel?.unregisterAndStopTests(disconnectDevice: disconnectDevice)
+        activityLogHelper.endSession(reason: endReason)
+    }
+
+    private func popToDemoHome(andShowMessage message: String? = nil, toastType: ToastType = .disconnectionError) {
+        guard let navigationController = navigationController else { return }
+
+        if let demoHome = navigationController.viewControllers.first(where: { $0 is SILAppSelectionViewController }) {
+            navigationController.popToViewController(demoHome, animated: true)
+        } else {
+            navigationController.popToRootViewController(animated: true)
+        }
+
+        guard let message = message else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            navigationController.showToast(message: message, toastType: toastType) {}
+        }
+    }
+
     private func backToHomeScreenActions() {
-        viewModel.unregisterAndStopTests()
-        self.navigationController?.popToRootViewController(animated: true)
+        exitDemoFromUserBackAction()
     }
     
     @IBAction func startStopButtonWasTapped(_ sender: UIButton) {
@@ -283,8 +368,10 @@ class SILThroughputViewController: UIViewController, UIGestureRecognizerDelegate
     private func showBluetoothDisabledAlert() {
         let bluetoothDisabledAlert = SILBluetoothDisabledAlert.throughput
         self.alertWithOKButton(title: bluetoothDisabledAlert.title, message: bluetoothDisabledAlert.message, completion: { _ in
-            self.viewModel.unregisterAndStopTests()
-            self.navigationController?.popViewController(animated: true)
+            guard !self.didTearDown else { return }
+            self.activityLogHelper.logBluetoothDisabled()
+            self.tearDown(endReason: "bluetooth_disabled", disconnectDevice: false)
+            self.popToDemoHome()
         })
     }
     

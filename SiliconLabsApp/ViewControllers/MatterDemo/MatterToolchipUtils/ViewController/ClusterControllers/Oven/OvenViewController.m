@@ -15,6 +15,8 @@
 #import "DeviceBindingManager.h"
 #import "RangeHoodDeviceManager.h"
 #import "CHIPUIViewUtils.h"
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 
 @interface OvenViewController ()
 
@@ -29,6 +31,7 @@
 @property (strong, nonatomic) NSNumber *lastDisplayedLightOn;
 @property (assign, nonatomic) BOOL rangeHoodControlInProgress;  // prevents overlapping Range Hood commands
 @property (strong, nonatomic) NSTimer *rangeHoodLoaderRestartTimer;  // restarts loader 2 sec after observer done
+@property (assign, nonatomic) BOOL didLogOnOffSubscriptionStarted;
 
 @end
 
@@ -38,6 +41,11 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
 
     self.ovenDeviceList = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
     self.supportedModes = @[];
@@ -63,6 +71,7 @@
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     [self readOvenOnOffState];
     [self updateRangeHoodViewVisibility];
 }
@@ -73,8 +82,18 @@
     [self subscribeToOvenStateChanges];
 }
 
+- (void)willMoveToParentViewController:(UIViewController *)parent {
+    [super willMoveToParentViewController:parent];
+    [SILMatterClusterActivityLogSupport handleWillMoveToParent:parent forViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
+}
+
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     [self cancelRangeHoodControlDebounce];
     [self stopRangeHoodStatusPolling];
     [self cancelRangeHoodLoaderRestart];
@@ -92,14 +111,22 @@
     [SVProgressHUD showWithStatus:@"Connecting to device..."];
     [self.deviceManager checkConnectionWithCompletion:^(BOOL connected) {
         [self saveDeviceStatus:connected ? @"1" : @"0"];
-        if (!connected) {
-            [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
-        }
     }];
+}
+
+- (NSInteger)ovenOnOffEndpoint {
+    return self.deviceManager.onOffEndpoint != nil ? self.deviceManager.onOffEndpoint.integerValue : 3;
 }
 
 - (void)readOvenOnOffState {
     [self.deviceManager readOnOffStateWithCompletion:^(BOOL isOn, NSError * _Nullable error) {
+        if (self.activityLogHelper != nil) {
+            [self.activityLogHelper logClusterAttributeReadWithCluster:@"OnOff"
+                                                             attribute:@"OnOff"
+                                                                 value:isOn ? @"ON" : @"OFF"
+                                                              endpoint:(int)[self ovenOnOffEndpoint]
+                                                                 error:(error != nil ? error.localizedDescription : nil)];
+        }
         if (error) {
             NSLog(@"Error reading OnOff state: %@", error);
             return;
@@ -113,6 +140,13 @@
     // Subscribe to OnOff state changes to receive updates when device state changes externally
     MTRSubscribeParams *subscribeParams = [[MTRSubscribeParams alloc] initWithMinInterval:@2 maxInterval:@5];
     
+    if (self.activityLogHelper != nil && !self.didLogOnOffSubscriptionStarted) {
+        self.didLogOnOffSubscriptionStarted = YES;
+        [self.activityLogHelper logClusterSubscriptionStartedWithCluster:@"OnOff"
+                                                               attribute:@"OnOff"
+                                                                endpoint:(int)[self ovenOnOffEndpoint]];
+    }
+
     __weak typeof(self) weakSelf = self;
     [self.deviceManager subscribeToOnOffStateWithParams:subscribeParams stateChangeHandler:^(BOOL isOn, NSError * _Nullable error) {
         if (error) {
@@ -124,6 +158,12 @@
         
         // Update UI on main thread immediately (responsive)
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (weakSelf.activityLogHelper != nil) {
+                [weakSelf.activityLogHelper logClusterSubscriptionReportWithCluster:@"OnOff"
+                                                                         attribute:@"OnOff"
+                                                                             value:isOn ? @"ON" : @"OFF"
+                                                                          endpoint:(int)[weakSelf ovenOnOffEndpoint]];
+            }
             [weakSelf updateButtonStatesForOvenOn:isOn];
             
             // Debounce RangeHood control - rapid button presses cause overlapping commands and stuck state
@@ -146,6 +186,10 @@
         if (currentMode) {
             self.currentSelectedMode = currentMode;
             NSLog(@"Current oven mode: %@", currentMode);
+            if (self.activityLogHelper != nil) {
+                [self.activityLogHelper logOvenCurrentModeWithName:[self labelForOvenMode:currentMode]
+                                                            modeId:currentMode];
+            }
         } else if (modes.count > 0) {
             self.currentSelectedMode = modes[0][@"mode"];
         }
@@ -155,9 +199,21 @@
 }
 
 - (void)turnOffOven {
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logClusterCommandSentWithCluster:@"OnOff"
+                                                         command:@"OFF"
+                                                        endpoint:(int)[self ovenOnOffEndpoint]
+                                                         details:nil];
+    }
     __weak typeof(self) weakSelf = self;
     [self.deviceManager turnOffWithCompletion:^(NSError * _Nullable error) {
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (weakSelf.activityLogHelper != nil) {
+                [weakSelf.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff"
+                                                                         command:@"OFF"
+                                                                        success:(error == nil)
+                                                                          error:(error != nil ? error.localizedDescription : nil)];
+            }
             if (error) {
                 NSLog(@"Error turning oven off: %@", error);
                 [weakSelf updateButtonStatesForOvenOn:YES];  // Revert optimistic UI
@@ -178,14 +234,71 @@
     }];
 }
 
-- (void)setOvenMode:(NSNumber *)modeValue {
-    [self.deviceManager setMode:modeValue completion:^(NSError * _Nullable error) {
-        if (error) {
-            NSLog(@"Error setting oven mode: %@", error);
-            [self showAlertInfoPopup:[NSString stringWithFormat:@"Failed to set mode: %@", error.localizedDescription]];
-        } else {
-            NSLog(@"Oven mode set successfully to: %@", modeValue);
+- (NSString *)labelForOvenMode:(NSNumber *)modeValue {
+    if (!modeValue) {
+        return @"";
+    }
+    for (NSDictionary *modeInfo in self.supportedModes) {
+        NSNumber *mode = modeInfo[@"mode"];
+        if ([mode isKindOfClass:[NSNumber class]] && [mode isEqualToNumber:modeValue]) {
+            NSString *label = modeInfo[@"label"];
+            if ([label isKindOfClass:[NSString class]] && label.length > 0) {
+                return label;
+            }
+            break;
         }
+    }
+    return [NSString stringWithFormat:@"Mode %@", modeValue];
+}
+
+- (NSString *)displayNameForOvenMode:(NSNumber *)modeValue {
+    NSString *modeName = [self labelForOvenMode:modeValue];
+    if (modeName.length == 0) {
+        return [NSString stringWithFormat:@"Mode %@", modeValue];
+    }
+    return [NSString stringWithFormat:@"%@ (%@)", modeName, modeValue];
+}
+
+- (void)setOvenMode:(NSNumber *)modeValue {
+    NSInteger modeEndpoint = self.deviceManager.modeEndpoint != nil ? self.deviceManager.modeEndpoint.integerValue : 2;
+    NSString *modeDisplayName = [self displayNameForOvenMode:modeValue];
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logOvenModeChangedWithName:[self labelForOvenMode:modeValue] modeId:modeValue];
+        [self.activityLogHelper logClusterCommandSentWithCluster:@"OvenMode"
+                                                         command:@"ChangeToMode"
+                                                        endpoint:(int)modeEndpoint
+                                                         details:[NSString stringWithFormat:@"Mode: %@", modeDisplayName]];
+    }
+    __weak typeof(self) weakSelf = self;
+    [self.deviceManager setMode:modeValue completion:^(NSError * _Nullable error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (weakSelf.activityLogHelper != nil) {
+                NSString *modeDisplayName = [weakSelf displayNameForOvenMode:modeValue];
+                [weakSelf.activityLogHelper logClusterCommandResponseWithCluster:@"OvenMode"
+                                                                         command:@"ChangeToMode"
+                                                                        success:(error == nil)
+                                                                          error:(error != nil ? error.localizedDescription : nil)
+                                                                        details:[NSString stringWithFormat:@"Mode: %@", modeDisplayName]];
+            }
+            if (error) {
+                NSLog(@"Error setting oven mode: %@", error);
+                [weakSelf showAlertInfoPopup:[NSString stringWithFormat:@"Failed to set mode: %@", error.localizedDescription]];
+            } else {
+                NSLog(@"Oven mode set successfully to: %@", modeValue);
+                // Selecting a mode turns the oven ON; OnOff subscription reports the live state / bound Range Hood.
+                if (weakSelf.activityLogHelper != nil) {
+                    [weakSelf.activityLogHelper logClusterCommandSentWithCluster:@"OnOff"
+                                                                         command:@"ON"
+                                                                        endpoint:(int)[weakSelf ovenOnOffEndpoint]
+                                                                         details:@"Triggered by: OvenMode ChangeToMode"];
+                    [weakSelf.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff"
+                                                                             command:@"ON"
+                                                                            success:YES
+                                                                              error:nil];
+                }
+                [weakSelf updateButtonStatesForOvenOn:YES];
+            }
+        });
     }];
 }
 
@@ -313,6 +426,15 @@
         [deviceDic setObject:@"" forKey:@"connectedToDeviceType"];
         [deviceDic setObject:@"" forKey:@"connectedToDeviceName"];
         [deviceDic setObject:@"" forKey:@"connectedToNodeId"];
+        NSString *commissioningTransport = [self.ovenDeviceList[index] valueForKey:@"commissioningTransport"];
+        if (commissioningTransport.length == 0 && self.commissioningTransport.length > 0) {
+            commissioningTransport = self.commissioningTransport;
+        }
+        if (commissioningTransport.length == 0) {
+            commissioningTransport = @"Wi-Fi";
+        }
+        [deviceDic setObject:commissioningTransport forKey:@"commissioningTransport"];
+        self.commissioningTransport = commissioningTransport;
 
         [self.ovenDeviceList replaceObjectAtIndex:index withObject:deviceDic];
         [[NSUserDefaults standardUserDefaults] setObject:self.ovenDeviceList forKey:@"saved_list"];
@@ -322,8 +444,11 @@
     [SVProgressHUD dismiss];
     
     if ([connected isEqualToString:@"0"]) {
-            [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
-        }
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper
+                                                               nodeId:self.nodeId
+                                                               reason:@"Device is offline"];
+        [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
+    }
 }
 
 #pragma mark - Alerts
@@ -579,6 +704,11 @@
     
     NSLog(@"Automatically controlling RangeHood (nodeId: %@) based on Oven state: %@", 
           self.boundRangeHoodNodeId, ovenIsOn ? @"ON" : @"OFF");
+
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logBoundRangeHoodControlWithOvenOn:ovenIsOn
+                                                  rangeHoodNodeId:self.boundRangeHoodNodeId.unsignedLongLongValue];
+    }
     
     self.rangeHoodControlInProgress = YES;
     [self cancelRangeHoodLoaderRestart];  // Cancel pending restart when control starts
@@ -772,6 +902,11 @@
     NSNumber *fanEndpoint = @1;
     NSNumber *lightEndpoint = @2;
     NSNumber *ovenEndpoint = self.deviceManager.onOffEndpoint ?: @3;
+
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logClusterUserActionWithTitle:@"Oven Bind to Range Hood Started"
+                                                      details:[NSString stringWithFormat:@"Oven Node ID: %@\nRange Hood Node ID: %@", self.nodeId, rangeHoodNodeId]];
+    }
     
     [DeviceBindingManager bindOvenToRangeHoodWithOvenNodeId:self.nodeId
                                                ovenEndpoint:ovenEndpoint
@@ -781,6 +916,13 @@
                                                  completion:^(BOOL success, NSError * _Nullable error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [SVProgressHUD dismiss];
+            if (weakSelf.activityLogHelper != nil) {
+                [weakSelf.activityLogHelper logOvenRangeHoodBindingWithBound:YES
+                                                                ovenNodeId:weakSelf.nodeId.unsignedLongLongValue
+                                                          rangeHoodNodeId:rangeHoodNodeId.unsignedLongLongValue
+                                                                  success:success
+                                                                    error:(error != nil ? error.localizedDescription : nil)];
+            }
             
             if (success) {
                 weakSelf.boundRangeHoodNodeId = rangeHoodNodeId;
@@ -800,11 +942,24 @@
     [SVProgressHUD showWithStatus:@"Unbinding Oven from RangeHood..."];
     
     __weak typeof(self) weakSelf = self;
+    NSNumber *previousRangeHoodNodeId = self.boundRangeHoodNodeId ?: @0;
+
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logClusterUserActionWithTitle:@"Oven Unbind from Range Hood Started"
+                                                      details:[NSString stringWithFormat:@"Oven Node ID: %@\nRange Hood Node ID: %@", self.nodeId, previousRangeHoodNodeId]];
+    }
     
     [DeviceBindingManager unbindOvenFromRangeHoodWithOvenNodeId:self.nodeId
                                                       completion:^(BOOL success, NSError * _Nullable error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [SVProgressHUD dismiss];
+            if (weakSelf.activityLogHelper != nil) {
+                [weakSelf.activityLogHelper logOvenRangeHoodBindingWithBound:NO
+                                                                ovenNodeId:weakSelf.nodeId.unsignedLongLongValue
+                                                          rangeHoodNodeId:previousRangeHoodNodeId.unsignedLongLongValue
+                                                                  success:success
+                                                                    error:(error != nil ? error.localizedDescription : nil)];
+            }
             
             if (success) {
                 weakSelf.boundRangeHoodNodeId = nil;

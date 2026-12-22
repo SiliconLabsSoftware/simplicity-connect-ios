@@ -38,7 +38,7 @@
         <!--Item-->
         <scene sceneID="WEq-Tz-SeH">
             <objects>
-                <viewController id="AAu-hf-94K" customClass="SILRangeTestSelectDeviceViewController" customModule="BlueGecko" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController storyboardIdentifier="SILRangeTestSelectDeviceViewController" useStoryboardIdentifierAsRestorationIdentifier="YES" id="AAu-hf-94K" customClass="SILRangeTestSelectDeviceViewController" customModule="BlueGecko" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="ca9-Ko-7nN">
                         <rect key="frame" x="0.0" y="0.0" width="414" height="736"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>

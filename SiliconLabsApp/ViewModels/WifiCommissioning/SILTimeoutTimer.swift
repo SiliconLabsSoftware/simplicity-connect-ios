@@ -11,6 +11,8 @@ import Foundation
 class SILTimeoutTimer {
     private var readTimer: WeakTimer?
     private var timeoutTimer: WeakTimer?
+
+    private(set) var isRunning = false
     
     private let timeoutExceedAction: () -> ()
     private let action: () -> ()
@@ -23,22 +25,30 @@ class SILTimeoutTimer {
         self.timeout = timeout
         self.interval = interval
     }
-    
-    public func start() {
+
+    /// Starts the timeout watchdog and optionally fires the interval action on a repeating timer.
+    public func start(repeating: Bool = true, fireImmediately: Bool = false) {
+        guard !isRunning else { return }
+        isRunning = true
         self.setTimeout()
-        self.readTimer = WeakTimer.scheduledTimer(interval, repeats: true) {
+        if repeating {
+            self.readTimer = WeakTimer.scheduledTimer(interval, repeats: true) {
+                self.action()
+            }
+            self.readTimer?.start()
+        }
+        if fireImmediately {
             self.action()
         }
-        self.readTimer?.start()
     }
     
     public func stop() {
+        isRunning = false
         stopTimeout()
         stopReadTimer()
     }
     
     private func stopReadTimer() {
-        self.stopTimeout()
         self.readTimer?.stop()
         self.readTimer = nil
     }

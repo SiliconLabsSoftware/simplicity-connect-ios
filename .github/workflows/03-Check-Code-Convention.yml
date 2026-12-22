@@ -1,0 +1,92 @@
+name: 03-Check-Code-Convention
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+      - master
+      - "release/**"
+  workflow_dispatch:
+
+jobs:
+  convention:
+    name: Check coding convention
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger
+        run: echo "Triggered by ${{ github.event_name }} event"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Log Current Branch and Commit
+        run: |
+          echo "Current branch: $(git rev-parse --abbrev-ref HEAD)"
+          echo "Current commit: $(git rev-parse HEAD)"
+
+      - name: List files changed in this push or pull request
+        id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "${EVENT_NAME}" in
+            push)
+              BASE_SHA="${PUSH_BEFORE}"
+              HEAD_SHA="${PUSH_AFTER}"
+              ;;
+            pull_request)
+              BASE_SHA="${PR_BASE}"
+              HEAD_SHA="${PR_HEAD}"
+              ;;
+            *)
+              BASE_SHA=""
+              HEAD_SHA=""
+              ;;
+          esac
+
+          bash .github/scripts/changed-files.sh \
+            "${EVENT_NAME}" \
+            "${BASE_SHA}" \
+            "${HEAD_SHA}" > changed-files.txt
+
+          python3 - << 'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          # SiliconLabsSoftware/devs-coding-convention-tool runs uncrustify in C mode (-l C).
+          # Objective-C (@", @interface, etc.) is not supported and fails the hook, so only
+          # feed true C/C++ sources. ObjC spelling is covered by 05-Spell-Check.yml.
+          extensions = (".c", ".cpp", ".hpp", ".cc", ".cxx")
+          files = [
+              line.strip()
+              for line in Path("changed-files.txt").read_text().splitlines()
+              if line.strip().lower().endswith(extensions)
+          ]
+          Path(os.environ["GITHUB_OUTPUT"]).open("a").write(f"count={len(files)}\n")
+          if not files:
+              raise SystemExit
+          escaped = "|".join(re.escape(path) for path in files)
+          exclude = f"^(?!(?:{escaped})$).*"
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+              output.write("exclude<<REGEX\n")
+              output.write(exclude + "\n")
+              output.write("REGEX\n")
+          PY
+
+      - name: Check code convention
+        if: steps.changed.outputs.count != '0'
+        uses: SiliconLabsSoftware/devs-coding-convention-tool@ab69d7202536d452f0de83b2a342e6c06522d07c
+        with:
+          exclude-regex: ${{ steps.changed.outputs.exclude }}
+          codespell-ignore-words: "pase,parm,parms,silabs,gecko,gatt,ble,iot,te,aci,ans,inout,nd,ser,statics"
+          codespell-skip-paths: "Pods,Vendor,Matter.framework,DerivedData,MockingbirdSupport"

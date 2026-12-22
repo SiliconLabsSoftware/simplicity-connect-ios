@@ -8,28 +8,37 @@
 
 import UIKit
 import Foundation
+import CoreBluetooth
+
 protocol SILEHBluetoothManagerDelegate: AnyObject {
     func energyHarvestingBluetoothManagerIO(simpleBluetoothIO: SILEHBluetoothManager, didReceiveValue advValue: [String : Any], from peripheral: CBPeripheral, rssi: NSNumber)
 }
+
 class SILEHBluetoothManager: NSObject {
     
     weak var EHBluetoothManagerDelegate: SILEHBluetoothManagerDelegate?
+    weak var activityLogHelper: SILEnergyHarvestingActivityLogHelper?
     
     var centralManager: CBCentralManager!
     var connectedPeripheral: CBPeripheral?
     var targetService: CBService?
     var writableCharacteristic: CBCharacteristic?
-    init(delegate: SILEHBluetoothManagerDelegate?) {
+
+    init(delegate: SILEHBluetoothManagerDelegate?, activityLogHelper: SILEnergyHarvestingActivityLogHelper? = nil) {
         self.EHBluetoothManagerDelegate = delegate
+        self.activityLogHelper = activityLogHelper
         super.init()
-        //centralManager = CBCentralManager(delegate: self, queue: .main)
         let opts = [ CBCentralManagerOptionShowPowerAlertKey : true ]
         let queue = DispatchQueue(label: "com.silabs.EH.blequeue", attributes: [])
         centralManager = CBCentralManager(delegate: self, queue: queue, options: opts)
     }
-    
 
-
+    func stopScanning() {
+        guard centralManager != nil else { return }
+        if centralManager.isScanning {
+            centralManager.stopScan()
+        }
+    }
 }
 
 extension SILEHBluetoothManager: CBCentralManagerDelegate {
@@ -48,13 +57,6 @@ extension SILEHBluetoothManager: CBCentralManagerDelegate {
         connectedPeripheral = peripheral
         if let name = peripheral.name {
             if name == "EH Sensor" {
-                // print("++++++++++++++++++ ENERGY HARVESTING: \(peripheral)")
-               // print("++++++++++++++++++ ENERGY HARVESTING ADVERTISEMENT: \(advertisementData)");
-
-               // print("++++++++++++++++++ ENERGY HARVESTING ADVERTISEMENT DATA: \(advertisementData["kCBAdvDataManufacturerData"] ?? "") TIME: \(advertisementData["kCBAdvDataTimestamp"] ?? "")")
-                
-               // print("RSSI VALUE: \(RSSI.intValue)")
-               // print("RSSI VALUE: \(peripheral.identifier)")
                 EHBluetoothManagerDelegate?.energyHarvestingBluetoothManagerIO(simpleBluetoothIO: self, didReceiveValue: advertisementData, from: peripheral, rssi: RSSI)
             }
         }
@@ -67,16 +69,13 @@ extension SILEHBluetoothManager: CBCentralManagerDelegate {
             print("Connected! With \(name)")
         }
     }
+
     private func startScanning() {
         guard centralManager.state == .poweredOn else { return }
-//        let options: [String: Any] = [
-//            CBCentralManagerScanOptionAllowDuplicatesKey: true
-//        ]
-        // If you know the service UUID(s), put them here to reduce load:
-        // let services = [CBUUID(string: "<SERVICE>")]
-        //centralManager.scanForPeripherals(withServices: nil, options: options)
         centralManager.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
-
         print("Scanning started (duplicates ON)")
+        DispatchQueue.main.async { [weak self] in
+            self?.activityLogHelper?.logScanStarted()
+        }
     }
 }

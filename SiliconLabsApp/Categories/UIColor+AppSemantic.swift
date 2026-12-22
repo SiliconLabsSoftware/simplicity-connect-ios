@@ -39,6 +39,8 @@ extension UIColor {
     // ── Semantic Status ─────────────────────────────────────────────
     @objc static var appSuccess: UIColor { p.success }
     @objc static var appWarning: UIColor { p.warning }
+    @objc static var GATTreliabilityStatusColor: UIColor { p.gattReliabilityStatus }
+
 }
 
 // MARK: - SwiftUI Color Adapters
@@ -69,4 +71,5 @@ extension Color {
     // ── Status ──────────────────────────────────────────────────────
     static var appSuccess: Color { Color(UIColor.appSuccess) }
     static var appWarning: Color { Color(UIColor.appWarning) }
+    static var GATTreliabilityStatus: Color {Color(UIColor.GATTreliabilityStatusColor)}
 }

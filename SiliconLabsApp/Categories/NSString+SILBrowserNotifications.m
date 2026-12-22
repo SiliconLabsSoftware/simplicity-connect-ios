@@ -28,5 +28,7 @@ NSString * const SILNotificationDisplayToastResponse = @"DisplayToastResponse";
 NSString * const SILNotificationKeyIndex = @"index";
 NSString * const SILNotificationKeyUUID = @"uuid";
 NSString * const SILNotificationKeyDescription = @"description";
+NSString * const SILNotificationKeyTitle = @"title";
+NSString * const SILNotificationKeySubtitle = @"subtitle";
 NSString * const SILNotificationKeyError = @"error";
 NSString * const SILNotificationKeyPeripheralName = @"peripheralName";

@@ -12,6 +12,8 @@
 #import "DefaultsUtils.h"
 #import "DeviceSelector.h"
 #import <Matter/Matter.h>
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 
 @interface PlugViewController ()
 
@@ -24,6 +26,11 @@ MTRBaseClusterOnOff * onOffPlug;
 MTRSubscribeParams * subParamPlug;
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
     // Do any additional setup after loading the view.
     plugDeviceList = [[NSMutableArray alloc] init];
     plugDeviceList = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
@@ -33,6 +40,7 @@ MTRSubscribeParams * subParamPlug;
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     [self setupUIElements];
    
 }
@@ -44,6 +52,9 @@ MTRSubscribeParams * subParamPlug;
 }
 - (void)viewDidDisappear:(BOOL)animated{
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     NSDictionary* userInfo = @{@"controller": @"PlugViewController"};
     [[NSNotificationCenter defaultCenter]
      postNotificationName:@"controllerNotification"
@@ -87,10 +98,12 @@ MTRSubscribeParams * subParamPlug;
                                                                                  queue:dispatch_get_main_queue()];
                 
                 if (@available(iOS 16.1, *)) {
+                    if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterCommandSentWithCluster:@"OnOff" command:@"ON" endpoint:endpointVal details:nil]; }
                     [on onWithCompletionHandler:^(NSError * error) {
                         NSString * resultString = (error != nil)
                         ? [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code]
                         : @"On";
+                        if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff" command:@"ON" success:(error == nil) error:(error != nil ? resultString : nil)]; }
                         [self updateResult:resultString];
                     }];
                 } else {
@@ -122,10 +135,12 @@ MTRSubscribeParams * subParamPlug;
                 MTRBaseClusterOnOff * off = [[MTRBaseClusterOnOff alloc] initWithDevice:chipDevice
                                                                                endpoint:endpoint
                                                                                   queue:dispatch_get_main_queue()];
+                if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterCommandSentWithCluster:@"OnOff" command:@"OFF" endpoint:endpoint details:nil]; }
                 [off offWithCompletionHandler:^(NSError * error) {
                     NSString * resultString = (error != nil)
                     ? [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code]
                     : @"Off";
+                    if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff" command:@"OFF" success:(error == nil) error:(error != nil ? resultString : nil)]; }
                     [self updateResult:resultString];
                 }];
             } else {
@@ -164,6 +179,7 @@ MTRSubscribeParams * subParamPlug;
                                                        queue:dispatch_get_main_queue()];
             
             [descriptorCluster readAttributeDeviceListWithCompletionHandler:^(NSArray * _Nullable value, NSError * _Nullable error) {
+                 [SILMatterClusterActivityLogSupport logDescriptorResultWithHelper:self.activityLogHelper error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     //[self showAlertMessage: errorMessage];
@@ -178,6 +194,7 @@ MTRSubscribeParams * subParamPlug;
                                                                                 queue:dispatch_get_main_queue()];
             [onOff readAttributeOnOffWithCompletion:^(NSNumber * _Nullable value, NSError * _Nullable error) {
                 NSLog(@"chipDevice %@", value);
+                if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterAttributeReadWithCluster:@"OnOff" attribute:@"OnOff" value:[value isEqual:@1] ? @"ON" : @"OFF" endpoint:endpoint error:(error != nil ? error.localizedDescription : nil)]; }
                 if ([value  isEqual: @1]) {
                     [self updateResult:@"On"];
                 } else {
@@ -227,6 +244,7 @@ MTRSubscribeParams * subParamPlug;
     NSLog(@"deviceListTemp:- %@",plugDeviceList);
     [SVProgressHUD dismiss];
     if([connected isEqualToString:@"0"]){
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:node_id reason:@"Device is offline"];
         [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
     }else{
         //[self readCurrentStateFromDevice];
@@ -249,6 +267,7 @@ MTRSubscribeParams * subParamPlug;
 //            MTRSubscribeParams * subParam = [[MTRSubscribeParams alloc] initWithMinInterval:@2 maxInterval:@5];
 
             [onOffPlug subscribeAttributeOnOffWithParams:subParamPlug subscriptionEstablished:^{
+                if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterSubscriptionStartedWithCluster:@"OnOff" attribute:@"OnOff" endpoint:1]; }
             } reportHandler:^(NSNumber * _Nullable value, NSError * _Nullable error) {
                 if ([value  isEqual: @1]) {
                     [self updateResult:@"On"];
@@ -267,6 +286,7 @@ MTRSubscribeParams * subParamPlug;
     }
 }
 -(void) showAlertPopup:(NSString *) message {
+    [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:self.nodeId reason:message];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Alert" message: message preferredStyle:UIAlertControllerStyleAlert];
     
     UIAlertAction *ok = [UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:^(UIAlertAction * action) {

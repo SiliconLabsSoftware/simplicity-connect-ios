@@ -156,4 +156,5 @@ tags
 BluetoothMesh/docs/
 ios_application/
 ios/
-MockingbirdMocks/
+# MockingbirdMocks/ must stay tracked: Mockingbird 0.20 CLI cannot regenerate on
+# Apple Silicon CI, and BlueGeckoTests fails if the generated mocks are missing.

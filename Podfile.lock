@@ -14,14 +14,11 @@ PODS:
   - CocoaLumberjack/Core (3.8.2)
   - CocoaLumberjack/Swift (3.8.2):
     - CocoaLumberjack/Core
-  - Crashlytics (3.12.0):
-    - Fabric (~> 1.9.0)
   - DeviceGuru (10.0.10):
     - DeviceGuru/DeviceGuru (= 10.0.10)
   - DeviceGuru/DeviceGuru (10.0.10):
     - DeviceGuru/Resources
   - DeviceGuru/Resources (10.0.10)
-  - Fabric (1.9.0)
   - Introspect (0.1.4)
   - IP-UIKit-Wisdom (0.0.10)
   - KVOController (1.2.0)
@@ -56,9 +53,7 @@ DEPENDENCIES:
   - ChameleonFramework (~> 2.1.0)
   - Charts (~> 4.1.0)
   - CocoaLumberjack/Swift
-  - Crashlytics (~> 3.12.0)
   - DeviceGuru
-  - Fabric
   - Introspect
   - IP-UIKit-Wisdom (~> 0.0.10)
   - KVOController (~> 1.2.0)
@@ -86,9 +81,7 @@ SPEC REPOS:
     - ChameleonFramework
     - Charts
     - CocoaLumberjack
-    - Crashlytics
     - DeviceGuru
-    - Fabric
     - Introspect
     - IP-UIKit-Wisdom
     - KVOController
@@ -125,9 +118,7 @@ SPEC CHECKSUMS:
   ChameleonFramework: d21a3cc247abfe5e37609a283a8238b03575cf64
   Charts: ce0768268078eee0336f122c3c4ca248e4e204c5
   CocoaLumberjack: f8d89a516e7710fdb2e9b8f1560b16ec6040eef0
-  Crashlytics: a33af323773f73904037dc2e684cd2f0d29f4fe2
   DeviceGuru: 166d4ab6b4683a7bac79ac3404180c2054eab333
-  Fabric: 09ef2d9b99b104702bede1acaf469fb8f20a9146
   Introspect: b62c4dd2063072327c21d618ef2bedc3c87bc366
   IP-UIKit-Wisdom: b395a065344071b33659e5f6b918043a97c48a44
   KVOController: d72ace34afea42468329623b3379ab3cd1d286b6
@@ -148,6 +139,6 @@ SPEC CHECKSUMS:
   WYPopoverController: a9db25ac2841a686acdc0f3a99bdb21545db32f4
   XMLDictionary: fa07b6ff422b3a91d47a5de9bc82e3fc04fbd167
 
-PODFILE CHECKSUM: c421577b580ac68b00113fac4f17d6d6d50638f2
+PODFILE CHECKSUM: 3fb0f63685486badb2966346d36736fdb17a37a6
 
-COCOAPODS: 1.16.2
+COCOAPODS: 1.17.0

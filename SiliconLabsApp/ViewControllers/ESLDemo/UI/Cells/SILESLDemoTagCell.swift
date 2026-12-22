@@ -62,8 +62,16 @@ class SILESLDemoTagCell: UITableViewCell, SILCellView {
     }
     
     @IBAction func ledButtonWasTapped(_ sender: Any) {
-        if let viewModel = viewModel {
-            viewModel.onTapLedButton(!viewModel.isOnLed ? .on : .off)
+        guard let viewModel = viewModel else { return }
+        let nextState: SILESLLedState = !viewModel.isOnLed ? .on : .off
+        guard let host = hostingViewController else {
+            viewModel.onTapLedButton(nextState, .immediate)
+            return
+        }
+        SILESLCommandSchedulePicker.present(from: host, title: "Schedule LED \(nextState.rawValue)") { schedule in
+            // Reset clears pending timed LED on the AP; always send `led off … --absolute=0`.
+            let ledState = schedule.isCancelTimed ? SILESLLedState.off : nextState
+            viewModel.onTapLedButton(ledState, schedule)
         }
     }
     
@@ -77,13 +85,14 @@ class SILESLDemoTagCell: UITableViewCell, SILCellView {
             guard let self = self else { return }
             self.hostingViewController?.popover?.dismissPopover(animated: true)
         },
-                                                                   onImageUpdate: { [weak self] imageIndex, url, showImageAfterUpdate in
+                                                                   onImageUpdate: { [weak self] uploads, showImageAfterUpdate in
             guard let self = self else { return }
-            self.viewModel?.onTapImageUpdateButton(imageIndex, url, showImageAfterUpdate)
+            self.viewModel?.onTapImageUpdateButton(uploads, showImageAfterUpdate)
             self.hostingViewController?.popover?.dismissPopover(animated: true)
         })
         
         imageUpdatePopup.viewModel = imageUpdateViewModel
+        imageUpdatePopup.documentPickerHost = hostingViewController
         
         if let hostingViewController = hostingViewController {
             hostingViewController.popover = WYPopoverController.sil_presentCenterPopover(withContentViewController: imageUpdatePopup,
@@ -95,18 +104,26 @@ class SILESLDemoTagCell: UITableViewCell, SILCellView {
     
     @IBAction func displayImageButtonWasTapped(_ sender: Any) {
         guard let viewModel = viewModel else { return }
+        // Refresh persisted previews in case files were restored after app restart.
+        viewModel.restoreKnownImagesIfNeeded()
         let displayImagePopup = SILESLDisplayImagePopup()
         let displayImageViewModel = SILESLDisplayImagePopupViewModel(maxImageIndex: viewModel.maxImageIndex,
                                                                      imageSlot0: viewModel.knownImages[0],
                                                                      imageSlot1: viewModel.knownImages[1],
+                                                                     selectedImageIndex: viewModel.displayedImageIndex ?? 0,
                                                                      onCancel: { [weak self] in
             guard let self = self else { return }
             self.hostingViewController?.popover?.dismissPopover(animated: true)
         },
-                                                                     onDisplayImage: { [weak self] index in
+                                                                     onDisplayImage: { [weak self] index, schedule in
             guard let self = self else { return }
-            self.viewModel?.onTapDisplayImageButton(index)
-            self.hostingViewController?.popover?.dismissPopover(animated: true)
+            let host = self.hostingViewController
+            let tagVM = self.viewModel
+            // Dismiss first, then run the GATT command after the popover is gone (avoids crash).
+            host?.popover?.dismissPopover(animated: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                tagVM?.onTapDisplayImageButton(index, schedule)
+            }
         })
         
         displayImagePopup.viewModel = displayImageViewModel
@@ -120,6 +137,16 @@ class SILESLDemoTagCell: UITableViewCell, SILCellView {
     }
     
     @IBAction func deleteButtonWasTapepd(_ sender: Any) {
-        viewModel?.onTapDeleteButton()
+        guard let viewModel = viewModel else { return }
+        let presenter = hostingViewController
+            ?? UIViewController.topViewController()
+        let alert = UIAlertController(title: "Delete Tag",
+                                      message: "Are you sure you want to delete this tag?",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Delete", style: .destructive, handler: { _ in
+            viewModel.onTapDeleteButton()
+        }))
+        presenter?.present(alert, animated: true)
     }
 }

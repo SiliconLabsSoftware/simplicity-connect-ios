@@ -135,11 +135,12 @@ class SILRangeTestModeSelectionViewController: UIViewController {
     }
     
     private func tryShowAppAutomatically() -> Bool {
-        guard let isRunning = self.isRunning, isRunning == true, let radioMode = self.radioMode else {
+        guard let isRunning = self.isRunning, isRunning == true,
+              let radioMode = self.radioMode,
+              let selectedRangeMode = SILRangeTestMode(rawValue: radioMode) else {
             return false
         }
-        
-        let selectedRangeMode = SILRangeTestMode(rawValue: radioMode)!
+
         let boardInfo = SILRangeTestBoardInfo(deviceName: deviceName, modelNumber: modelNumber)
         
         delegate?.didRangeTestModeSelected(forApp: app,
@@ -152,7 +153,7 @@ class SILRangeTestModeSelectionViewController: UIViewController {
     
     @IBAction func didPressModeButton(_ button: UIButton) {
         let buttonTag = button.tag
-        let selectedRangeMode = SILRangeTestMode(rawValue: buttonTag)!
+        guard let selectedRangeMode = SILRangeTestMode(rawValue: buttonTag) else { return }
         let boardInfo = SILRangeTestBoardInfo(deviceName: deviceName, modelNumber: modelNumber)
         
         delegate?.didRangeTestModeSelected(forApp: app,

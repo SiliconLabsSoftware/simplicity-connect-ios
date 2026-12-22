@@ -37,7 +37,6 @@
         self.logs = [[NSMutableArray alloc] init];
         self.allLogs = [[NSMutableArray alloc] init];
         [self setObserverRegisterLogNotification];
-        [self filterLogs];
     }
     return self;
 }
@@ -52,10 +51,42 @@
 
 - (void)registerLogInViewModel:(NSNotification*)notification {
     NSDictionary* directory = notification.userInfo;
+    NSString* title = directory[SILNotificationKeyTitle];
+    NSString* subtitle = directory[SILNotificationKeySubtitle];
+    if (title.length > 0) {
+        [self appendLogWithTitle:title subtitle:subtitle ?: @""];
+        return;
+    }
     NSString* description = directory[SILNotificationKeyDescription];
+    if (description.length == 0) {
+        return;
+    }
     SILLogDataModel* log = [[SILLogDataModel alloc] initWithDesctiption:description];
     [_allLogs addObject:log];
     [self filterLogs];
+}
+
+- (void)appendLogWithTitle:(NSString *)title subtitle:(NSString *)subtitle {
+    if (title.length == 0) {
+        return;
+    }
+    SILLogDataModel* log = [[SILLogDataModel alloc] init];
+    log.timestamp = [self currentTimestamp];
+    log.logTitle = title;
+    log.logSubtitle = subtitle ?: @"";
+    if (subtitle.length > 0) {
+        log.logDescription = [NSString stringWithFormat:@"%@\n%@", title, subtitle];
+    } else {
+        log.logDescription = title;
+    }
+    [_allLogs addObject:log];
+    [self filterLogs];
+}
+
+- (NSString *)currentTimestamp {
+    NSDateFormatter *dateFormatter = [[NSDateFormatter alloc] init];
+    [dateFormatter setDateFormat:@"HH:mm:ss.SSS"];
+    return [dateFormatter stringFromDate:[NSDate date]];
 }
 
 - (void)clearLogs {
@@ -67,8 +98,8 @@
 - (void)setFilterLogText:(NSString *)filterLogText {
     if (_filterLogText != filterLogText) {
         _filterLogText = filterLogText;
-        [self filterLogs];
     }
+    [self filterLogs];
 }
 
 - (void)filterLogs {
@@ -76,12 +107,17 @@
     for (SILLogDataModel* log in _allLogs) {
         SILLogDataModel* copyLog = [[SILLogDataModel alloc] init];
         copyLog.logDescription = log.logDescription;
+        copyLog.logTitle = log.logTitle;
+        copyLog.logSubtitle = log.logSubtitle;
         copyLog.timestamp = log.timestamp;
+        copyLog.partitionKey = log.partitionKey;
         [_logs addObject:copyLog];
     }
 
-    if (![_filterLogText isEqualToString:EmptyText]) {
-        NSPredicate *filterPredicate = [NSPredicate predicateWithFormat:@"logDescription CONTAINS[cd] %@", _filterLogText];
+    if (![_filterLogText isEqualToString:EmptyText] && _filterLogText.length > 0) {
+        NSPredicate *filterPredicate = [NSPredicate predicateWithFormat:
+                                        @"(logDescription CONTAINS[cd] %@) OR (logTitle CONTAINS[cd] %@) OR (logSubtitle CONTAINS[cd] %@)",
+                                        _filterLogText, _filterLogText, _filterLogText];
         [_logs filterUsingPredicate:filterPredicate];
     }
 
@@ -92,7 +128,15 @@
     NSMutableString* logsString = [[NSMutableString alloc] initWithString:ShareLogsTitle];
     for (SILLogDataModel* log in _logs) {
         [logsString appendString:[NSString stringWithFormat: @"%@", log.timestamp]];
-        [logsString appendString:[NSString stringWithFormat: @" %@\n", log.logDescription]];
+        if (log.logTitle.length > 0) {
+            [logsString appendString:[NSString stringWithFormat: @" %@", log.logTitle]];
+            if (log.logSubtitle.length > 0) {
+                [logsString appendString:[NSString stringWithFormat: @"\n%@", log.logSubtitle]];
+            }
+            [logsString appendString:@"\n"];
+        } else {
+            [logsString appendString:[NSString stringWithFormat: @" %@\n", log.logDescription]];
+        }
     }
     
     return logsString;

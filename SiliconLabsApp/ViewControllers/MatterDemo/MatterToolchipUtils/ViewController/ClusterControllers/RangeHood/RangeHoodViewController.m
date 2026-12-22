@@ -11,10 +11,14 @@
 #import "UIColor+SILColors.h"
 #import "UIButton+SILMatterStyle.h"
 #import "CHIPUIViewUtils.h"
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 
 @interface RangeHoodViewController ()
 
 @property (strong, nonatomic) NSMutableArray *rangeHoodDeviceList;
+@property (assign, nonatomic) BOOL didLogFanModeSubscriptionStarted;
+@property (strong, nonatomic, nullable) NSNumber *lastReportedFanMode;
 
 @end
 
@@ -24,6 +28,11 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
     
     self.rangeHoodDeviceList = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
     
@@ -36,12 +45,46 @@
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     [self readFanState];
+    [self readFanMode];
     [self readLightState];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    [self subscribeToFanModeChanges];
+}
+
+- (void)updateFanUIFromFanMode:(NSNumber *)fanMode {
+    [self updateFanButtonStates:[RangeHoodDeviceManager isFanOnForFanMode:fanMode]];
+}
+
+- (void)logFanStateReceivedIfNeededForFanMode:(NSNumber *)fanMode {
+    if (self.activityLogHelper == nil || fanMode == nil) {
+        return;
+    }
+    if (self.lastReportedFanMode != nil && [self.lastReportedFanMode isEqualToNumber:fanMode]) {
+        return;
+    }
+    self.lastReportedFanMode = fanMode;
+    NSString *state = [RangeHoodDeviceManager fanStateDescriptionForFanMode:fanMode];
+    [self.activityLogHelper logRangeHoodFanStateReceivedWithState:state
+                                                         endpoint:(int)[self fanEndpoint]];
+}
+
+- (void)willMoveToParentViewController:(UIViewController *)parent {
+    [super willMoveToParentViewController:parent];
+    [SILMatterClusterActivityLogSupport handleWillMoveToParent:parent forViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     NSDictionary *userInfo = @{@"controller": @"RangeHoodViewController"};
     [[NSNotificationCenter defaultCenter] postNotificationName:@"controllerNotification"
                                                         object:self
@@ -96,18 +139,30 @@
 
 #pragma mark - Device Operations
 
+- (NSInteger)fanEndpoint {
+    return self.deviceManager.fanEndpoint != nil ? self.deviceManager.fanEndpoint.integerValue : 1;
+}
+
+- (NSInteger)lightEndpoint {
+    return self.deviceManager.lightEndpoint != nil ? self.deviceManager.lightEndpoint.integerValue : 2;
+}
+
 - (void)checkDeviceConnection {
     [SVProgressHUD showWithStatus:@"Connecting to device..."];
     [self.deviceManager checkConnectionWithCompletion:^(BOOL connected) {
         [self saveDeviceStatus:connected ? @"1" : @"0"];
-        if (!connected) {
-            [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
-        }
     }];
 }
 
 - (void)readFanState {
     [self.deviceManager readFanStateWithCompletion:^(BOOL isOn, NSError * _Nullable error) {
+        if (self.activityLogHelper != nil) {
+            [self.activityLogHelper logClusterAttributeReadWithCluster:@"OnOff"
+                                                             attribute:@"Fan"
+                                                                 value:isOn ? @"ON" : @"OFF"
+                                                              endpoint:(int)[self fanEndpoint]
+                                                                 error:(error != nil ? error.localizedDescription : nil)];
+        }
         if (error) {
             NSLog(@"Error reading fan state: %@", error);
             return;
@@ -117,8 +172,63 @@
     }];
 }
 
+- (void)readFanMode {
+    [self.deviceManager readFanModeWithCompletion:^(NSNumber * _Nullable fanMode, NSError * _Nullable error) {
+        if (self.activityLogHelper != nil) {
+            NSString *value = fanMode != nil ? [RangeHoodDeviceManager fanStateDescriptionForFanMode:fanMode] : @"Unknown";
+            [self.activityLogHelper logClusterAttributeReadWithCluster:@"Fan Control"
+                                                             attribute:@"FanMode"
+                                                                 value:value
+                                                              endpoint:(int)[self fanEndpoint]
+                                                                 error:(error != nil ? error.localizedDescription : nil)];
+        }
+        if (error) {
+            NSLog(@"Error reading fan mode: %@", error);
+            return;
+        }
+        NSLog(@"Fan mode: %@", fanMode);
+        self.lastReportedFanMode = fanMode;
+        [self updateFanUIFromFanMode:fanMode];
+    }];
+}
+
+- (void)subscribeToFanModeChanges {
+    if (@available(iOS 16.4, *)) {
+        MTRSubscribeParams *subscribeParams = [[MTRSubscribeParams alloc] initWithMinInterval:@2 maxInterval:@5];
+        subscribeParams.replaceExistingSubscriptions = NO;
+
+        if (self.activityLogHelper != nil && !self.didLogFanModeSubscriptionStarted) {
+            self.didLogFanModeSubscriptionStarted = YES;
+            [self.activityLogHelper logClusterSubscriptionStartedWithCluster:@"Fan Control"
+                                                                   attribute:@"FanMode"
+                                                                    endpoint:(int)[self fanEndpoint]];
+        }
+
+        __weak typeof(self) weakSelf = self;
+        [self.deviceManager subscribeToFanModeWithParams:subscribeParams modeChangeHandler:^(NSNumber * _Nullable fanMode, NSError * _Nullable error) {
+            if (error) {
+                NSLog(@"Error in fan mode subscription: %@", error);
+                return;
+            }
+
+            NSLog(@"Range Hood fan mode changed - mode: %@", fanMode);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [weakSelf updateFanUIFromFanMode:fanMode];
+                [weakSelf logFanStateReceivedIfNeededForFanMode:fanMode];
+            });
+        }];
+    }
+}
+
 - (void)readLightState {
     [self.deviceManager readLightStateWithCompletion:^(BOOL isOn, NSError * _Nullable error) {
+        if (self.activityLogHelper != nil) {
+            [self.activityLogHelper logClusterAttributeReadWithCluster:@"OnOff"
+                                                             attribute:@"Light"
+                                                                 value:isOn ? @"ON" : @"OFF"
+                                                              endpoint:(int)[self lightEndpoint]
+                                                                 error:(error != nil ? error.localizedDescription : nil)];
+        }
         if (error) {
             NSLog(@"Error reading light state: %@", error);
             return;
@@ -129,31 +239,99 @@
 }
 
 - (void)turnFanOn {
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logClusterCommandSentWithCluster:@"OnOff"
+                                                         command:@"Fan ON"
+                                                        endpoint:(int)[self fanEndpoint]
+                                                         details:nil];
+    }
+    __weak typeof(self) weakSelf = self;
     [self.deviceManager turnFanOnWithCompletion:^(NSError * _Nullable error) {
         if (error) {
+            if (weakSelf.activityLogHelper != nil) {
+                [weakSelf.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff"
+                                                                         command:@"Fan ON"
+                                                                        success:NO
+                                                                          error:error.localizedDescription];
+            }
             NSLog(@"Error turning fan on: %@", error);
-            [self showAlertInfoPopup:[NSString stringWithFormat:@"Failed to turn fan on: %@", error.localizedDescription]];
-        } else {
-            NSLog(@"Fan turned on successfully");
-            [self updateFanButtonStates:YES];
+            [weakSelf showAlertInfoPopup:[NSString stringWithFormat:@"Failed to turn fan on: %@", error.localizedDescription]];
+            return;
         }
+
+        [weakSelf.deviceManager readFanModeWithCompletion:^(NSNumber * _Nullable fanMode, NSError * _Nullable readError) {
+            if (weakSelf.activityLogHelper != nil) {
+                NSString *details = nil;
+                if (fanMode != nil) {
+                    details = [NSString stringWithFormat:@"State: %@", [RangeHoodDeviceManager fanStateDescriptionForFanMode:fanMode]];
+                }
+                [weakSelf.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff"
+                                                                         command:@"Fan ON"
+                                                                        success:YES
+                                                                          error:nil
+                                                                        details:details];
+            }
+            NSLog(@"Fan turned on successfully");
+            weakSelf.lastReportedFanMode = fanMode;
+            [weakSelf updateFanUIFromFanMode:fanMode ?: @4];
+        }];
     }];
 }
 
 - (void)turnFanOff {
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logClusterCommandSentWithCluster:@"OnOff"
+                                                         command:@"Fan OFF"
+                                                        endpoint:(int)[self fanEndpoint]
+                                                         details:nil];
+    }
+    __weak typeof(self) weakSelf = self;
     [self.deviceManager turnFanOffWithCompletion:^(NSError * _Nullable error) {
         if (error) {
+            if (weakSelf.activityLogHelper != nil) {
+                [weakSelf.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff"
+                                                                         command:@"Fan OFF"
+                                                                        success:NO
+                                                                          error:error.localizedDescription];
+            }
             NSLog(@"Error turning fan off: %@", error);
-            [self showAlertInfoPopup:[NSString stringWithFormat:@"Failed to turn fan off: %@", error.localizedDescription]];
-        } else {
-            NSLog(@"Fan turned off successfully");
-            [self updateFanButtonStates:NO];
+            [weakSelf showAlertInfoPopup:[NSString stringWithFormat:@"Failed to turn fan off: %@", error.localizedDescription]];
+            return;
         }
+
+        [weakSelf.deviceManager readFanModeWithCompletion:^(NSNumber * _Nullable fanMode, NSError * _Nullable readError) {
+            if (weakSelf.activityLogHelper != nil) {
+                NSString *details = nil;
+                if (fanMode != nil) {
+                    details = [NSString stringWithFormat:@"State: %@", [RangeHoodDeviceManager fanStateDescriptionForFanMode:fanMode]];
+                }
+                [weakSelf.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff"
+                                                                         command:@"Fan OFF"
+                                                                        success:YES
+                                                                          error:nil
+                                                                        details:details];
+            }
+            NSLog(@"Fan turned off successfully");
+            weakSelf.lastReportedFanMode = fanMode ?: @0;
+            [weakSelf updateFanUIFromFanMode:fanMode ?: @0];
+        }];
     }];
 }
 
 - (void)turnLightOn {
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logClusterCommandSentWithCluster:@"OnOff"
+                                                         command:@"Light ON"
+                                                        endpoint:(int)[self lightEndpoint]
+                                                         details:nil];
+    }
     [self.deviceManager turnLightOnWithCompletion:^(NSError * _Nullable error) {
+        if (self.activityLogHelper != nil) {
+            [self.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff"
+                                                                 command:@"Light ON"
+                                                                success:(error == nil)
+                                                                  error:(error != nil ? error.localizedDescription : nil)];
+        }
         if (error) {
             NSLog(@"Error turning light on: %@", error);
             [self showAlertInfoPopup:[NSString stringWithFormat:@"Failed to turn light on: %@", error.localizedDescription]];
@@ -165,7 +343,19 @@
 }
 
 - (void)turnLightOff {
+    if (self.activityLogHelper != nil) {
+        [self.activityLogHelper logClusterCommandSentWithCluster:@"OnOff"
+                                                         command:@"Light OFF"
+                                                        endpoint:(int)[self lightEndpoint]
+                                                         details:nil];
+    }
     [self.deviceManager turnLightOffWithCompletion:^(NSError * _Nullable error) {
+        if (self.activityLogHelper != nil) {
+            [self.activityLogHelper logClusterCommandResponseWithCluster:@"OnOff"
+                                                                 command:@"Light OFF"
+                                                                success:(error == nil)
+                                                                  error:(error != nil ? error.localizedDescription : nil)];
+        }
         if (error) {
             NSLog(@"Error turning light off: %@", error);
             [self showAlertInfoPopup:[NSString stringWithFormat:@"Failed to turn light off: %@", error.localizedDescription]];
@@ -194,6 +384,15 @@
         [deviceDic setObject:@"" forKey:@"connectedToDeviceType"];
         [deviceDic setObject:@"" forKey:@"connectedToDeviceName"];
         [deviceDic setObject:@"" forKey:@"connectedToNodeId"];
+        NSString *commissioningTransport = [self.rangeHoodDeviceList[index] valueForKey:@"commissioningTransport"];
+        if (commissioningTransport.length == 0 && self.commissioningTransport.length > 0) {
+            commissioningTransport = self.commissioningTransport;
+        }
+        if (commissioningTransport.length == 0) {
+            commissioningTransport = @"Wi-Fi";
+        }
+        [deviceDic setObject:commissioningTransport forKey:@"commissioningTransport"];
+        self.commissioningTransport = commissioningTransport;
 
         [self.rangeHoodDeviceList replaceObjectAtIndex:index withObject:deviceDic];
         [[NSUserDefaults standardUserDefaults] setObject:self.rangeHoodDeviceList forKey:@"saved_list"];
@@ -203,6 +402,9 @@
     [SVProgressHUD dismiss];
     
     if ([connected isEqualToString:@"0"]) {
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper
+                                                               nodeId:self.nodeId
+                                                               reason:@"Device is offline"];
         [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
     }
 }

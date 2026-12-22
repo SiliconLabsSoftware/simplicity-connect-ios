@@ -17,10 +17,8 @@ class SILESLImageUpdatePopup: UIViewController, UIDocumentPickerDelegate {
     private let selectedImage = UIImage(named: "checkBoxActive")
     private let deselectedImage = UIImage(named: "checkBoxInactive")
     var viewModel: SILESLImageUpdatePopupViewModel!
-    var sizeOfImage0: Double = 0.0
-    var sizeOfImage1: Double = 0.0
-    
-    private var msgText = "The selected image exceeds 100 KB, which may result in a longer upload time. Do you want to proceed with the upload?"
+    /// Present document picker from a VC in the hierarchy (WYPopover content is detached).
+    weak var documentPickerHost: UIViewController?
     
     override var preferredContentSize: CGSize {
         get {
@@ -36,7 +34,7 @@ class SILESLImageUpdatePopup: UIViewController, UIDocumentPickerDelegate {
     }
     
     private let notesText = """
-Notes: The recommended image size is below 100KB.
+Notes: Images larger than 640 px on the long edge are optimized by default for faster upload.
 Presented image info may be outdated if you controlled ESL Access Point outside of the app (e.g. through Command Line Interface).
 """
     
@@ -48,12 +46,12 @@ Presented image info may be outdated if you controlled ESL Access Point outside 
         let tapSlot1 = UITapGestureRecognizer(target: self, action: #selector(slot1WasTapped))
         slot1ImageView.addGestureRecognizer(tapSlot1)
         
-        slot0ImageView.layer.borderColor = UIColor.appPrimaryBrand.cgColor
+        slot0ImageView.layer.borderColor = UIColor.sil_regularBlue().cgColor
         slot0ImageView.layer.masksToBounds = true
         slot0ImageView.contentMode = .scaleToFill
         
         if viewModel.maxImageIndex == 1 {
-            slot1ImageView.layer.borderColor = UIColor.appPrimaryBrand.cgColor
+            slot1ImageView.layer.borderColor = UIColor.sil_regularBlue().cgColor
             slot1ImageView.layer.masksToBounds = true
             slot1ImageView.contentMode = .scaleToFill
         }
@@ -100,31 +98,84 @@ Presented image info may be outdated if you controlled ESL Access Point outside 
     }
     
     @IBAction func uploadButtonWasTapped(_ sender: Any) {
-                        
-        var totalUploadImageSize = ((sizeOfImage0) + (sizeOfImage1)).rounded()
-        print("totalUploadImageSize:- \(totalUploadImageSize)")
+        let jobs = viewModel.pendingUploads()
+        guard !jobs.isEmpty else { return }
         
-        if (totalUploadImageSize > 100) {
-            showAlertWithButton(viewModel: viewModel)
-        } else {
-            viewModel.wasTapContinuation = true
-            viewModel.onImageUpdate(viewModel.selectedImageIndex,
-                                    viewModel.selectedImageIndex == 0 ? viewModel.imageSlot0 : viewModel.imageSlot1,
-                                    viewModel.showImageAfterUpdate)
+        let needingOptimization = jobs.contains { job in
+            SILESLImageOptimizer.info(for: job.1)?.needsOptimization == true
         }
+        
+        if needingOptimization {
+            showOptimizationChoices(for: jobs)
+        } else {
+            proceedWithUploads(jobs)
+        }
+    }
+    
+    private func showOptimizationChoices(for jobs: [(UInt, URL)]) {
+        let largeCount = jobs.filter { SILESLImageOptimizer.info(for: $0.1)?.needsOptimization == true }.count
+        let message = largeCount == 1
+            ? "At least one image is larger than 640 px on the long edge. Optimize for faster upload?"
+            : "\(largeCount) images are larger than 640 px on the long edge. Optimize for faster upload?"
+        
+        let alert = UIAlertController(title: "Optimize Images?", message: message, preferredStyle: .alert)
+        
+        alert.addAction(UIAlertAction(title: "Optimize & Upload", style: .default, handler: { [weak self] _ in
+            guard let self = self else { return }
+            var prepared: [(UInt, URL)] = []
+            for job in jobs {
+                if let info = SILESLImageOptimizer.info(for: job.1), info.needsOptimization,
+                   let optimized = SILESLImageOptimizer.writeOptimizedVariant(from: job.1) {
+                    prepared.append((job.0, optimized))
+                } else {
+                    prepared.append(job)
+                }
+            }
+            self.proceedWithUploads(prepared)
+        }))
+        
+        alert.addAction(UIAlertAction(title: "Upload Original", style: .destructive, handler: { [weak self] _ in
+            guard let self = self else { return }
+            let warning = UIAlertController(
+                title: "Upload Original?",
+                message: "Large images can take a long time and may destabilize the demo if interrupted. Continue?",
+                preferredStyle: .alert
+            )
+            warning.addAction(UIAlertAction(title: "Upload Original", style: .destructive, handler: { _ in
+                self.proceedWithUploads(jobs)
+            }))
+            warning.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            self.presentFromHost(warning)
+        }))
+        
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        presentFromHost(alert)
+    }
+    
+    private func proceedWithUploads(_ uploads: [(UInt, URL)]) {
+        viewModel.wasTapContinuation = true
+        viewModel.onImageUpdate(uploads, viewModel.showImageAfterUpdate)
+    }
+    
+    private func presentationHost() -> UIViewController {
+        return documentPickerHost ?? parent ?? self
+    }
+    
+    private func presentFromHost(_ viewController: UIViewController) {
+        presentationHost().present(viewController, animated: true)
     }
     
     private func showDocumentPicker() {
         let documentPickerViewController = SILDocumentPickerViewController(documentTypes: ["public.image"], in: .import)
         documentPickerViewController.setupDocumentPickerView()
         documentPickerViewController.delegate = self
-        present(documentPickerViewController, animated: false, completion: nil)
+        presentationHost().present(documentPickerViewController, animated: true, completion: nil)
     }
     
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         debugPrint("DID PICK")
         if let url = urls.first {
-            let fileWriter = SILFileWriter(exportDirName: "EslDemo")
+            let fileWriter = SILFileWriter(exportDirName: "EslDemo", baseLocation: .temporary)
             let filePath = fileWriter.getFilePath(withName: url.lastPathComponent)
             if fileWriter.openFile(filePath: filePath) {
                 if fileWriter.write(data: try? Data(contentsOf: url)) {
@@ -133,10 +184,8 @@ Presented image info may be outdated if you controlled ESL Access Point outside 
                         
                     if viewModel.lastTappedSlot == 0 {
                         viewModel.imageSlot0 = url
-                        sizeOfImage0 = getImageSizeInKB(imgPath: filePath)
                     } else {
                         viewModel.imageSlot1 = url
-                        sizeOfImage1 = getImageSizeInKB(imgPath: filePath)
                     }
                     viewModel.selectedImageIndex = viewModel.lastTappedSlot
                     showAvailableImages()
@@ -149,16 +198,6 @@ Presented image info may be outdated if you controlled ESL Access Point outside 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         debugPrint("DID CANCEL")
         controller.dismiss(animated: true, completion: nil)
-    }
-    
-    func getImageSizeInKB(imgPath: String ) -> Double {
-        let file = NSData(contentsOfFile: imgPath)
-        let byte = ByteCountFormatter()
-        byte.allowedUnits = [.useKB]
-        byte.countStyle = .file
-        let sizeInBytes = Int64(file!.count)
-        //let dataSize = byte.string(fromByteCount: Int64(file!.count))
-        return (Double(sizeInBytes)/1024.0)
     }
     
     private func showAvailableImages() {
@@ -180,31 +219,11 @@ Presented image info may be outdated if you controlled ESL Access Point outside 
     }
     
     private func setSelectedImage() {
-        if viewModel.selectedImageIndex == 0, viewModel.isDifferentImageOnSlot0() {
-            slot0ImageView.layer.borderWidth = 5
-            slot1ImageView.layer.borderWidth = 0
-            uploadButton.isEnabled = true
-        } else if viewModel.isDifferentImageOnSlot1() {
-            slot1ImageView.layer.borderWidth = 5
-            slot0ImageView.layer.borderWidth = 0
-            uploadButton.isEnabled = true
-        } else {
-            uploadButton.isEnabled = false
-        }
-    }
+        let hasPending = !viewModel.pendingUploads().isEmpty
+            && (viewModel.isDifferentImageOnSlot0() || viewModel.isDifferentImageOnSlot1())
+        uploadButton.isEnabled = hasPending
         
-    func showAlertWithButton(viewModel: SILESLImageUpdatePopupViewModel) {
-        let alertView = UIAlertController(title: "Alert!", message: msgText, preferredStyle: UIAlertController.Style.alert)
-        
-        alertView.addAction(UIAlertAction(title: "Cancel", style: .cancel, handler: { (action: UIAlertAction!) in
-            print("DismissPopup")
-        }))
-        alertView.addAction(UIAlertAction(title: "Yes", style: .default, handler: { (action: UIAlertAction!) in
-            viewModel.wasTapContinuation = true
-            viewModel.onImageUpdate(viewModel.selectedImageIndex,
-                                    viewModel.selectedImageIndex == 0 ? viewModel.imageSlot0 : viewModel.imageSlot1,
-                                    viewModel.showImageAfterUpdate)
-        }))
-        present(alertView, animated: true, completion: nil)
+        slot0ImageView.layer.borderWidth = viewModel.isDifferentImageOnSlot0() ? 5 : 0
+        slot1ImageView.layer.borderWidth = viewModel.isDifferentImageOnSlot1() ? 5 : 0
     }
 }

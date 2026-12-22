@@ -26,6 +26,7 @@ class SILAWSIoTMotionViewController: UIViewController {
     private var orientationYStr: String = ""
     private var orientationZStr: String = ""
     var motionData: [String: Any]?
+    weak var activityLogHelper: SILAWSIoTActivityLogHelper?
     
     var SILAWSIoTMotionViewModelObject: SILAWSIoTMotionViewModel?
     
@@ -61,6 +62,7 @@ class SILAWSIoTMotionViewController: UIViewController {
         }
     }
     @IBAction func cancelBtn(_ sender: UIButton) {
+        activityLogHelper?.logMotionClosed()
         self.dismiss(animated: false, completion: nil)
     }
 

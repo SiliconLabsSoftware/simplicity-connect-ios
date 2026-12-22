@@ -73,6 +73,16 @@ class SILESLCommandDeleteTestSpec: QuickSpec {
                 expect(self.sut.dataToSend).to(equal(dataToSend))
             }
             
+            it("should prepare data for esl_id in non-default group") {
+                let eslId = 7
+                self.address = SILAddress.eslId(SILESLIdAddress.unicast(id: 7))
+                self.sut = SILESLCommandDelete(address: self.address, groupId: 2)
+                
+                let dataToSend = "unassociate \(eslId) -g 2".bytes
+                
+                expect(self.sut.dataToSend).to(equal(dataToSend))
+            }
+            
             it("should prepare data for all") {
                 self.address = SILAddress.eslId(.broadcast)
                 self.sut = SILESLCommandDelete(address: self.address)

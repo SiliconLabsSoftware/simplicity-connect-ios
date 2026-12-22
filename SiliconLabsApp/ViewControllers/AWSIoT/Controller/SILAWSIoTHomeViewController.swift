@@ -43,6 +43,9 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
 
     var SILAWSIoTHomeViewModelObj: SILAWSIoTHomeViewModel?
     var SILAWSIoTSubscribeViewModelObj: SILAWSIoTSubscribeViewModel?
+    var activityLogHelper: SILAWSIoTActivityLogHelper?
+    var connectedDeviceName: String?
+    private var didTearDown = false
     
     var sensorsData: [Any] = []
     
@@ -66,9 +69,20 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
         // Do any additional setup after loading the view.
         SILAWSIoTHomeViewModelObj = SILAWSIoTHomeViewModel(SILAWSIoTHomeViewModelDelegate: self)
         SILAWSIoTSubscribeViewModelObj = SILAWSIoTSubscribeViewModel(SILAWSIoTSubscribeViewModelDelegate: self, sensorsData: [])
+        if activityLogHelper == nil {
+            let helper = SILAWSIoTActivityLogHelper()
+            helper.startSession()
+            helper.logDemoStarted(deviceName: connectedDeviceName ?? "Device")
+            activityLogHelper = helper
+        } else {
+            activityLogHelper?.logCloudDashboardReady()
+        }
+        SILAWSIoTHomeViewModelObj?.activityLogHelper = activityLogHelper
+        SILAWSIoTSubscribeViewModelObj?.activityLogHelper = activityLogHelper
         sensorsData = []
         sensorsData = SILAWSIoTSubscribeViewModelObj?.createCollectionArray() ?? []
         updateUI()
+        setupActivityLogBarButton()
         
         NotificationCenter.default.addObserver(self, selector: #selector(self.networkStatusChanged(_:)), name: Notification.Name(rawValue: ReachabilityStatusChangedNotification), object: nil)
         Reachability().monitorReachabilityChanges()
@@ -85,8 +99,42 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
         
     }
     override func viewWillDisappear(_ animated: Bool) {
-        unsubscribeTopic()
-        SILAWSIoTHomeViewModelObj?.handleDisconnect()
+        super.viewWillDisappear(animated)
+        if isMovingFromParent || isBeingDismissed {
+            unsubscribeTopic()
+            SILAWSIoTHomeViewModelObj?.handleDisconnect()
+            tearDownSession(reason: "user_exit", logStopped: true)
+        }
+    }
+
+    private func setupActivityLogBarButton() {
+        let barButton = UIBarButtonItem(image: UIImage(named: "logsIcon"),
+                                        style: .plain,
+                                        target: self,
+                                        action: #selector(activityLogBarButtonTapped(_:)))
+        navigationItem.rightBarButtonItem = barButton
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        openActivityLog()
+    }
+
+    private func openActivityLog() {
+        let logViewController = SILDemoActivityLogViewController(source: .currentSession)
+        navigationController?.pushViewController(logViewController, animated: true)
+    }
+
+    private func tearDownSession(reason: String, logStopped: Bool) {
+        guard !didTearDown else { return }
+        didTearDown = true
+        if logStopped {
+            activityLogHelper?.logSessionDisconnected()
+            activityLogHelper?.logDemoStopped(deviceName: connectedDeviceName ?? "Device")
+        }
+        activityLogHelper?.endSession(reason: reason)
+        activityLogHelper = nil
+        SILAWSIoTHomeViewModelObj?.activityLogHelper = nil
+        SILAWSIoTSubscribeViewModelObj?.activityLogHelper = nil
     }
     //MARK: private func
     private func updateUI() {
@@ -149,6 +197,7 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
     private func unsubscribeTopic() {
         if let subTopicStr = AWStopicUserDefault.string(forKey: subcribe_topic_name) {
           // print(subTopicStr)
+            activityLogHelper?.logUnsubscribe(topic: subTopicStr)
             let iotDataManager = AWSIoTDataManager(forKey: AWS_IOT_DATA_MANAGER_KEY)
             iotDataManager.unsubscribeTopic(subTopicStr)
         }
@@ -172,28 +221,46 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
    
     // MARK: - IBAction
     @IBAction func connectBtn(_ sender: UIButton) {
-    
+        let certificateFileName = awsCertificateFileTextField.text ?? "Not selected"
+        let subscribeTopic = subTextField.text ?? ""
+        let publishTopic = pubTextField.text ?? ""
+        let endpoint = awsEndPointTextView.text ?? ""
+        let passwordProvided = !(awsCertificatePasswordTextField.text ?? "").isEmpty
+
+        let connectionConfiguration = SILAWSIoTActivityLogHelper.ConnectionConfiguration(
+            certificateFileName: certificateFileName,
+            endpoint: endpoint,
+            subscribeTopic: subscribeTopic,
+            publishTopic: publishTopic,
+            passwordProvided: passwordProvided
+        )
+
         guard awsCertificateFileTextField.isValid(with: awsCertificateFileTextField.text ?? ""),
               awsCertificatePasswordTextField.isValid(with: awsCertificatePasswordTextField.text ?? ""),
               pubTextField.isValid(with: pubTextField.text ?? ""),
               subTextField.isValid(with: subTextField.text ?? ""),
               awsEndPointTextView.isValid(with: awsEndPointTextView.text ?? "")
         else {
+            activityLogHelper?.rememberConnectionConfiguration(connectionConfiguration)
+            activityLogHelper?.logConfigurationInvalid(reason: SmartLockConstants.allFieldsRequired)
             self.alertWithOKButton(title: "Alert!", message: SmartLockConstants.allFieldsRequired, completion: { _ in })
             return
         }
         
-        guard awsEndPointTextView.isValidAWSEndpoint(awsEndPointTextView.text ?? "") else {
+        guard awsEndPointTextView.isValidAWSEndpoint(endpoint) else {
+            activityLogHelper?.rememberConnectionConfiguration(connectionConfiguration)
+            activityLogHelper?.logEndpointValidationFailed(endpoint: endpoint)
             self.alertWithOKButton(title: "Alert!", message: SmartLockConstants.endPointValidationError, completion: { _ in })
             return
         }
         
         selectedCtrPassword = awsCertificatePasswordTextField.text ?? ""
-        selectedEndPoint = awsEndPointTextView.text ?? ""
+        selectedEndPoint = endpoint
         
         isValidTopic = true
         if isValidTopic {
            if onlineStatus {
+                activityLogHelper?.logConnectRequested(configuration: connectionConfiguration)
                 self.getPublishData = false
                 SVProgressHUD.show(withStatus: "Connecting")
                SILAWSIoTHomeViewModelObj?.connectViaCert(ctrPath: selectedCtrPath, password: selectedCtrPassword, awsEndpoint: selectedEndPoint)
@@ -205,6 +272,8 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
                 }
                 dismissLoader()
             }else{
+                activityLogHelper?.rememberConnectionConfiguration(connectionConfiguration)
+                activityLogHelper?.logAWSConnectionFailed(reason: "Internet connection is not available")
                 DispatchQueue.main.async {
                     self.showToast(message: SmartLockConstants.internetNotAvailable, toastType: .disconnectionError, shouldHasSizeOfText: false, position: .bottom) { }
                 }
@@ -240,6 +309,7 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
     
     //MARK: SILAWSIoTHomeViewModelProtocol
     func notifyAWSIoTConnectionStatus(isConeected: Bool, status: AWSIoTMQTTStatus, msg: String) {
+        SVProgressHUD.dismiss()
         if isConeected{
             self.getPublishData = false
             if let subTopicStr = AWStopicUserDefault.string(forKey: subcribe_topic_name) {
@@ -316,6 +386,7 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
                 onlineAlertStatus = false
                 if !offlineAlertStatus {
                     offlineAlertStatus = true
+                    activityLogHelper?.logNetworkOffline()
                     DispatchQueue.main.async {
                         self.showToast(message: SmartLockConstants.internetNotAvailable, toastType: .disconnectionError, shouldHasSizeOfText: false, position: .bottom) { }
                     }
@@ -325,6 +396,7 @@ class SILAWSIoTHomeViewController: UIViewController, SILAWSIoTHomeViewModelProto
                 onlineStatus = true
                 if !onlineAlertStatus {
                     onlineAlertStatus = true
+                    activityLogHelper?.logNetworkOnline()
                     DispatchQueue.main.async {
                         self.showToast(message: SmartLockConstants.connectMsg, toastType: .internetInfo, shouldHasSizeOfText: false, position: .bottom) { }
                     }
@@ -362,17 +434,20 @@ extension SILAWSIoTHomeViewController: UICollectionViewDelegate, UICollectionVie
             
             case SensorType.led.rawValue:
                 //SILAWSIoTLEDController
+                activityLogHelper?.logLEDControlOpened()
                 unsubscribeTopic()
                 let SILAWSIoTLEDControllerObj = storyboardAWSIoT.instantiateViewController(withIdentifier: "SILAWSIoTLEDController") as! SILAWSIoTLEDController
                 SILAWSIoTLEDControllerObj.modalPresentationStyle = UIModalPresentationStyle.overCurrentContext
                 SILAWSIoTLEDControllerObj.ledIntialData = sensorsDataDic
                 SILAWSIoTLEDControllerObj.SILAWSIoTLEDControllerDelegate = self
+                SILAWSIoTLEDControllerObj.activityLogHelper = activityLogHelper
                 present(SILAWSIoTLEDControllerObj, animated: false)
             case SensorType.motion.rawValue:
-
+                activityLogHelper?.logMotionOpened()
                 let SILAWSIoTMotionViewControllerObj = storyboardAWSIoT.instantiateViewController(withIdentifier: "SILAWSIoTMotionViewController") as! SILAWSIoTMotionViewController
                 SILAWSIoTMotionViewControllerObj.modalPresentationStyle = UIModalPresentationStyle.overCurrentContext
                 SILAWSIoTMotionViewControllerObj.motionData = sensorsDataDic
+                SILAWSIoTMotionViewControllerObj.activityLogHelper = activityLogHelper
                 present(SILAWSIoTMotionViewControllerObj, animated: false)
                 
             default:

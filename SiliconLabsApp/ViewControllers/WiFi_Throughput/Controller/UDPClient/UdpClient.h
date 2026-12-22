@@ -32,6 +32,7 @@ NS_ASSUME_NONNULL_BEGIN
 -(void)setDelegate_IUdpClient:(id<IUdpClient>)_iUdpClient;
 -(void)openUdpConnection:(NSString*)host port:(NSInteger)port sendData:(NSData*)data;
 -(void)writeData:(NSData*)data totalTimeCount:(long) timeCount;
+-(void)connectionClose;
 
 @end
 

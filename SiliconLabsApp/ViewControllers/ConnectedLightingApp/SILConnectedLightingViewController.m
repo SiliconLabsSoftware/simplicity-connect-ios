@@ -12,6 +12,7 @@
 #import "SILConstants.h"
 #import "SILApp.h"
 #import <SVProgressHUD/SVProgressHUD.h>
+#import "BlueGecko-Swift.h"
 
 typedef NS_ENUM(int, SILLightState) {
     SILConnectedDeviceStateOff = 0,
@@ -55,6 +56,9 @@ NSString * const SILLockEventOff = @"Unlock";
 @property (strong, nonatomic) UISelectionFeedbackGenerator *feedbackGenerator;
 @property (nonatomic, strong) CBCentralManager *bluetoothManager;
 @property (weak, nonatomic) IBOutlet UILabel *pressTheIconToggleLbl;
+@property (nonatomic, strong) SILConnectedDeviceActivityLogHelper *activityLogHelper;
+@property (assign, nonatomic) BOOL didTearDown;
+@property (assign, nonatomic) BOOL isExitingIntentionally;
 
 @end
 
@@ -211,6 +215,7 @@ NSString * const SILLockEventOff = @"Unlock";
 - (void)readLightStateCharacteristic {
     NSLog(@"recovery read");
     if (lightStateCharacteristic != nil) {
+        [self.activityLogHelper logReadRequestForCharacteristic:lightStateCharacteristic];
         [self.connectedPeripheral readValueForCharacteristic:lightStateCharacteristic];
     }
     scheduleReadTimer = nil;
@@ -229,6 +234,7 @@ NSString * const SILLockEventOff = @"Unlock";
         data = [NSData dataWithBytes:bytesOff length:sizeof(bytesOff)];
     }
     if (lightStateCharacteristic != nil) {
+        [self.activityLogHelper logWriteRequestForCharacteristic:lightStateCharacteristic data:data];
         [self.connectedPeripheral writeValue:data forCharacteristic:lightStateCharacteristic
                                         type:CBCharacteristicWriteWithResponse];
     }
@@ -242,7 +248,129 @@ NSString * const SILLockEventOff = @"Unlock";
 }
 
 - (IBAction)didTapBackButton:(id)sender {
-    [self.navigationController popViewControllerAnimated:YES];
+    [self exitDemoFromUserBackAction];
+}
+
+#pragma mark - Activity Log
+
+- (void)setupActivityLogBarButton {
+    UIBarButtonItem *barButton = [[UIBarButtonItem alloc] initWithImage:[UIImage imageNamed:@"logsIcon"]
+                                                                  style:UIBarButtonItemStylePlain
+                                                                 target:self
+                                                                 action:@selector(activityLogBarButtonTapped:)];
+    self.navigationItem.rightBarButtonItem = barButton;
+}
+
+- (void)activityLogBarButtonTapped:(UIBarButtonItem *)sender {
+    [self openActivityLog];
+}
+
+- (void)openActivityLog {
+    SILDemoActivityLogViewController *logViewController = [SILDemoActivityLogViewController makeCurrentSessionViewController];
+    [self.navigationController pushViewController:logViewController animated:YES];
+}
+
+- (BOOL)isPeripheralCurrentlyConnected {
+    return self.connectedPeripheral != nil && self.connectedPeripheral.state == CBPeripheralStateConnected;
+}
+
+- (void)tearDownWithEndReason:(NSString *)endReason disconnect:(BOOL)disconnect {
+    if (self.didTearDown) {
+        return;
+    }
+    self.didTearDown = YES;
+
+    NSString *deviceName = self.connectedPeripheral.name ?: @"Device";
+
+    if ([endReason isEqualToString:@"bluetooth_disabled"]) {
+        [self.activityLogHelper logBluetoothDisabled];
+    } else if (disconnect && [self isPeripheralCurrentlyConnected]) {
+        [self.activityLogHelper logDemoStoppedWithDeviceName:deviceName];
+        [self disconnectPeripheral];
+    }
+
+    [self.activityLogHelper endSessionWithReason:endReason];
+}
+
+- (void)exitDemoFromUserBackAction {
+    self.isExitingIntentionally = YES;
+
+    NSString *deviceName = self.connectedPeripheral.name ?: @"Device";
+    BOOL wasConnected = [self isPeripheralCurrentlyConnected];
+    __weak typeof(self) weakSelf = self;
+    UIViewController *demoHome = [self demoHomeViewController];
+
+    if (wasConnected) {
+        [SVProgressHUD showErrorWithStatus:@"Disconnecting Connected Device..."];
+    }
+
+    [self tearDownWithEndReason:@"user_exit" disconnect:YES];
+
+    void (^finishExit)(void) = ^{
+        [SVProgressHUD dismiss];
+        if (wasConnected && demoHome != nil) {
+            NSString *message = [NSString stringWithFormat:@"%@ disconnected.", deviceName];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [demoHome showToastWithMessage:message
+                                     toastType:ToastTypeDisconnectionError
+                                    completion:^{}];
+            });
+        }
+    };
+
+    if (wasConnected) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [weakSelf popToDemoHome];
+            finishExit();
+        });
+    } else {
+        [self popToDemoHome];
+        finishExit();
+    }
+}
+
+- (void)leftAlignedTitleBackAction {
+    [self exitDemoFromUserBackAction];
+}
+
+- (UIViewController *)demoHomeViewController {
+    for (UIViewController *viewController in self.navigationController.viewControllers) {
+        if ([viewController isKindOfClass:[SILAppSelectionViewController class]]) {
+            return viewController;
+        }
+    }
+    return nil;
+}
+
+- (void)handleUnexpectedDeviceDisconnect {
+    if (self.didTearDown || self.isExitingIntentionally) {
+        return;
+    }
+
+    [self.activityLogHelper logDisconnected];
+    [self tearDownWithEndReason:@"device_disconnected" disconnect:NO];
+    [self disconnectPeripheral];
+    [self popToDemoHome];
+}
+
+- (void)popToDemoHome {
+    UINavigationController *navigationController = self.navigationController;
+    if (navigationController == nil) {
+        return;
+    }
+
+    UIViewController *demoHome = [self demoHomeViewController];
+    if (demoHome != nil) {
+        [navigationController popToViewController:demoHome animated:YES];
+        return;
+    }
+
+    NSUInteger selfIndex = [navigationController.viewControllers indexOfObject:self];
+    if (selfIndex != NSNotFound && selfIndex > 0) {
+        [navigationController popToViewController:navigationController.viewControllers[selfIndex - 1] animated:YES];
+    } else {
+        [navigationController popViewControllerAnimated:YES];
+    }
 }
 
 #pragma mark - UIViewController
@@ -258,9 +386,17 @@ NSString * const SILLockEventOff = @"Unlock";
     isDMPZigbee = discoveredPeripheral.isDMPConnectedDeviceZigbee;
     isDMPSideWalk = discoveredPeripheral.isDMPConnectedDeviceSidewalk;
     isDMPAWSIoT = discoveredPeripheral.isDMPConnectedDeviceAWSIoT;
+
+    self.activityLogHelper = [[SILConnectedDeviceActivityLogHelper alloc] init];
+    [self.activityLogHelper configureFromDiscoveredPeripheral:discoveredPeripheral];
+    [self.activityLogHelper startSession];
+    if (self.enteredFromWifiCommissioning) {
+        [self.activityLogHelper logWifiCommissioningCompletedWithAccessPointName:self.wifiCommissioningAccessPointName];
+    }
+    [self.activityLogHelper logDemoStartedWithDeviceName:self.connectedPeripheral.name ?: @"Unknown"];
+
     UITapGestureRecognizer *tapGesture = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(didTapLightStateImageView)];
     tapGesture.numberOfTapsRequired = 1;
-    tapGesture.delegate = self;
     [self.lightStateImageView addGestureRecognizer:tapGesture];
     self.lightStateImageView.userInteractionEnabled = YES;
     
@@ -284,6 +420,12 @@ NSString * const SILLockEventOff = @"Unlock";
         NSDictionary *options = @{CBCentralManagerOptionShowPowerAlertKey: @NO};
         self.bluetoothManager = [[CBCentralManager alloc] initWithDelegate: self queue:nil options:options];
     }
+
+    [self setupActivityLogBarButton];
+}
+
+- (void)dealloc {
+    [self stopObservingCentralManagerNotifications];
 }
 
 - (void)viewDidLayoutSubviews {
@@ -296,17 +438,16 @@ NSString * const SILLockEventOff = @"Unlock";
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
-    [self preparePeripheral];
     [self observeCentralManagerNotifications];
+    [self preparePeripheral];
     self.navigationController.interactivePopGestureRecognizer.delegate = self;
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
-    if (isConnected) {
-        [self disconnectPeripheral];
+    if ([self isMovingFromParentViewController] || [self isBeingDismissed]) {
+        [self tearDownWithEndReason:@"user_exit" disconnect:YES];
     }
-    [self stopObservingCentralManagerNotifications];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -324,22 +465,38 @@ NSString * const SILLockEventOff = @"Unlock";
 
 - (void)observeCentralManagerNotifications {
     [self stopObservingCentralManagerNotifications];
-    
+
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(handleCentralManagerNotification:)
+                                             selector:@selector(handleCentralManagerDisconnectNotification:)
                                                  name:SILCentralManagerDidDisconnectPeripheralNotification
-                                               object:self.centralManager];
+                                               object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(handleThunderboardDeviceDisconnectNotification:)
+                                                 name:@"thunderboardDviceDisconnect"
+                                               object:nil];
 }
 
 - (void)stopObservingCentralManagerNotifications {
     [[NSNotificationCenter defaultCenter] removeObserver:self
                                                     name:SILCentralManagerDidDisconnectPeripheralNotification
-                                                  object:self.centralManager];
+                                                  object:nil];
+    [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                    name:@"thunderboardDviceDisconnect"
+                                                  object:nil];
 }
 
-- (void)handleCentralManagerNotification:(NSNotification *)notification {
-    [self disconnectPeripheral];
-    [self.navigationController popViewControllerAnimated:YES];
+- (void)handleCentralManagerDisconnectNotification:(NSNotification *)notification {
+    CBPeripheral *disconnectedPeripheral = notification.userInfo[SILCentralManagerPeripheralKey];
+    if (disconnectedPeripheral != nil &&
+        self.connectedPeripheral != nil &&
+        ![disconnectedPeripheral.identifier isEqual:self.connectedPeripheral.identifier]) {
+        return;
+    }
+    [self handleUnexpectedDeviceDisconnect];
+}
+
+- (void)handleThunderboardDeviceDisconnectNotification:(NSNotification *)notification {
+    [self handleUnexpectedDeviceDisconnect];
 }
 
 #pragma mark - Bluetooth
@@ -348,16 +505,19 @@ NSString * const SILLockEventOff = @"Unlock";
     if ([self.connectedPeripheral state] == CBPeripheralStateConnected) {
         isConnected = YES;
         self.connectedPeripheral.delegate = self;
+        [self.activityLogHelper logConnectedWithDeviceName:self.connectedPeripheral.name ?: @"Unknown"];
         if ([self.connectedPeripheral services].count > 0) {
-            //[self discoverPeripheralCharacteristicsForServices];
             if (isDMPAWSIoT) {
                 NSLog(@"connectedPeripheral services ==== %@", self.centralManager.serviceUUIDs);
+                [self.activityLogHelper logDiscoverServicesRequest];
                 [self.connectedPeripheral discoverServices:self.centralManager.serviceUUIDs];
             }else{
+                [self.activityLogHelper logDiscoverCharacteristicsRequestWithServices:self.connectedPeripheral.services];
                 [self discoverPeripheralCharacteristicsForServices];
             }
         } else {
             NSLog(@"connectedPeripheral services ==== %@", self.centralManager.serviceUUIDs);
+            [self.activityLogHelper logDiscoverServicesRequest];
             [self.connectedPeripheral discoverServices:self.centralManager.serviceUUIDs];
         }
     } else if ([self.connectedPeripheral state] == CBPeripheralStateDisconnected) {
@@ -369,14 +529,25 @@ NSString * const SILLockEventOff = @"Unlock";
 }
 
 - (void)disconnectPeripheral {
+    CBPeripheral *peripheral = self.connectedPeripheral;
     isConnected = NO;
-    self.connectedPeripheral = nil;
-    self.connectedPeripheral.delegate = nil;
-    
+
     [self stopObservingCentralManagerNotifications];
-    [self.connectedPeripheral setNotifyValue:NO forCharacteristic:switchSourceCharacteristic];
-    [self.connectedPeripheral setNotifyValue:NO forCharacteristic:lightStateCharacteristic];
-    [self.connectedPeripheral setNotifyValue:NO forCharacteristic:sourceAddressCharacteristic];
+
+    if (peripheral != nil) {
+        if (switchSourceCharacteristic != nil) {
+            [peripheral setNotifyValue:NO forCharacteristic:switchSourceCharacteristic];
+        }
+        if (lightStateCharacteristic != nil) {
+            [peripheral setNotifyValue:NO forCharacteristic:lightStateCharacteristic];
+        }
+        if (sourceAddressCharacteristic != nil) {
+            [peripheral setNotifyValue:NO forCharacteristic:sourceAddressCharacteristic];
+        }
+        peripheral.delegate = nil;
+    }
+
+    self.connectedPeripheral = nil;
     [self.centralManager disconnectConnectedPeripheral];
 }
 
@@ -396,7 +567,7 @@ NSString * const SILLockEventOff = @"Unlock";
 - (void) showAlert: (NSString *) stateString {
     UIAlertAction* okButton = [UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault
                                 handler:^(UIAlertAction * action) {
-                                    [self.navigationController popViewControllerAnimated:YES];
+                                    [self popToDemoHome];
                                 }];
 
     UIAlertController * alert = [UIAlertController alertControllerWithTitle:@"Bluetooth Disabled" message:stateString preferredStyle:UIAlertControllerStyleAlert];
@@ -406,6 +577,8 @@ NSString * const SILLockEventOff = @"Unlock";
 
 - (void)centralManagerDidUpdateState:(CBCentralManager *)central {
     if (central.state == CBManagerStatePoweredOff) {
+        [self tearDownWithEndReason:@"bluetooth_disabled" disconnect:NO];
+        [self disconnectPeripheral];
         [self showAlert:@"You will be redirected to the home screen. Turn on Bluetoooth to use Connected Lighting"];
     }
 }
@@ -413,8 +586,10 @@ NSString * const SILLockEventOff = @"Unlock";
 #pragma mark - CBPeripheralDelegate
 
 - (void)peripheral:(CBPeripheral *)peripheral didDiscoverServices:(NSError *)error {
+    [self.activityLogHelper peripheral:peripheral didDiscoverServices:error];
     if (!error) {
         NSLog(@"didDiscoverService: %@", [peripheral services]);
+        [self.activityLogHelper logDiscoverCharacteristicsRequestWithServices:peripheral.services];
         [self discoverPeripheralCharacteristicsForServices];
     } else {
         NSLog(@"didDiscoverServices error: %@", error);
@@ -422,6 +597,7 @@ NSString * const SILLockEventOff = @"Unlock";
 }
 
 - (void)peripheral:(CBPeripheral *)peripheral didDiscoverCharacteristicsForService:(CBService *)service error:(NSError *)error {
+    [self.activityLogHelper peripheral:peripheral didDiscoverCharacteristicsForService:service error:error];
     if (!error) {
         NSLog(@"didDiscoverCharacteristicsForService: %@ characteristics: %@", [peripheral services], service.characteristics);
         for (CBCharacteristic *characteristic in service.characteristics) {
@@ -432,6 +608,7 @@ NSString * const SILLockEventOff = @"Unlock";
             } else if ([characteristic.UUID isEqual:[CBUUID UUIDWithString:SILCharacteristicNumberDMPSourceAddress]]) {
                 sourceAddressCharacteristic = characteristic;
             }
+            [self.activityLogHelper logReadRequestForCharacteristic:characteristic];
             [peripheral readValueForCharacteristic:characteristic];
             [peripheral setNotifyValue:YES forCharacteristic:characteristic];
         }
@@ -441,6 +618,7 @@ NSString * const SILLockEventOff = @"Unlock";
 }
 
 - (void)peripheral:(CBPeripheral *)peripheral didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic error:(NSError *)error {
+    [self.activityLogHelper peripheral:peripheral didUpdateValueForCharacteristic:characteristic error:error];
     if (!error) {
         if ([characteristic.UUID isEqual:[CBUUID UUIDWithString:SILCharacteristicNumberDMPLightState]]) {
             NSLog(@"peripheral; didUpdateValueForLightStateCharacteristic: %@", [characteristic value]);
@@ -458,7 +636,24 @@ NSString * const SILLockEventOff = @"Unlock";
 }
 
 - (void)peripheral:(CBPeripheral *)peripheral didWriteValueForCharacteristic:(CBCharacteristic *)characteristic error:(nullable NSError *)error{
+    [self.activityLogHelper peripheral:peripheral didWriteValueForCharacteristic:characteristic error:error];
     NSLog(@"Write error: %@", error);
+}
+
+- (void)peripheral:(CBPeripheral *)peripheral didUpdateNotificationStateForCharacteristic:(CBCharacteristic *)characteristic error:(NSError *)error {
+    [self.activityLogHelper peripheral:peripheral didUpdateNotificationStateForCharacteristic:characteristic error:error];
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
+    if (gestureRecognizer == self.navigationController.interactivePopGestureRecognizer) {
+        // Activity Log is pushed on top — allow a normal pop without tearing down the demo.
+        if (self.navigationController.topViewController != self) {
+            return YES;
+        }
+        [self exitDemoFromUserBackAction];
+        return YES;
+    }
+    return NO;
 }
 
 @end

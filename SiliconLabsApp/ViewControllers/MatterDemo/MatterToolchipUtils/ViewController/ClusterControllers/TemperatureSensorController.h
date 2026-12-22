@@ -8,11 +8,17 @@
 
 #import <UIKit/UIKit.h>
 #import <SVProgressHUD/SVProgressHUD.h>
+@class SILMatterActivityLogHelper;
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TemperatureSensorController : UIViewController
 @property (strong, nonatomic) NSNumber * nodeId;
 @property (strong, nonatomic) NSNumber * endPoint;
+
+@property (copy, nonatomic, nullable) NSString *deviceName;
+@property (copy, nonatomic, nullable) NSString *deviceType;
+@property (copy, nonatomic, nullable) NSString *commissioningTransport;
+@property (nonatomic, strong, nullable) SILMatterActivityLogHelper *activityLogHelper;
 @property (weak, nonatomic) IBOutlet UILabel *temperatureLbl;
 @property (weak, nonatomic) IBOutlet UILabel *deviceCurrentStatusLabel;
 @end

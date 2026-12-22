@@ -78,7 +78,6 @@
 		07BBA75F1BD687CC00C2B07E /* SILBluetoothBitFieldModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 07BBA75E1BD687CC00C2B07E /* SILBluetoothBitFieldModel.m */; };
 		07BBA7621BD688D300C2B07E /* SILBluetoothEnumerationModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 07BBA7611BD688D300C2B07E /* SILBluetoothEnumerationModel.m */; };
 		07BBA7651BD68AB300C2B07E /* SILBluetoothFieldModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 07BBA7641BD68AB300C2B07E /* SILBluetoothFieldModel.m */; };
-		093E603E57F95A255C3E212A /* Pods_BlueGeckoTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FD3B93A9EE6ACD819FECEADE /* Pods_BlueGeckoTests.framework */; };
 		0C08FD5820CB1CA90016CABC /* SILConnectedLightingViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0C39082E1FA8AC7A00934AD1 /* SILConnectedLightingViewController.m */; };
 		0C2FCB031F9A542300F4F259 /* SILBluetoothFieldModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 07BBA7641BD68AB300C2B07E /* SILBluetoothFieldModel.m */; };
 		0C2FCB051F9A542300F4F259 /* SILOTAUICoordinator.m in Sources */ = {isa = PBXBuildFile; fileRef = 491ADCBA1E71EEA300AC2E69 /* SILOTAUICoordinator.m */; };
@@ -763,16 +762,13 @@
 		2EE8A4472CC7B6F800789115 /* TLSCertificate.p12 in Resources */ = {isa = PBXBuildFile; fileRef = 2EE8A4452CC7B6F800789115 /* TLSCertificate.p12 */; };
 		2EE8A44E2CC7E5D500789115 /* TLS_Tx.m in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A44D2CC7E5D500789115 /* TLS_Tx.m */; };
 		2EE8A44F2CC7E5D500789115 /* TLS_Tx.m in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A44D2CC7E5D500789115 /* TLS_Tx.m */; };
-		2EE8A4512CC7E5D500789115 /* TLS_Tx.m in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A44D2CC7E5D500789115 /* TLS_Tx.m */; };
 		2EE8A4552CC7FC0900789115 /* SIL_TLS_Tx_Helper.xib in Resources */ = {isa = PBXBuildFile; fileRef = 2EE8A4522CC7FC0900789115 /* SIL_TLS_Tx_Helper.xib */; };
 		2EE8A4562CC7FC0900789115 /* SIL_TLS_Tx_Helper.xib in Resources */ = {isa = PBXBuildFile; fileRef = 2EE8A4522CC7FC0900789115 /* SIL_TLS_Tx_Helper.xib */; };
 		2EE8A4582CC7FC0900789115 /* SIL_TLS_Tx_Helper.xib in Resources */ = {isa = PBXBuildFile; fileRef = 2EE8A4522CC7FC0900789115 /* SIL_TLS_Tx_Helper.xib */; };
 		2EE8A4592CC7FC0900789115 /* SIL_TLS_Tx_ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A4532CC7FC0900789115 /* SIL_TLS_Tx_ViewController.swift */; };
 		2EE8A45A2CC7FC0900789115 /* SIL_TLS_Tx_ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A4532CC7FC0900789115 /* SIL_TLS_Tx_ViewController.swift */; };
-		2EE8A45C2CC7FC0900789115 /* SIL_TLS_Tx_ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A4532CC7FC0900789115 /* SIL_TLS_Tx_ViewController.swift */; };
 		2EE8A45D2CC7FC0900789115 /* SIL_TLS_Tx_Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A4542CC7FC0900789115 /* SIL_TLS_Tx_Helper.swift */; };
 		2EE8A45E2CC7FC0900789115 /* SIL_TLS_Tx_Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A4542CC7FC0900789115 /* SIL_TLS_Tx_Helper.swift */; };
-		2EE8A4602CC7FC0900789115 /* SIL_TLS_Tx_Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE8A4542CC7FC0900789115 /* SIL_TLS_Tx_Helper.swift */; };
 		2EF2AF9E2C65F3B100C34902 /* SILTCPServerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF2AF9D2C65F3B100C34902 /* SILTCPServerViewController.swift */; };
 		2EF2AFA02C65F3F000C34902 /* SILThroughputMainScreenVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF2AF9F2C65F3F000C34902 /* SILThroughputMainScreenVC.swift */; };
 		2EF2AFA32C65F65600C34902 /* SILTCPServerHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF2AFA12C65F65600C34902 /* SILTCPServerHelper.swift */; };
@@ -859,6 +855,8 @@
 		43D9340F2D6678E500D493FF /* SILAWSIoTLEDController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D9340E2D6678E500D493FF /* SILAWSIoTLEDController.swift */; };
 		43D934112D6709D400D493FF /* TextFieldExtention.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D934102D6709D400D493FF /* TextFieldExtention.swift */; };
 		43D9341F2D81873A00D493FF /* SILAWSIoTMotionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D9341E2D81873A00D493FF /* SILAWSIoTMotionViewModel.swift */; };
+		43EE9D09306299B000ACEFA3 /* GATTReliabilityEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43EE9D07306299B000ACEFA3 /* GATTReliabilityEngine.swift */; };
+		43EE9D0A306299B000ACEFA3 /* GATTReliabilityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43EE9D08306299B000ACEFA3 /* GATTReliabilityView.swift */; };
 		491ADCBB1E71EEA300AC2E69 /* SILOTAUICoordinator.m in Sources */ = {isa = PBXBuildFile; fileRef = 491ADCBA1E71EEA300AC2E69 /* SILOTAUICoordinator.m */; };
 		491ADCBF1E72E58300AC2E69 /* SILOTASetupViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 491ADCBD1E72E58300AC2E69 /* SILOTASetupViewController.m */; };
 		491ADCC01E72E58300AC2E69 /* SILOTASetupViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 491ADCBE1E72E58300AC2E69 /* SILOTASetupViewController.xib */; };
@@ -915,6 +913,7 @@
 		4D9E26212212BFB200617DBA /* SILRangeTestBoardFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9E261F2212BFB100617DBA /* SILRangeTestBoardFeatures.swift */; };
 		4D9E26252212CA7000617DBA /* SILRangeTestBoardInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9E26242212CA7000617DBA /* SILRangeTestBoardInfo.swift */; };
 		4D9E26262212CA7000617DBA /* SILRangeTestBoardInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9E26242212CA7000617DBA /* SILRangeTestBoardInfo.swift */; };
+		540293FC5C8F40A9A8587545 /* SILDemoActivityLogServiceSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70035817C0194A9AB997E47F /* SILDemoActivityLogServiceSpec.swift */; };
 		5A01F00200000000000001 /* Stolzl-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5A01F00100000000000001 /* Stolzl-Bold.ttf */; };
 		5A01F00200000000000002 /* Stolzl-Book.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5A01F00100000000000002 /* Stolzl-Book.ttf */; };
 		5A01F00200000000000003 /* Stolzl-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5A01F00100000000000003 /* Stolzl-Light.ttf */; };
@@ -963,6 +962,7 @@
 		7288C3442E47618F00E91563 /* MandatoryLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7288C3432E47618B00E91563 /* MandatoryLabel.swift */; };
 		7288C3462E476AE300E91563 /* PlaceholderTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7288C3452E476AE000E91563 /* PlaceholderTextView.swift */; };
 		729B0EDB2A99DC050019C33C /* MatterViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 729B0EDA2A99DC050019C33C /* MatterViewModel.swift */; };
+		729C3EB52FF6AB26002116BD /* ActivityLog.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 729C3EB42FF6AB26002116BD /* ActivityLog.storyboard */; };
 		72CA8FCB2ABCBB7B00FE70BA /* CHIPUIViewUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 72CA8FC52ABCBB7B00FE70BA /* CHIPUIViewUtils.m */; };
 		72CA8FCC2ABCBB7B00FE70BA /* FabricKeys.m in Sources */ = {isa = PBXBuildFile; fileRef = 72CA8FC72ABCBB7B00FE70BA /* FabricKeys.m */; };
 		72CA8FCD2ABCBB7B00FE70BA /* DefaultsUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 72CA8FCA2ABCBB7B00FE70BA /* DefaultsUtils.m */; };
@@ -1068,9 +1068,23 @@
 		80FB2ED127FDA77A00241470 /* SILPeripheralDataFilterHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80FB2ED027FDA77A00241470 /* SILPeripheralDataFilterHelper.swift */; };
 		80FB2ED327FF29CD00241470 /* UIViewController+ShowExportFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80FB2ED227FF29CD00241470 /* UIViewController+ShowExportFiles.swift */; };
 		80FFFFAC27F1FBF7004F139F /* SILRSSIGraphDiscoveredDeviceCellCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80FFFFAB27F1FBF7004F139F /* SILRSSIGraphDiscoveredDeviceCellCollectionViewCell.swift */; };
-		9450946334099D8FAA384ABE /* Pods_BlueGeckoWithHomeKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 84342BE824D4F9248E13114A /* Pods_BlueGeckoWithHomeKit.framework */; };
 		9B44734425137C6100355E0A /* Colours.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9B44734325137C6100355E0A /* Colours.xcassets */; };
 		9B44734525137C6100355E0A /* Colours.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9B44734325137C6100355E0A /* Colours.xcassets */; };
+		A11E51001A6E000000000002 /* SILESLImageOptimizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000001 /* SILESLImageOptimizer.swift */; };
+		A11E51001A6E000000000004 /* SILESLDemoGroupManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000003 /* SILESLDemoGroupManager.swift */; };
+		A11E51001A6E000000000006 /* SILESLAssignTagGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000005 /* SILESLAssignTagGroup.swift */; };
+		A11E51001A6E000000000008 /* SILESLDemoGroupManagerTestSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000007 /* SILESLDemoGroupManagerTestSpec.swift */; };
+		A11E51001A6E00000000000A /* SILESLCommandAssignGroupTestSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000009 /* SILESLCommandAssignGroupTestSpec.swift */; };
+		A11E51001A6E00000000000C /* SILESLTagDecoderTestSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E00000000000B /* SILESLTagDecoderTestSpec.swift */; };
+		A11E51001A6E000000000012 /* SILESLDisplayStateResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000010 /* SILESLDisplayStateResponse.swift */; };
+		A11E51001A6E000000000013 /* SILESLDisplayStateResponseTestSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000011 /* SILESLDisplayStateResponseTestSpec.swift */; };
+		A11E51001A6E000000000021 /* SILESLGattCommandSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000020 /* SILESLGattCommandSession.swift */; };
+		A11E51001A6E000000000031 /* SILESLCommandSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000030 /* SILESLCommandSchedule.swift */; };
+		A11E51001A6E000000000033 /* SILESLCommandScheduleTestSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000032 /* SILESLCommandScheduleTestSpec.swift */; };
+		A11E51001A6E000000000035 /* SILESLCommandSchedulePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000034 /* SILESLCommandSchedulePicker.swift */; };
+		A11E51001A6E000000000041 /* SILESLKnownImagesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000040 /* SILESLKnownImagesStore.swift */; };
+		A11E51001A6E000000000081 /* SILSceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000080 /* SILSceneDelegate.swift */; };
+		A11E51001A6E000000000091 /* SILNavBarChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11E51001A6E000000000090 /* SILNavBarChrome.swift */; };
 		AA000001THEME000000000001 /* ThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001THEME000000000002 /* ThemeManager.swift */; };
 		AA000001THEME000000000003 /* UIColor+AppSemantic.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001THEME000000000004 /* UIColor+AppSemantic.swift */; };
 		AA000001THEME000000000005 /* ThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001THEME000000000002 /* ThemeManager.swift */; };
@@ -1087,6 +1101,85 @@
 		AAA154A81F20F3D8002078B5 /* BrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA154A71F20F3D8002078B5 /* BrowserViewModel.swift */; };
 		AAD9E9321F279A670054C387 /* DebugDeviceFilterViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD9E9311F279A670054C387 /* DebugDeviceFilterViewController.swift */; };
 		AAD9E9341F279B910054C387 /* SILDebugDeviceFilterViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = AAD9E9331F279B910054C387 /* SILDebugDeviceFilterViewController.xib */; };
+		AC710000000000000000B001 /* SILDemoActivityLogEntryEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F001 /* SILDemoActivityLogEntryEntity.swift */; };
+		AC710000000000000000B002 /* SILDemoActivityLogService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F002 /* SILDemoActivityLogService.swift */; };
+		AC710000000000000000B003 /* SILDemoActivityLogViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F003 /* SILDemoActivityLogViewController.swift */; };
+		AC710000000000000000B004 /* SILDemoActivityLogSessionEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F004 /* SILDemoActivityLogSessionEntity.swift */; };
+		AC710000000000000000B005 /* SILDemoActivityLogHistoryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F005 /* SILDemoActivityLogHistoryViewController.swift */; };
+		AC710000000000000000B006 /* SILDemoLogTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F006 /* SILDemoLogTypes.swift */; };
+		AC710000000000000000B007 /* SILDemoLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F007 /* SILDemoLogger.swift */; };
+		AC710000000000000000B008 /* SILBlinkyDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F008 /* SILBlinkyDemoConfiguration.swift */; };
+		AC710000000000000000B009 /* SILDemoActivityLogSessionCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F009 /* SILDemoActivityLogSessionCell.swift */; };
+		AC710000000000000000B00A /* SILHealthThermometerDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F00A /* SILHealthThermometerDemoConfiguration.swift */; };
+		AC710000000000000000B00B /* SILHealthThermometerActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F00B /* SILHealthThermometerActivityLogHelper.swift */; };
+		AC710000000000000000B00C /* SILConnectedDeviceDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F00C /* SILConnectedDeviceDemoConfiguration.swift */; };
+		AC710000000000000000B00D /* SILConnectedDeviceActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F00D /* SILConnectedDeviceActivityLogHelper.swift */; };
+		AC710000000000000000B00E /* SILThroughputDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F00E /* SILThroughputDemoConfiguration.swift */; };
+		AC710000000000000000B00F /* SILThroughputActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F00F /* SILThroughputActivityLogHelper.swift */; };
+		AC710000000000000000B010 /* SILGATTReliabilityDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F010 /* SILGATTReliabilityDemoConfiguration.swift */; };
+		AC710000000000000000B011 /* SILGATTReliabilityActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC710000000000000000F011 /* SILGATTReliabilityActivityLogHelper.swift */; };
+		AC720000000000000000B010 /* SILRangeTestDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC720000000000000000F010 /* SILRangeTestDemoConfiguration.swift */; };
+		AC720000000000000000B011 /* SILRangeTestActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC720000000000000000F011 /* SILRangeTestActivityLogHelper.swift */; };
+		AC720000000000000000B012 /* SILRangeTestActivityLogViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC720000000000000000F012 /* SILRangeTestActivityLogViewController.swift */; };
+		AC730000000000000000B013 /* SILMotionDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC730000000000000000F013 /* SILMotionDemoConfiguration.swift */; };
+		AC730000000000000000B014 /* SILMotionActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC730000000000000000F014 /* SILMotionActivityLogHelper.swift */; };
+		AC740000000000000000B010 /* SILESLDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F010 /* SILESLDemoConfiguration.swift */; };
+		AC740000000000000000B011 /* SILESLActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F011 /* SILESLActivityLogHelper.swift */; };
+		AC740000000000000000B012 /* SILESLActivityLogViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F012 /* SILESLActivityLogViewController.swift */; };
+		AC740000000000000000B015 /* SILEnvironmentDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F015 /* SILEnvironmentDemoConfiguration.swift */; };
+		AC740000000000000000B016 /* SILEnvironmentActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F016 /* SILEnvironmentActivityLogHelper.swift */; };
+		AC740000000000000000B019 /* SILWifiCommissioningDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F019 /* SILWifiCommissioningDemoConfiguration.swift */; };
+		AC740000000000000000B01A /* SILWifiCommissioningActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F01A /* SILWifiCommissioningActivityLogHelper.swift */; };
+		AC740000000000000000B01D /* SILIoDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F01D /* SILIoDemoConfiguration.swift */; };
+		AC740000000000000000B01E /* SILIoActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC740000000000000000F01E /* SILIoActivityLogHelper.swift */; };
+		AC750000000000000000B020 /* SILWifiOTADemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC750000000000000000F020 /* SILWifiOTADemoConfiguration.swift */; };
+		AC750000000000000000B021 /* SILWifiOTAActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC750000000000000000F021 /* SILWifiOTAActivityLogHelper.swift */; };
+		AC760000000000000000B030 /* SILWifiProvisioningDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC760000000000000000F030 /* SILWifiProvisioningDemoConfiguration.swift */; };
+		AC760000000000000000B031 /* SILWifiSensorsDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC760000000000000000F031 /* SILWifiSensorsDemoConfiguration.swift */; };
+		AC760000000000000000B032 /* SILWifiSensorsActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC760000000000000000F032 /* SILWifiSensorsActivityLogHelper.swift */; };
+		AC760000000000000000B033 /* SILWifiCommissioningActivityLogging.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC760000000000000000F033 /* SILWifiCommissioningActivityLogging.swift */; };
+		AC770000000000000000B031 /* SILWifiThroughputDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC770000000000000000F031 /* SILWifiThroughputDemoConfiguration.swift */; };
+		AC770000000000000000B032 /* SILWifiThroughputActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC770000000000000000F032 /* SILWifiThroughputActivityLogHelper.swift */; };
+		AC770000000000000000B041 /* SILWifiProvisioningActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC770000000000000000F041 /* SILWifiProvisioningActivityLogHelper.swift */; };
+		AC780000000000000000B050 /* SILAWSIoTDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC780000000000000000F050 /* SILAWSIoTDemoConfiguration.swift */; };
+		AC780000000000000000B051 /* SILAWSIoTActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC780000000000000000F051 /* SILAWSIoTActivityLogHelper.swift */; };
+		AC790000000000000000B060 /* SILSmartLockDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC790000000000000000F060 /* SILSmartLockDemoConfiguration.swift */; };
+		AC790000000000000000B061 /* SILSmartLockActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC790000000000000000F061 /* SILSmartLockActivityLogHelper.swift */; };
+		AC790100000000000000B070 /* SILMatterDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC790100000000000000F070 /* SILMatterDemoConfiguration.swift */; };
+		AC790100000000000000B071 /* SILMatterActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC790100000000000000F071 /* SILMatterActivityLogHelper.swift */; };
+		AC790100000000000000B072 /* SILMatterClusterActivityLogSupport.m in Sources */ = {isa = PBXBuildFile; fileRef = AC790100000000000000F073 /* SILMatterClusterActivityLogSupport.m */; };
+		ACB00100000000000000B001 /* SILBrowserDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB00100000000000000F001 /* SILBrowserDemoConfiguration.swift */; };
+		ACB00100000000000000B002 /* SILBrowserActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB00100000000000000F002 /* SILBrowserActivityLogHelper.swift */; };
+		ACEF0000000000000000B001 /* SILFindMyAdvertisementDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACEF0000000000000000F001 /* SILFindMyAdvertisementDecoder.swift */; };
+		ACEF0000000000000000B002 /* SILFindMyProbeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACEF0000000000000000F002 /* SILFindMyProbeManager.swift */; };
+		ACEH0000000000000000B001 /* SILEnergyHarvestingDemoConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACEH0000000000000000F001 /* SILEnergyHarvestingDemoConfiguration.swift */; };
+		ACEH0000000000000000B002 /* SILEnergyHarvestingActivityLogHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACEH0000000000000000F002 /* SILEnergyHarvestingActivityLogHelper.swift */; };
+		B7FC29BBD685DA8C2F0D9A49 /* Pods_BlueGeckoWithHomeKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 218EC7B143ED0D5A4652A423 /* Pods_BlueGeckoWithHomeKit.framework */; };
+		CBAP00000000000000000064 /* CentralBLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000001 /* CentralBLEManager.swift */; };
+		CBAP00000000000000000065 /* PeripheralBLEManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000002 /* PeripheralBLEManager.swift */; };
+		CBAP00000000000000000066 /* CBAPCertificateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000003 /* CBAPCertificateManager.swift */; };
+		CBAP00000000000000000067 /* CBAPSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000004 /* CBAPSession.swift */; };
+		CBAP00000000000000000068 /* CBAPGatt.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000005 /* CBAPGatt.swift */; };
+		CBAP00000000000000000069 /* CertificateItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000006 /* CertificateItem.swift */; };
+		CBAP0000000000000000006A /* LogMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000007 /* LogMessage.swift */; };
+		CBAP0000000000000000006B /* CertificatePersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000008 /* CertificatePersistence.swift */; };
+		CBAP0000000000000000006C /* CertificateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000009 /* CertificateStore.swift */; };
+		CBAP0000000000000000006D /* CertificateViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP0000000000000000000A /* CertificateViewModel.swift */; };
+		CBAP0000000000000000006E /* MainViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP0000000000000000000B /* MainViewModel.swift */; };
+		CBAP0000000000000000006F /* CBAPDemoHostingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP0000000000000000000C /* CBAPDemoHostingController.swift */; };
+		CBAP00000000000000000070 /* CBAPUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP0000000000000000000D /* CBAPUI.swift */; };
+		CBAP00000000000000000071 /* CertificateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP0000000000000000000E /* CertificateView.swift */; };
+		CBAP00000000000000000072 /* DevicePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP0000000000000000000F /* DevicePickerView.swift */; };
+		CBAP00000000000000000073 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000010 /* HomeView.swift */; };
+		CBAP00000000000000000074 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000011 /* MainTabView.swift */; };
+		CBAP00000000000000000075 /* CBAPBondStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000012 /* CBAPBondStore.swift */; };
+		CBAP00000000000000000076 /* SILCBAPActivityLogViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000013 /* SILCBAPActivityLogViewController.swift */; };
+		CBAP00000000000000000080 /* 01_root_certificate.pem in Resources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000020 /* 01_root_certificate.pem */; };
+		CBAP00000000000000000081 /* 02_factory_certificate.pem in Resources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000021 /* 02_factory_certificate.pem */; };
+		CBAP00000000000000000082 /* 03_batch_certificate.pem in Resources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000022 /* 03_batch_certificate.pem */; };
+		CBAP00000000000000000083 /* 04_device_certificate.pem in Resources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000023 /* 04_device_certificate.pem */; };
+		CBAP00000000000000000084 /* 05_device_private_key.pem in Resources */ = {isa = PBXBuildFile; fileRef = CBAP00000000000000000024 /* 05_device_private_key.pem */; };
+		D73C4A29D6A509FFF8EC0625 /* Pods_BlueGeckoTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 792DDA533EA4DB757A6F43EF /* Pods_BlueGeckoTests.framework */; };
 		DC4E508E1E92E507004FD829 /* SILOTAHUDPeripheralViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = DC4E508D1E92E507004FD829 /* SILOTAHUDPeripheralViewModel.m */; };
 		DCB431111E8315CE00EE94F0 /* SILOTAHUDView.m in Sources */ = {isa = PBXBuildFile; fileRef = DCB431101E8315CE00EE94F0 /* SILOTAHUDView.m */; };
 		DCB431131E8315EF00EE94F0 /* SILOTAHUDView.xib in Resources */ = {isa = PBXBuildFile; fileRef = DCB431121E8315EF00EE94F0 /* SILOTAHUDView.xib */; };
@@ -1122,8 +1215,8 @@
 		E6CDEB3F1A69911D00AC7B33 /* SILTemperatureMeasurement.m in Sources */ = {isa = PBXBuildFile; fileRef = E6CDEB3E1A69911D00AC7B33 /* SILTemperatureMeasurement.m */; };
 		E6CFEB271A686DC000F216AB /* SILHealthThermometerAppViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = E6CFEB261A686DC000F216AB /* SILHealthThermometerAppViewController.m */; };
 		E6D45D361A6EA74C002D9EC4 /* CoreLocation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E6D45D351A6EA74C002D9EC4 /* CoreLocation.framework */; };
+		EFF79D0CE23CEB4A739E2D4E /* Pods_BlueGecko.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5FE234E4AC1846E93B82EA2D /* Pods_BlueGecko.framework */; };
 		F4B26B5752E11D2FE0A21ACD /* UIButton+SILMatterStyle.m in Sources */ = {isa = PBXBuildFile; fileRef = 01A5809A0905CD129B5632E7 /* UIButton+SILMatterStyle.m */; };
-		FCFE74AF68F9F5BE332F46B6 /* Pods_BlueGecko.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71F25116C7DF08741307B3E0 /* Pods_BlueGecko.framework */; };
 		FE05894C29434573002F3BFE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE05894B29434573002F3BFE /* SettingsView.swift */; };
 		FE075BBE28C3E13E00382903 /* HexStringConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE075BBD28C3E13E00382903 /* HexStringConverter.swift */; };
 		FE075BC028C5F9D000382903 /* BinaryFloatConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE075BBF28C5F9D000382903 /* BinaryFloatConverter.swift */; };
@@ -1204,7 +1297,6 @@
 		04B1F49327DF74DA0083CB3C /* RSSIGraphYAxisRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSSIGraphYAxisRenderer.swift; sourceTree = "<group>"; };
 		04B1F49527DF76B40083CB3C /* RSSIGraphXAxisRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSSIGraphXAxisRenderer.swift; sourceTree = "<group>"; };
 		04BF9B9E2861247C00876D00 /* MainNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainNavigationView.swift; sourceTree = "<group>"; };
-		06CC32BDFF67F87AF59FFD4D /* Pods-BlueGeckoWithHomeKit.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoWithHomeKit.debug.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGeckoWithHomeKit/Pods-BlueGeckoWithHomeKit.debug.xcconfig"; sourceTree = "<group>"; };
 		070167481BE2B5B70075F005 /* SILBitFieldFieldModel.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILBitFieldFieldModel.h; sourceTree = "<group>"; };
 		070167491BE2B5B70075F005 /* SILBitFieldFieldModel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SILBitFieldFieldModel.m; sourceTree = "<group>"; };
 		0702AB2A1BDFEE35009527B0 /* SILCharacteristicFieldValueResolver.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILCharacteristicFieldValueResolver.h; sourceTree = "<group>"; };
@@ -1215,7 +1307,6 @@
 		0702AB361BE179EE009527B0 /* SILDebugCharacteristicToggleFieldTableViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILDebugCharacteristicToggleFieldTableViewCell.m; path = DebugApp/ServicesTable/SILDebugCharacteristicToggleFieldTableViewCell.m; sourceTree = "<group>"; };
 		0702AB3A1BE1844E009527B0 /* SILDebugCharacteristicEnumerationFieldTableViewCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = SILDebugCharacteristicEnumerationFieldTableViewCell.h; path = DebugApp/ServicesTable/SILDebugCharacteristicEnumerationFieldTableViewCell.h; sourceTree = "<group>"; };
 		0702AB3B1BE1844E009527B0 /* SILDebugCharacteristicEnumerationFieldTableViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILDebugCharacteristicEnumerationFieldTableViewCell.m; path = DebugApp/ServicesTable/SILDebugCharacteristicEnumerationFieldTableViewCell.m; sourceTree = "<group>"; };
-		070E794C717D970F0A0892C4 /* Pods-SiliconLabsAppWithoutHomeKit Dev.debug-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppWithoutHomeKit Dev.debug-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppWithoutHomeKit Dev/Pods-SiliconLabsAppWithoutHomeKit Dev.debug-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
 		07140FA01BFD80E8001CD217 /* SILBeaconRegistryEntryCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = SILBeaconRegistryEntryCell.xib; path = RetailBeacon/SILBeaconRegistryEntryCell.xib; sourceTree = "<group>"; };
 		074691421BFE21A7000D6839 /* UITableViewCell+SILHelpers.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "UITableViewCell+SILHelpers.h"; sourceTree = "<group>"; };
 		074691431BFE21A7000D6839 /* UITableViewCell+SILHelpers.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "UITableViewCell+SILHelpers.m"; sourceTree = "<group>"; };
@@ -1281,7 +1372,7 @@
 		07B8A8CA1BCD6E3B001948C1 /* SILDebugCharacteristicTableViewCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = SILDebugCharacteristicTableViewCell.h; path = DebugApp/ServicesTable/SILDebugCharacteristicTableViewCell.h; sourceTree = "<group>"; };
 		07B8A8CB1BCD6E3B001948C1 /* SILDebugCharacteristicTableViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILDebugCharacteristicTableViewCell.m; path = DebugApp/ServicesTable/SILDebugCharacteristicTableViewCell.m; sourceTree = "<group>"; };
 		07B8A8CC1BCD6E3B001948C1 /* SILDebugServicesViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = SILDebugServicesViewController.h; path = DebugApp/ServicesTable/SILDebugServicesViewController.h; sourceTree = "<group>"; };
-		07B8A8CD1BCD6E3B001948C1 /* SILDebugServicesViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; lineEnding = 0; name = SILDebugServicesViewController.m; path = DebugApp/ServicesTable/SILDebugServicesViewController.m; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.objc; };
+		07B8A8CD1BCD6E3B001948C1 /* SILDebugServicesViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; lineEnding = 0; name = SILDebugServicesViewController.m; path = DebugApp/ServicesTable/SILDebugServicesViewController.m; sourceTree = "<group>"; };
 		07B8A8CE1BCD6E3B001948C1 /* SILDebugServiceTableViewCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = SILDebugServiceTableViewCell.h; path = DebugApp/ServicesTable/SILDebugServiceTableViewCell.h; sourceTree = "<group>"; };
 		07B8A8CF1BCD6E3B001948C1 /* SILDebugServiceTableViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILDebugServiceTableViewCell.m; path = DebugApp/ServicesTable/SILDebugServiceTableViewCell.m; sourceTree = "<group>"; };
 		07B8A8D01BCD6E3B001948C1 /* SILGenericAttributeTableCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = SILGenericAttributeTableCell.h; path = DebugApp/ServicesTable/SILGenericAttributeTableCell.h; sourceTree = "<group>"; };
@@ -1308,14 +1399,12 @@
 		07BBA7641BD68AB300C2B07E /* SILBluetoothFieldModel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILBluetoothFieldModel.m; path = BluetoothModels/SILBluetoothFieldModel.m; sourceTree = "<group>"; };
 		07F48D5B1BEC0AC500C76F6F /* SILCharacteristicFieldRow.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILCharacteristicFieldRow.h; sourceTree = "<group>"; };
 		07F48D5E1BEC0B1300C76F6F /* SILFieldRequirementEnforcer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILFieldRequirementEnforcer.h; sourceTree = "<group>"; };
-		0B98AA271D57BF6AA89CE5DC /* Pods-Wireless Gecko.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Wireless Gecko.release.xcconfig"; path = "Pods/Target Support Files/Pods-Wireless Gecko/Pods-Wireless Gecko.release.xcconfig"; sourceTree = "<group>"; };
 		0C2FCBDA1F9A542300F4F259 /* BlueGecko.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BlueGecko.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C2FCBDB1F9A542400F4F259 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		0C2FCBE11F9A7F7700F4F259 /* Entitlements.entitlements */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.entitlements; path = Entitlements.entitlements; sourceTree = "<group>"; };
 		0C39082D1FA8AC7A00934AD1 /* SILConnectedLightingViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = SILConnectedLightingViewController.h; path = ConnectedLightingApp/SILConnectedLightingViewController.h; sourceTree = "<group>"; };
 		0C39082E1FA8AC7A00934AD1 /* SILConnectedLightingViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = SILConnectedLightingViewController.m; path = ConnectedLightingApp/SILConnectedLightingViewController.m; sourceTree = "<group>"; };
 		0C744A481FB369FD0016B3C5 /* ExportOptions.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ExportOptions.plist; sourceTree = "<group>"; };
-		0CA91D794559B3C4861B03B4 /* Pods-WirelessGecko.release-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-WirelessGecko.release-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-WirelessGecko/Pods-WirelessGecko.release-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
 		0CB9F1571F9F7DC60089DC65 /* BlueGeckoWithHomeKit.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BlueGeckoWithHomeKit.pch; sourceTree = "<group>"; };
 		0CB9F1581F9F7DE80089DC65 /* BlueGecko.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BlueGecko.pch; sourceTree = "<group>"; };
 		0CC658131F96C3C200953CDC /* SILDeviceSelectionViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = SILDeviceSelectionViewModel.h; path = ../ViewModels/SILDeviceSelectionViewModel.h; sourceTree = "<group>"; };
@@ -1331,7 +1420,6 @@
 		0F8163C020C52386008B98C6 /* SILRangeTestSettingValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILRangeTestSettingValue.swift; sourceTree = "<group>"; };
 		0FD15EB920BD3D0D00ED43BB /* SILRangeTestPeripheral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILRangeTestPeripheral.swift; sourceTree = "<group>"; };
 		0FFDD024210F09A000CFFB5E /* SILRangeTestMovingAverageCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILRangeTestMovingAverageCalculator.swift; sourceTree = "<group>"; };
-		12C24CC1B29409750D9A1CB2 /* Pods_SiliconLabsAppWithoutHomeKit_Dev.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SiliconLabsAppWithoutHomeKit_Dev.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		133D394A2554072B00BFB484 /* SILBaseWireframe+ContextMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SILBaseWireframe+ContextMenu.swift"; sourceTree = "<group>"; };
 		133D39502554089500BFB484 /* SILContextMenuViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILContextMenuViewController.swift; sourceTree = "<group>"; };
 		133D395C2554093900BFB484 /* SILContextMenuStoryboard.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = SILContextMenuStoryboard.storyboard; sourceTree = "<group>"; };
@@ -1341,7 +1429,7 @@
 		1394F95D2566BD4400795E5A /* SILBigButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILBigButton.swift; sourceTree = "<group>"; };
 		13ACBA7E256FA10D00D3EE11 /* SILRangeTestSelectDeviceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILRangeTestSelectDeviceViewController.swift; sourceTree = "<group>"; };
 		13ACBA86256FB1D400D3EE11 /* SILRangeTestAppContainerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILRangeTestAppContainerViewController.swift; sourceTree = "<group>"; };
-		14222593B3D5CABF925418CF /* Pods_SiliconLabsApp_Dev.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SiliconLabsApp_Dev.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		181DC8C5D8EF4EC57FFC8161 /* Pods-BlueGecko.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGecko.debug.xcconfig"; path = "Target Support Files/Pods-BlueGecko/Pods-BlueGecko.debug.xcconfig"; sourceTree = "<group>"; };
 		19AC23CE45AA832127AAE6DD /* SILEncodingPseudoFieldRowModel.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILEncodingPseudoFieldRowModel.h; sourceTree = "<group>"; };
 		19AC2956BD095FCA31424BC0 /* SILEncodingPseudoFieldRowModel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SILEncodingPseudoFieldRowModel.m; sourceTree = "<group>"; };
 		1E0458C52680D26D00D5067D /* SILGattMarkerTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILGattMarkerTest.swift; sourceTree = "<group>"; };
@@ -1859,7 +1947,7 @@
 		205131D9270365A800C27B92 /* ThunderBoardSettings.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThunderBoardSettings.swift; sourceTree = "<group>"; };
 		205131DB270365A800C27B92 /* DispatchBlockHelpers.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DispatchBlockHelpers.swift; sourceTree = "<group>"; };
 		205131DC270365A800C27B92 /* SettingsViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
-		257E756EE6E82EC7E361629D /* Pods-SiliconLabsApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp.debug.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp/Pods-SiliconLabsApp.debug.xcconfig"; sourceTree = "<group>"; };
+		218EC7B143ED0D5A4652A423 /* Pods_BlueGeckoWithHomeKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BlueGeckoWithHomeKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		2E25DA4B2C6213970002C09C /* WifiThroughputStoryboard.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = WifiThroughputStoryboard.storyboard; sourceTree = "<group>"; };
 		2E25DA4E2C6214A00002C09C /* WifiThroughputVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiThroughputVC.swift; sourceTree = "<group>"; };
 		2E25DA502C622EB50002C09C /* TcpClient.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TcpClient.h; sourceTree = "<group>"; };
@@ -1914,9 +2002,6 @@
 		2FD579D5257933DD001D7E9E /* NSObject+SILAssociatedObject.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "NSObject+SILAssociatedObject.h"; sourceTree = "<group>"; };
 		2FD579D6257933DD001D7E9E /* NSObject+SILAssociatedObject.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "NSObject+SILAssociatedObject.m"; sourceTree = "<group>"; };
 		2FD579DC2579352C001D7E9E /* UIViewController+SILContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIViewController+SILContext.swift"; sourceTree = "<group>"; };
-		40F66980CDB9137B6A8DE02E /* Pods-Wireless Gecko.debug-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Wireless Gecko.debug-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-Wireless Gecko/Pods-Wireless Gecko.debug-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		419B3BA27A2361DA1016CF35 /* Pods-SiliconLabsAppTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppTests.debug.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppTests/Pods-SiliconLabsAppTests.debug.xcconfig"; sourceTree = "<group>"; };
-		426AC50AF4550762BDD32A6E /* Pods_SiliconLabsApp.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SiliconLabsApp.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		431015812E8A650F002259F9 /* SILEnergyHarvestingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILEnergyHarvestingViewModel.swift; sourceTree = "<group>"; };
 		431015842E8A6582002259F9 /* SILEHBluetoothManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILEHBluetoothManager.swift; sourceTree = "<group>"; };
 		431015872E8A674B002259F9 /* Data+EHHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Data+EHHelpers.swift"; sourceTree = "<group>"; };
@@ -2000,10 +2085,9 @@
 		43D9340E2D6678E500D493FF /* SILAWSIoTLEDController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILAWSIoTLEDController.swift; sourceTree = "<group>"; };
 		43D934102D6709D400D493FF /* TextFieldExtention.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFieldExtention.swift; sourceTree = "<group>"; };
 		43D9341E2D81873A00D493FF /* SILAWSIoTMotionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILAWSIoTMotionViewModel.swift; sourceTree = "<group>"; };
-		4491900FB788A5F0E74824C6 /* Pods-BlueGecko.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGecko.debug.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGecko/Pods-BlueGecko.debug.xcconfig"; sourceTree = "<group>"; };
-		464771D738590C9BE6DC4FC0 /* Pods-SiliconLabsAppTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppTests.release.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppTests/Pods-SiliconLabsAppTests.release.xcconfig"; sourceTree = "<group>"; };
+		43EE9D07306299B000ACEFA3 /* GATTReliabilityEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GATTReliabilityEngine.swift; sourceTree = "<group>"; };
+		43EE9D08306299B000ACEFA3 /* GATTReliabilityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GATTReliabilityView.swift; sourceTree = "<group>"; };
 		48104573031AF6E51E605255 /* UIButton+SILMatterStyle.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "UIButton+SILMatterStyle.h"; sourceTree = "<group>"; };
-		48633F2056480FFEA1BD8A72 /* Pods-SiliconLabsApp Dev.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp Dev.debug.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp Dev/Pods-SiliconLabsApp Dev.debug.xcconfig"; sourceTree = "<group>"; };
 		491ADCB91E71EEA300AC2E69 /* SILOTAUICoordinator.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILOTAUICoordinator.h; sourceTree = "<group>"; };
 		491ADCBA1E71EEA300AC2E69 /* SILOTAUICoordinator.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SILOTAUICoordinator.m; sourceTree = "<group>"; };
 		491ADCBC1E72E58300AC2E69 /* SILOTASetupViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILOTASetupViewController.h; sourceTree = "<group>"; };
@@ -2073,7 +2157,6 @@
 		4C9EAB5324042EC10023FFB1 /* Roboto-LightItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Roboto-LightItalic.ttf"; sourceTree = "<group>"; };
 		4C9EAB5624042EC20023FFB1 /* Roboto-Light.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Roboto-Light.ttf"; sourceTree = "<group>"; };
 		4C9EAB5824042EC20023FFB1 /* Roboto-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Roboto-Italic.ttf"; sourceTree = "<group>"; };
-		4CA68516D3541CFE58D83A14 /* Pods-SiliconLabsAppWithoutHomeKit.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppWithoutHomeKit.debug.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppWithoutHomeKit/Pods-SiliconLabsAppWithoutHomeKit.debug.xcconfig"; sourceTree = "<group>"; };
 		4CEE629C241276EC00D88354 /* SILCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILCell.swift; sourceTree = "<group>"; };
 		4D6925E6228453B800E7F015 /* Entitlements.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Entitlements.entitlements; sourceTree = "<group>"; };
 		4D6925EB2284549A00E7F015 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -2081,19 +2164,14 @@
 		4D8E8167238C30AE00E7EC35 /* SILCharacteristicFieldValueResolverContext.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SILCharacteristicFieldValueResolverContext.m; sourceTree = "<group>"; };
 		4D9E261F2212BFB100617DBA /* SILRangeTestBoardFeatures.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILRangeTestBoardFeatures.swift; sourceTree = "<group>"; };
 		4D9E26242212CA7000617DBA /* SILRangeTestBoardInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILRangeTestBoardInfo.swift; sourceTree = "<group>"; };
-		53141C6BB0A69CCB49A16AB2 /* Pods_SiliconLabsAppTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SiliconLabsAppTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A01F00100000000000001 /* Stolzl-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Stolzl-Bold.ttf"; sourceTree = "<group>"; };
 		5A01F00100000000000002 /* Stolzl-Book.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Stolzl-Book.ttf"; sourceTree = "<group>"; };
 		5A01F00100000000000003 /* Stolzl-Light.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Stolzl-Light.ttf"; sourceTree = "<group>"; };
 		5A01F00100000000000004 /* Stolzl-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Stolzl-Medium.ttf"; sourceTree = "<group>"; };
 		5A01F00100000000000005 /* Stolzl-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Stolzl-Regular.ttf"; sourceTree = "<group>"; };
 		5A01F00100000000000006 /* Stolzl-Thin.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Stolzl-Thin.ttf"; sourceTree = "<group>"; };
-		5D477CF57EA327218A303591 /* Pods-SiliconLabsAppWithoutHomeKit Dev.release-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppWithoutHomeKit Dev.release-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppWithoutHomeKit Dev/Pods-SiliconLabsAppWithoutHomeKit Dev.release-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		61C2546AB44D8C072A96C83A /* Pods-SiliconLabsAppWithoutHomeKit.debug-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppWithoutHomeKit.debug-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppWithoutHomeKit/Pods-SiliconLabsAppWithoutHomeKit.debug-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		62E0D0F50D4DF9406BE2453B /* Pods-SiliconLabsApp.release-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp.release-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp/Pods-SiliconLabsApp.release-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		63D66014C77760FCDAC6A134 /* Pods-SiliconLabsApp Dev.release-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp Dev.release-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp Dev/Pods-SiliconLabsApp Dev.release-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		6E7E1967C516A49F37A0A7B8 /* Pods_WirelessGecko.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_WirelessGecko.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		71F25116C7DF08741307B3E0 /* Pods_BlueGecko.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BlueGecko.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		5FE234E4AC1846E93B82EA2D /* Pods_BlueGecko.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BlueGecko.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		70035817C0194A9AB997E47F /* SILDemoActivityLogServiceSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILDemoActivityLogServiceSpec.swift; sourceTree = "<group>"; };
 		720FE5742E9684A80044E005 /* EVSEViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EVSEViewController.h; sourceTree = "<group>"; };
 		720FE5752E9684A80044E005 /* EVSEViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EVSEViewController.m; sourceTree = "<group>"; };
 		720FE5772E9686330044E005 /* EVSEModeUtils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EVSEModeUtils.h; sourceTree = "<group>"; };
@@ -2114,7 +2192,6 @@
 		721423912AD69E8B00DC3FA2 /* PlugViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PlugViewController.m; sourceTree = "<group>"; };
 		722383562D55E977004AE776 /* AirQualityViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AirQualityViewController.h; sourceTree = "<group>"; };
 		722383572D55E977004AE776 /* AirQualityViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AirQualityViewController.m; sourceTree = "<group>"; };
-		722F5EF560719504746B876B /* Pods-BlueGecko.release-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGecko.release-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGecko/Pods-BlueGecko.release-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
 		724C0D3B2E4DE9BE00062120 /* SILEnergyHarvesting.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = SILEnergyHarvesting.storyboard; sourceTree = "<group>"; };
 		724C0D3F2E4DEEC600062120 /* SILEnergyHarvestingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILEnergyHarvestingViewController.swift; sourceTree = "<group>"; };
 		725389032F459DB900844AB3 /* DeviceBindingManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DeviceBindingManager.h; sourceTree = "<group>"; };
@@ -2152,6 +2229,7 @@
 		7288C3432E47618B00E91563 /* MandatoryLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MandatoryLabel.swift; sourceTree = "<group>"; };
 		7288C3452E476AE000E91563 /* PlaceholderTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceholderTextView.swift; sourceTree = "<group>"; };
 		729B0EDA2A99DC050019C33C /* MatterViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatterViewModel.swift; sourceTree = "<group>"; };
+		729C3EB42FF6AB26002116BD /* ActivityLog.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = ActivityLog.storyboard; sourceTree = "<group>"; };
 		72CA8FBF2ABCBAD300FE70BA /* Matter.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Matter.framework; sourceTree = "<group>"; };
 		72CA8FC42ABCBB7B00FE70BA /* CHIPUIViewUtils.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CHIPUIViewUtils.h; sourceTree = "<group>"; };
 		72CA8FC52ABCBB7B00FE70BA /* CHIPUIViewUtils.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CHIPUIViewUtils.m; sourceTree = "<group>"; };
@@ -2180,6 +2258,8 @@
 		72F453C72BE8FA13000E38C1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		72F588352F1F705500ACFB69 /* OvenViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OvenViewController.h; sourceTree = "<group>"; };
 		72F588362F1F705500ACFB69 /* OvenViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OvenViewController.m; sourceTree = "<group>"; };
+		74BFC36179506C8A7B0F902B /* Pods-BlueGeckoWithHomeKit.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoWithHomeKit.debug.xcconfig"; path = "Target Support Files/Pods-BlueGeckoWithHomeKit/Pods-BlueGeckoWithHomeKit.debug.xcconfig"; sourceTree = "<group>"; };
+		783AC4AA08EFAC71E3353DC2 /* Pods-BlueGecko.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGecko.release.xcconfig"; path = "Target Support Files/Pods-BlueGecko/Pods-BlueGecko.release.xcconfig"; sourceTree = "<group>"; };
 		7928D85C1ECA10FD0075FFCB /* SILHomeKitDebugServicesViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = SILHomeKitDebugServicesViewController.h; path = HomeKitDebugApp/ServicesTable/SILHomeKitDebugServicesViewController.h; sourceTree = "<group>"; };
 		7928D85D1ECA10FD0075FFCB /* SILHomeKitDebugServicesViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILHomeKitDebugServicesViewController.m; path = HomeKitDebugApp/ServicesTable/SILHomeKitDebugServicesViewController.m; sourceTree = "<group>"; };
 		7928D85F1ECA12070075FFCB /* SILHomeKitDebugServicesViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = SILHomeKitDebugServicesViewController.xib; path = Debug/HomeKit/SILHomeKitDebugServicesViewController.xib; sourceTree = "<group>"; };
@@ -2187,6 +2267,7 @@
 		7928D8661ECA38AE0075FFCB /* SILHomeKitServiceTableModel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILHomeKitServiceTableModel.m; path = HomeKitModels/SILHomeKitServiceTableModel.m; sourceTree = "<group>"; };
 		7928D8681ECA3EEE0075FFCB /* SILHomeKitCharacteristicTableModel.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = SILHomeKitCharacteristicTableModel.h; path = HomeKitModels/SILHomeKitCharacteristicTableModel.h; sourceTree = "<group>"; };
 		7928D8691ECA3EEE0075FFCB /* SILHomeKitCharacteristicTableModel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILHomeKitCharacteristicTableModel.m; path = HomeKitModels/SILHomeKitCharacteristicTableModel.m; sourceTree = "<group>"; };
+		792DDA533EA4DB757A6F43EF /* Pods_BlueGeckoTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BlueGeckoTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		7985D65D1EC6020E000FA0FB /* HMHomeManager+SILHelpers.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "HMHomeManager+SILHelpers.h"; sourceTree = "<group>"; };
 		7985D65E1EC6020F000FA0FB /* HMHomeManager+SILHelpers.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "HMHomeManager+SILHelpers.m"; sourceTree = "<group>"; };
 		7985D6601EC60C33000FA0FB /* HMCharacteristic+SILHelpers.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "HMCharacteristic+SILHelpers.h"; sourceTree = "<group>"; };
@@ -2206,8 +2287,7 @@
 		79C40C6F1EC9F6A800B729BF /* SILHomeKitDebugDeviceTableViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILHomeKitDebugDeviceTableViewCell.m; path = HomeKitDebugApp/DevicesTable/SILHomeKitDebugDeviceTableViewCell.m; sourceTree = "<group>"; };
 		79E62B4D1ECCA29400344CAA /* SILBluetoothSearch.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILBluetoothSearch.h; sourceTree = "<group>"; };
 		79E62B4E1ECCA29400344CAA /* SILBluetoothSearch.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SILBluetoothSearch.m; sourceTree = "<group>"; };
-		7AAD8E27028334FE640216CD /* Pods_SiliconLabsAppWithoutHomeKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SiliconLabsAppWithoutHomeKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		7D7E90CFE18ED0DFB6F387D5 /* Pods-SiliconLabsAppWithoutHomeKit Dev.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppWithoutHomeKit Dev.debug.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppWithoutHomeKit Dev/Pods-SiliconLabsAppWithoutHomeKit Dev.debug.xcconfig"; sourceTree = "<group>"; };
+		7FE5D12702EB263BCEAC7D0B /* Pods-BlueGeckoWithHomeKit.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoWithHomeKit.release.xcconfig"; path = "Target Support Files/Pods-BlueGeckoWithHomeKit/Pods-BlueGeckoWithHomeKit.release.xcconfig"; sourceTree = "<group>"; };
 		80066FF62768AFB6007A861C /* String+VersionCompare.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "String+VersionCompare.swift"; sourceTree = "<group>"; };
 		8008B8ED25E67D7A00439F3A /* BlueGeckoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BlueGeckoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8008B8F125E67D7A00439F3A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -2281,14 +2361,23 @@
 		80FB2ED027FDA77A00241470 /* SILPeripheralDataFilterHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILPeripheralDataFilterHelper.swift; sourceTree = "<group>"; };
 		80FB2ED227FF29CD00241470 /* UIViewController+ShowExportFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIViewController+ShowExportFiles.swift"; sourceTree = "<group>"; };
 		80FFFFAB27F1FBF7004F139F /* SILRSSIGraphDiscoveredDeviceCellCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILRSSIGraphDiscoveredDeviceCellCollectionViewCell.swift; sourceTree = "<group>"; };
-		84342BE824D4F9248E13114A /* Pods_BlueGeckoWithHomeKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BlueGeckoWithHomeKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		8A73A6BB1453DAE49320F05E /* Pods-SiliconLabsAppWithoutHomeKit.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppWithoutHomeKit.release.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppWithoutHomeKit/Pods-SiliconLabsAppWithoutHomeKit.release.xcconfig"; sourceTree = "<group>"; };
-		8E2432EAF11ADE0582587F26 /* Pods-SiliconLabsApp Dev.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp Dev.release.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp Dev/Pods-SiliconLabsApp Dev.release.xcconfig"; sourceTree = "<group>"; };
-		94A7D6CCB3C047F5ECDF876C /* Pods-BlueGeckoWithHomeKit.debug-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoWithHomeKit.debug-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGeckoWithHomeKit/Pods-BlueGeckoWithHomeKit.debug-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
+		87613B06121C249915684735 /* Pods-BlueGeckoTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoTests.debug.xcconfig"; path = "Target Support Files/Pods-BlueGeckoTests/Pods-BlueGeckoTests.debug.xcconfig"; sourceTree = "<group>"; };
 		9B44734325137C6100355E0A /* Colours.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Colours.xcassets; sourceTree = "<group>"; };
-		9D503111803F12397900799A /* Pods-BlueGecko.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGecko.release.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGecko/Pods-BlueGecko.release.xcconfig"; sourceTree = "<group>"; };
-		A058D14EA4646B6D95A1DC6C /* Pods-SiliconLabsApp.debug-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp.debug-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp/Pods-SiliconLabsApp.debug-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		A96DF018704C41E44822DFDB /* Pods-BlueGeckoWithHomeKit.release-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoWithHomeKit.release-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGeckoWithHomeKit/Pods-BlueGeckoWithHomeKit.release-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
+		A11E51001A6E000000000001 /* SILESLImageOptimizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLImageOptimizer.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000003 /* SILESLDemoGroupManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLDemoGroupManager.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000005 /* SILESLAssignTagGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLAssignTagGroup.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000007 /* SILESLDemoGroupManagerTestSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLDemoGroupManagerTestSpec.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000009 /* SILESLCommandAssignGroupTestSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLCommandAssignGroupTestSpec.swift; sourceTree = "<group>"; };
+		A11E51001A6E00000000000B /* SILESLTagDecoderTestSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLTagDecoderTestSpec.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000010 /* SILESLDisplayStateResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLDisplayStateResponse.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000011 /* SILESLDisplayStateResponseTestSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLDisplayStateResponseTestSpec.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000020 /* SILESLGattCommandSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLGattCommandSession.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000030 /* SILESLCommandSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLCommandSchedule.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000032 /* SILESLCommandScheduleTestSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLCommandScheduleTestSpec.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000034 /* SILESLCommandSchedulePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLCommandSchedulePicker.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000040 /* SILESLKnownImagesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILESLKnownImagesStore.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000080 /* SILSceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILSceneDelegate.swift; sourceTree = "<group>"; };
+		A11E51001A6E000000000090 /* SILNavBarChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILNavBarChrome.swift; sourceTree = "<group>"; };
 		AA000001THEME000000000002 /* ThemeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeManager.swift; sourceTree = "<group>"; };
 		AA000001THEME000000000004 /* UIColor+AppSemantic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIColor+AppSemantic.swift"; sourceTree = "<group>"; };
 		AA0FF4071EFC11AD007C14D3 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = SILRetailBeaconDetailsViewController.xib; sourceTree = "<group>"; };
@@ -2303,16 +2392,84 @@
 		AAA154A71F20F3D8002078B5 /* BrowserViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = BrowserViewModel.swift; path = SiliconLabsApp/ViewModels/BrowserViewModel.swift; sourceTree = SOURCE_ROOT; };
 		AAD9E9311F279A670054C387 /* DebugDeviceFilterViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = DebugDeviceFilterViewController.swift; path = DebugApp/DevicesTable/DebugDeviceFilterViewController.swift; sourceTree = "<group>"; };
 		AAD9E9331F279B910054C387 /* SILDebugDeviceFilterViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = SILDebugDeviceFilterViewController.xib; path = Debug/Devices/SILDebugDeviceFilterViewController.xib; sourceTree = "<group>"; };
-		B581D509B0AA85FC9096885F /* Pods-SiliconLabsApp.debug-wireless gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp.debug-wireless gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp/Pods-SiliconLabsApp.debug-wireless gecko.xcconfig"; sourceTree = "<group>"; };
-		BA98220D8E87584BC34D74E1 /* Pods_Wireless_Gecko.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Wireless_Gecko.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		BBA88A0DF7A10843B48785CA /* Pods-WirelessGecko.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-WirelessGecko.release.xcconfig"; path = "Pods/Target Support Files/Pods-WirelessGecko/Pods-WirelessGecko.release.xcconfig"; sourceTree = "<group>"; };
-		BF70D0E88E5D07B837832F9B /* Pods-BlueGeckoTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoTests.release.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGeckoTests/Pods-BlueGeckoTests.release.xcconfig"; sourceTree = "<group>"; };
-		C2B97654F5DCDC40565223A0 /* Pods-Wireless Gecko.release-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Wireless Gecko.release-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-Wireless Gecko/Pods-Wireless Gecko.release-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		C96C72B6450C03B91081A26A /* Pods-WirelessGecko.debug-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-WirelessGecko.debug-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-WirelessGecko/Pods-WirelessGecko.debug-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		CC4321107ADA97596BC58909 /* Pods-Wireless Gecko.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Wireless Gecko.debug.xcconfig"; path = "Pods/Target Support Files/Pods-Wireless Gecko/Pods-Wireless Gecko.debug.xcconfig"; sourceTree = "<group>"; };
-		D578365DE8C84B43DE844D60 /* Pods-WirelessGecko.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-WirelessGecko.debug.xcconfig"; path = "Pods/Target Support Files/Pods-WirelessGecko/Pods-WirelessGecko.debug.xcconfig"; sourceTree = "<group>"; };
-		D88A34903477559039113A50 /* Pods-SiliconLabsAppWithoutHomeKit.release-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppWithoutHomeKit.release-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppWithoutHomeKit/Pods-SiliconLabsAppWithoutHomeKit.release-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		DB5080BED4F34A4E007FA450 /* Pods-BlueGeckoTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoTests.debug.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGeckoTests/Pods-BlueGeckoTests.debug.xcconfig"; sourceTree = "<group>"; };
+		AC710000000000000000F001 /* SILDemoActivityLogEntryEntity.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILDemoActivityLogEntryEntity.swift; sourceTree = "<group>"; };
+		AC710000000000000000F002 /* SILDemoActivityLogService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILDemoActivityLogService.swift; sourceTree = "<group>"; };
+		AC710000000000000000F003 /* SILDemoActivityLogViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILDemoActivityLogViewController.swift; sourceTree = "<group>"; };
+		AC710000000000000000F004 /* SILDemoActivityLogSessionEntity.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILDemoActivityLogSessionEntity.swift; sourceTree = "<group>"; };
+		AC710000000000000000F005 /* SILDemoActivityLogHistoryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILDemoActivityLogHistoryViewController.swift; sourceTree = "<group>"; };
+		AC710000000000000000F006 /* SILDemoLogTypes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILDemoLogTypes.swift; sourceTree = "<group>"; };
+		AC710000000000000000F007 /* SILDemoLogger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILDemoLogger.swift; sourceTree = "<group>"; };
+		AC710000000000000000F008 /* SILBlinkyDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILBlinkyDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC710000000000000000F009 /* SILDemoActivityLogSessionCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILDemoActivityLogSessionCell.swift; sourceTree = "<group>"; };
+		AC710000000000000000F00A /* SILHealthThermometerDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILHealthThermometerDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC710000000000000000F00B /* SILHealthThermometerActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILHealthThermometerActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC710000000000000000F00C /* SILConnectedDeviceDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = SILConnectedDeviceDemoConfiguration.swift; path = ConnectedLightingApp/SILConnectedDeviceDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC710000000000000000F00D /* SILConnectedDeviceActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = SILConnectedDeviceActivityLogHelper.swift; path = ConnectedLightingApp/SILConnectedDeviceActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC710000000000000000F00E /* SILThroughputDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILThroughputDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC710000000000000000F00F /* SILThroughputActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILThroughputActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC710000000000000000F010 /* SILGATTReliabilityDemoConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILGATTReliabilityDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC710000000000000000F011 /* SILGATTReliabilityActivityLogHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SILGATTReliabilityActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC720000000000000000F010 /* SILRangeTestDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILRangeTestDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC720000000000000000F011 /* SILRangeTestActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILRangeTestActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC720000000000000000F012 /* SILRangeTestActivityLogViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILRangeTestActivityLogViewController.swift; sourceTree = "<group>"; };
+		AC730000000000000000F013 /* SILMotionDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILMotionDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC730000000000000000F014 /* SILMotionActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILMotionActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC740000000000000000F010 /* SILESLDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILESLDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC740000000000000000F011 /* SILESLActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILESLActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC740000000000000000F012 /* SILESLActivityLogViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILESLActivityLogViewController.swift; sourceTree = "<group>"; };
+		AC740000000000000000F015 /* SILEnvironmentDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILEnvironmentDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC740000000000000000F016 /* SILEnvironmentActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILEnvironmentActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC740000000000000000F019 /* SILWifiCommissioningDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiCommissioningDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC740000000000000000F01A /* SILWifiCommissioningActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiCommissioningActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC740000000000000000F01D /* SILIoDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILIoDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC740000000000000000F01E /* SILIoActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILIoActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC750000000000000000F020 /* SILWifiOTADemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiOTADemoConfiguration.swift; sourceTree = "<group>"; };
+		AC750000000000000000F021 /* SILWifiOTAActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiOTAActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC760000000000000000F030 /* SILWifiProvisioningDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiProvisioningDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC760000000000000000F031 /* SILWifiSensorsDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiSensorsDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC760000000000000000F032 /* SILWifiSensorsActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiSensorsActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC760000000000000000F033 /* SILWifiCommissioningActivityLogging.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiCommissioningActivityLogging.swift; sourceTree = "<group>"; };
+		AC770000000000000000F031 /* SILWifiThroughputDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiThroughputDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC770000000000000000F032 /* SILWifiThroughputActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiThroughputActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC770000000000000000F041 /* SILWifiProvisioningActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILWifiProvisioningActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC780000000000000000F050 /* SILAWSIoTDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILAWSIoTDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC780000000000000000F051 /* SILAWSIoTActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILAWSIoTActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC790000000000000000F060 /* SILSmartLockDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILSmartLockDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC790000000000000000F061 /* SILSmartLockActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILSmartLockActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC790100000000000000F070 /* SILMatterDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILMatterDemoConfiguration.swift; sourceTree = "<group>"; };
+		AC790100000000000000F071 /* SILMatterActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILMatterActivityLogHelper.swift; sourceTree = "<group>"; };
+		AC790100000000000000F072 /* SILMatterClusterActivityLogSupport.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILMatterClusterActivityLogSupport.h; sourceTree = "<group>"; };
+		AC790100000000000000F073 /* SILMatterClusterActivityLogSupport.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SILMatterClusterActivityLogSupport.m; sourceTree = "<group>"; };
+		ACB00100000000000000F001 /* SILBrowserDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILBrowserDemoConfiguration.swift; sourceTree = "<group>"; };
+		ACB00100000000000000F002 /* SILBrowserActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILBrowserActivityLogHelper.swift; sourceTree = "<group>"; };
+		ACEF0000000000000000F001 /* SILFindMyAdvertisementDecoder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILFindMyAdvertisementDecoder.swift; sourceTree = "<group>"; };
+		ACEF0000000000000000F002 /* SILFindMyProbeManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILFindMyProbeManager.swift; sourceTree = "<group>"; };
+		ACEH0000000000000000F001 /* SILEnergyHarvestingDemoConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILEnergyHarvestingDemoConfiguration.swift; sourceTree = "<group>"; };
+		ACEH0000000000000000F002 /* SILEnergyHarvestingActivityLogHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILEnergyHarvestingActivityLogHelper.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000001 /* CentralBLEManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CentralBLEManager.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000002 /* PeripheralBLEManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PeripheralBLEManager.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000003 /* CBAPCertificateManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CBAPCertificateManager.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000004 /* CBAPSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CBAPSession.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000005 /* CBAPGatt.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CBAPGatt.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000006 /* CertificateItem.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CertificateItem.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000007 /* LogMessage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LogMessage.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000008 /* CertificatePersistence.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CertificatePersistence.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000009 /* CertificateStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CertificateStore.swift; sourceTree = "<group>"; };
+		CBAP0000000000000000000A /* CertificateViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CertificateViewModel.swift; sourceTree = "<group>"; };
+		CBAP0000000000000000000B /* MainViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MainViewModel.swift; sourceTree = "<group>"; };
+		CBAP0000000000000000000C /* CBAPDemoHostingController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CBAPDemoHostingController.swift; sourceTree = "<group>"; };
+		CBAP0000000000000000000D /* CBAPUI.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CBAPUI.swift; sourceTree = "<group>"; };
+		CBAP0000000000000000000E /* CertificateView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CertificateView.swift; sourceTree = "<group>"; };
+		CBAP0000000000000000000F /* DevicePickerView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DevicePickerView.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000010 /* HomeView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000011 /* MainTabView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000012 /* CBAPBondStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CBAPBondStore.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000013 /* SILCBAPActivityLogViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SILCBAPActivityLogViewController.swift; sourceTree = "<group>"; };
+		CBAP00000000000000000020 /* 01_root_certificate.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = 01_root_certificate.pem; sourceTree = "<group>"; };
+		CBAP00000000000000000021 /* 02_factory_certificate.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = 02_factory_certificate.pem; sourceTree = "<group>"; };
+		CBAP00000000000000000022 /* 03_batch_certificate.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = 03_batch_certificate.pem; sourceTree = "<group>"; };
+		CBAP00000000000000000023 /* 04_device_certificate.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = 04_device_certificate.pem; sourceTree = "<group>"; };
+		CBAP00000000000000000024 /* 05_device_private_key.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = 05_device_private_key.pem; sourceTree = "<group>"; };
 		DC380D4F1E8A9FAA00898C12 /* EXTKeyPathCoding.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = EXTKeyPathCoding.h; sourceTree = "<group>"; };
 		DC380D501E8A9FFD00898C12 /* metamacros.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = metamacros.h; sourceTree = "<group>"; };
 		DC4E508D1E92E507004FD829 /* SILOTAHUDPeripheralViewModel.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = SILOTAHUDPeripheralViewModel.m; path = SiliconLabsApp/ViewModels/SILOTAHUDPeripheralViewModel.m; sourceTree = SOURCE_ROOT; };
@@ -2321,8 +2478,7 @@
 		DCB4310F1E8315CE00EE94F0 /* SILOTAHUDView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILOTAHUDView.h; sourceTree = "<group>"; };
 		DCB431101E8315CE00EE94F0 /* SILOTAHUDView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SILOTAHUDView.m; sourceTree = "<group>"; };
 		DCB431121E8315EF00EE94F0 /* SILOTAHUDView.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = SILOTAHUDView.xib; sourceTree = "<group>"; };
-		DD05F35A97FE411FF4B9277B /* Pods-BlueGecko.debug-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGecko.debug-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGecko/Pods-BlueGecko.debug-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		E406AEFE9A8583311524FBD8 /* Pods-SiliconLabsApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp.release.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp/Pods-SiliconLabsApp.release.xcconfig"; sourceTree = "<group>"; };
+		E44C59C95ACFAFE04AEC9713 /* Pods-BlueGeckoTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoTests.release.xcconfig"; path = "Target Support Files/Pods-BlueGeckoTests/Pods-BlueGeckoTests.release.xcconfig"; sourceTree = "<group>"; };
 		E607A34C1A8D1F3000DAAFD3 /* SILCalibrationViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILCalibrationViewController.h; sourceTree = "<group>"; };
 		E607A34D1A8D1F3000DAAFD3 /* SILCalibrationViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SILCalibrationViewController.m; sourceTree = "<group>"; };
 		E607A34F1A8D4FD100DAAFD3 /* SILSettings.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILSettings.h; sourceTree = "<group>"; };
@@ -2383,11 +2539,6 @@
 		E6CFEB251A686DC000F216AB /* SILHealthThermometerAppViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SILHealthThermometerAppViewController.h; sourceTree = "<group>"; };
 		E6CFEB261A686DC000F216AB /* SILHealthThermometerAppViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SILHealthThermometerAppViewController.m; sourceTree = "<group>"; };
 		E6D45D351A6EA74C002D9EC4 /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = System/Library/Frameworks/CoreLocation.framework; sourceTree = SDKROOT; };
-		E75945505948D0B91B6E3402 /* Pods-SiliconLabsApp.release-wireless gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp.release-wireless gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp/Pods-SiliconLabsApp.release-wireless gecko.xcconfig"; sourceTree = "<group>"; };
-		EE79C090DAF2823DC5A7610A /* Pods-SiliconLabsAppWithoutHomeKit Dev.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsAppWithoutHomeKit Dev.release.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsAppWithoutHomeKit Dev/Pods-SiliconLabsAppWithoutHomeKit Dev.release.xcconfig"; sourceTree = "<group>"; };
-		F3FCDDB05872DDFD08FD595A /* Pods-BlueGeckoWithHomeKit.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlueGeckoWithHomeKit.release.xcconfig"; path = "Pods/Target Support Files/Pods-BlueGeckoWithHomeKit/Pods-BlueGeckoWithHomeKit.release.xcconfig"; sourceTree = "<group>"; };
-		F5199A85C35947636C5A3164 /* Pods-SiliconLabsApp Dev.debug-wireless-gecko.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SiliconLabsApp Dev.debug-wireless-gecko.xcconfig"; path = "Pods/Target Support Files/Pods-SiliconLabsApp Dev/Pods-SiliconLabsApp Dev.debug-wireless-gecko.xcconfig"; sourceTree = "<group>"; };
-		FD3B93A9EE6ACD819FECEADE /* Pods_BlueGeckoTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_BlueGeckoTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FE05894B29434573002F3BFE /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		FE075BBD28C3E13E00382903 /* HexStringConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HexStringConverter.swift; sourceTree = "<group>"; };
 		FE075BBF28C5F9D000382903 /* BinaryFloatConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BinaryFloatConverter.swift; sourceTree = "<group>"; };
@@ -2439,8 +2590,8 @@
 				0C2FCB991F9A542300F4F259 /* CoreLocation.framework in Frameworks */,
 				0C2FCB9A1F9A542300F4F259 /* QuartzCore.framework in Frameworks */,
 				72652B0B2CC0FE0F00EA2D69 /* Matter.framework in Frameworks */,
-				FCFE74AF68F9F5BE332F46B6 /* Pods_BlueGecko.framework in Frameworks */,
 				2E8E6EB82B8DC74A00906697 /* SystemConfiguration.framework in Frameworks */,
+				EFF79D0CE23CEB4A739E2D4E /* Pods_BlueGecko.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2448,7 +2599,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				093E603E57F95A255C3E212A /* Pods_BlueGeckoTests.framework in Frameworks */,
+				D73C4A29D6A509FFF8EC0625 /* Pods_BlueGeckoTests.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2460,7 +2611,7 @@
 				0C2FCBDD1F9A675A00F4F259 /* HomeKit.framework in Frameworks */,
 				E6D45D361A6EA74C002D9EC4 /* CoreLocation.framework in Frameworks */,
 				E666CBE71A77298900676C5C /* QuartzCore.framework in Frameworks */,
-				9450946334099D8FAA384ABE /* Pods_BlueGeckoWithHomeKit.framework in Frameworks */,
+				B7FC29BBD685DA8C2F0D9A49 /* Pods_BlueGeckoWithHomeKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2470,6 +2621,8 @@
 		0461B3642719DD900076D627 /* Environment */ = {
 			isa = PBXGroup;
 			children = (
+				AC740000000000000000F015 /* SILEnvironmentDemoConfiguration.swift */,
+				AC740000000000000000F016 /* SILEnvironmentActivityLogHelper.swift */,
 				0461B3652719DD900076D627 /* EnvironmentDemoViewController.swift */,
 				0461B3662719DD900076D627 /* EnvironmentCollectionViewCell.swift */,
 				205131B4270365A800C27B92 /* EnvironmentDemoCollectionViewLayout.swift */,
@@ -2484,6 +2637,8 @@
 		0461B3672719DF900076D627 /* IO */ = {
 			isa = PBXGroup;
 			children = (
+				AC740000000000000000F01D /* SILIoDemoConfiguration.swift */,
+				AC740000000000000000F01E /* SILIoActivityLogHelper.swift */,
 				20513144270365A700C27B92 /* IoDemoViewController.swift */,
 				2051319D270365A800C27B92 /* IoDemoViewController.storyboard */,
 				20513161270365A700C27B92 /* RoundView.swift */,
@@ -2507,6 +2662,8 @@
 		0461B3772719E29B0076D627 /* Motion */ = {
 			isa = PBXGroup;
 			children = (
+				AC730000000000000000F013 /* SILMotionDemoConfiguration.swift */,
+				AC730000000000000000F014 /* SILMotionActivityLogHelper.swift */,
 				20513155270365A700C27B92 /* MotionDemoViewController.swift */,
 				20513196270365A800C27B92 /* MotionSenseBoardDemoViewController.swift */,
 				20513193270365A800C27B92 /* MotionDemoView.swift */,
@@ -2955,6 +3112,8 @@
 			children = (
 				0C39082D1FA8AC7A00934AD1 /* SILConnectedLightingViewController.h */,
 				0C39082E1FA8AC7A00934AD1 /* SILConnectedLightingViewController.m */,
+				AC710000000000000000F00C /* SILConnectedDeviceDemoConfiguration.swift */,
+				AC710000000000000000F00D /* SILConnectedDeviceActivityLogHelper.swift */,
 			);
 			name = ConnectedLighting;
 			sourceTree = "<group>";
@@ -2972,6 +3131,9 @@
 				0F75B9D021395E3200E8D9E9 /* SILRangeTestTXValueUpdater.swift */,
 				13ACBA7E256FA10D00D3EE11 /* SILRangeTestSelectDeviceViewController.swift */,
 				13ACBA86256FB1D400D3EE11 /* SILRangeTestAppContainerViewController.swift */,
+				AC720000000000000000F010 /* SILRangeTestDemoConfiguration.swift */,
+				AC720000000000000000F011 /* SILRangeTestActivityLogHelper.swift */,
+				AC720000000000000000F012 /* SILRangeTestActivityLogViewController.swift */,
 			);
 			path = RangeTestApp;
 			sourceTree = "<group>";
@@ -2986,49 +3148,17 @@
 			path = Peripheral;
 			sourceTree = "<group>";
 		};
-		11CC9F6FE96DECE887FB6DF6 /* Pods */ = {
+		189AA28FE56FFA257E219685 /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				257E756EE6E82EC7E361629D /* Pods-SiliconLabsApp.debug.xcconfig */,
-				E406AEFE9A8583311524FBD8 /* Pods-SiliconLabsApp.release.xcconfig */,
-				B581D509B0AA85FC9096885F /* Pods-SiliconLabsApp.debug-wireless gecko.xcconfig */,
-				E75945505948D0B91B6E3402 /* Pods-SiliconLabsApp.release-wireless gecko.xcconfig */,
-				A058D14EA4646B6D95A1DC6C /* Pods-SiliconLabsApp.debug-wireless-gecko.xcconfig */,
-				62E0D0F50D4DF9406BE2453B /* Pods-SiliconLabsApp.release-wireless-gecko.xcconfig */,
-				4CA68516D3541CFE58D83A14 /* Pods-SiliconLabsAppWithoutHomeKit.debug.xcconfig */,
-				61C2546AB44D8C072A96C83A /* Pods-SiliconLabsAppWithoutHomeKit.debug-wireless-gecko.xcconfig */,
-				8A73A6BB1453DAE49320F05E /* Pods-SiliconLabsAppWithoutHomeKit.release.xcconfig */,
-				D88A34903477559039113A50 /* Pods-SiliconLabsAppWithoutHomeKit.release-wireless-gecko.xcconfig */,
-				48633F2056480FFEA1BD8A72 /* Pods-SiliconLabsApp Dev.debug.xcconfig */,
-				F5199A85C35947636C5A3164 /* Pods-SiliconLabsApp Dev.debug-wireless-gecko.xcconfig */,
-				8E2432EAF11ADE0582587F26 /* Pods-SiliconLabsApp Dev.release.xcconfig */,
-				63D66014C77760FCDAC6A134 /* Pods-SiliconLabsApp Dev.release-wireless-gecko.xcconfig */,
-				7D7E90CFE18ED0DFB6F387D5 /* Pods-SiliconLabsAppWithoutHomeKit Dev.debug.xcconfig */,
-				070E794C717D970F0A0892C4 /* Pods-SiliconLabsAppWithoutHomeKit Dev.debug-wireless-gecko.xcconfig */,
-				EE79C090DAF2823DC5A7610A /* Pods-SiliconLabsAppWithoutHomeKit Dev.release.xcconfig */,
-				5D477CF57EA327218A303591 /* Pods-SiliconLabsAppWithoutHomeKit Dev.release-wireless-gecko.xcconfig */,
-				CC4321107ADA97596BC58909 /* Pods-Wireless Gecko.debug.xcconfig */,
-				40F66980CDB9137B6A8DE02E /* Pods-Wireless Gecko.debug-wireless-gecko.xcconfig */,
-				0B98AA271D57BF6AA89CE5DC /* Pods-Wireless Gecko.release.xcconfig */,
-				C2B97654F5DCDC40565223A0 /* Pods-Wireless Gecko.release-wireless-gecko.xcconfig */,
-				4491900FB788A5F0E74824C6 /* Pods-BlueGecko.debug.xcconfig */,
-				DD05F35A97FE411FF4B9277B /* Pods-BlueGecko.debug-wireless-gecko.xcconfig */,
-				9D503111803F12397900799A /* Pods-BlueGecko.release.xcconfig */,
-				722F5EF560719504746B876B /* Pods-BlueGecko.release-wireless-gecko.xcconfig */,
-				06CC32BDFF67F87AF59FFD4D /* Pods-BlueGeckoWithHomeKit.debug.xcconfig */,
-				94A7D6CCB3C047F5ECDF876C /* Pods-BlueGeckoWithHomeKit.debug-wireless-gecko.xcconfig */,
-				F3FCDDB05872DDFD08FD595A /* Pods-BlueGeckoWithHomeKit.release.xcconfig */,
-				A96DF018704C41E44822DFDB /* Pods-BlueGeckoWithHomeKit.release-wireless-gecko.xcconfig */,
-				D578365DE8C84B43DE844D60 /* Pods-WirelessGecko.debug.xcconfig */,
-				C96C72B6450C03B91081A26A /* Pods-WirelessGecko.debug-wireless-gecko.xcconfig */,
-				BBA88A0DF7A10843B48785CA /* Pods-WirelessGecko.release.xcconfig */,
-				0CA91D794559B3C4861B03B4 /* Pods-WirelessGecko.release-wireless-gecko.xcconfig */,
-				419B3BA27A2361DA1016CF35 /* Pods-SiliconLabsAppTests.debug.xcconfig */,
-				464771D738590C9BE6DC4FC0 /* Pods-SiliconLabsAppTests.release.xcconfig */,
-				DB5080BED4F34A4E007FA450 /* Pods-BlueGeckoTests.debug.xcconfig */,
-				BF70D0E88E5D07B837832F9B /* Pods-BlueGeckoTests.release.xcconfig */,
+				181DC8C5D8EF4EC57FFC8161 /* Pods-BlueGecko.debug.xcconfig */,
+				783AC4AA08EFAC71E3353DC2 /* Pods-BlueGecko.release.xcconfig */,
+				87613B06121C249915684735 /* Pods-BlueGeckoTests.debug.xcconfig */,
+				E44C59C95ACFAFE04AEC9713 /* Pods-BlueGeckoTests.release.xcconfig */,
+				74BFC36179506C8A7B0F902B /* Pods-BlueGeckoWithHomeKit.debug.xcconfig */,
+				7FE5D12702EB263BCEAC7D0B /* Pods-BlueGeckoWithHomeKit.release.xcconfig */,
 			);
-			name = Pods;
+			path = Pods;
 			sourceTree = "<group>";
 		};
 		1E0458C42680D25400D5067D /* Import */ = {
@@ -3051,6 +3181,9 @@
 		1E0C126F298BE6E500BCADFC /* ESLDemo */ = {
 			isa = PBXGroup;
 			children = (
+				AC740000000000000000F010 /* SILESLDemoConfiguration.swift */,
+				AC740000000000000000F011 /* SILESLActivityLogHelper.swift */,
+				AC740000000000000000F012 /* SILESLActivityLogViewController.swift */,
 				1EE26CAB29CDBC41006417D1 /* Model */,
 				1E0C1275298BE7AA00BCADFC /* ViewModel */,
 				1E0C1274298BE7A100BCADFC /* UI */,
@@ -3086,6 +3219,7 @@
 			children = (
 				1EE26CC329CDC734006417D1 /* Model */,
 				1E0C127A298C033900BCADFC /* SILESLDemoViewModelTestSpec.swift */,
+				A11E51001A6E000000000007 /* SILESLDemoGroupManagerTestSpec.swift */,
 				1EE26CEB29CDCD2F006417D1 /* SILESLPeripheralMockFactory.swift */,
 				1E29C34029D31B0300D239C4 /* QRScannerViewModelTestSpec.swift */,
 			);
@@ -3155,6 +3289,8 @@
 				1E14580B266E05CF009792C2 /* SILThroughputGaugeView.swift */,
 				1E14580C266E05CF009792C2 /* SILThroughputViewController.swift */,
 				1E14580D266E05CF009792C2 /* SILConnectionParameterLabel.swift */,
+				AC710000000000000000F00E /* SILThroughputDemoConfiguration.swift */,
+				AC710000000000000000F00F /* SILThroughputActivityLogHelper.swift */,
 			);
 			path = Throughput;
 			sourceTree = "<group>";
@@ -3375,6 +3511,7 @@
 				1E29C34929D5974700D239C4 /* SILESLImageUpdatePopup.swift */,
 				1E29C34529D596F000D239C4 /* SILESLImageUpdatePopup.xib */,
 				1E29C34B29D5976B00D239C4 /* SILESLDisplayImagePopup.swift */,
+				A11E51001A6E000000000034 /* SILESLCommandSchedulePicker.swift */,
 				1E29C34729D5970B00D239C4 /* SILESLDisplayImagePopup.xib */,
 			);
 			path = Popups;
@@ -3411,6 +3548,8 @@
 				4C97A50B23E806A1000C6894 /* Views */,
 				1E2D9CAA23BA48D600816EC0 /* SILBluetoothBrowserViewController.h */,
 				1E2D9CAB23BA48D600816EC0 /* SILBluetoothBrowserViewController.m */,
+				ACB00100000000000000F001 /* SILBrowserDemoConfiguration.swift */,
+				ACB00100000000000000F002 /* SILBrowserActivityLogHelper.swift */,
 				FEA6B643295B0E0000D96645 /* SILBrowserTableViewDelegate.swift */,
 				FEA6B647295C6E3100D96645 /* SILBrowserPresenter.swift */,
 				FEA6B641295B05DF00D96645 /* SILBrowserTableDataSource.swift */,
@@ -3827,6 +3966,7 @@
 			children = (
 				1EA17ABD29E6CE7600A6D12E /* SILESLProvisioningTag.swift */,
 				1EA17AC229E7027C00A6D12E /* SILESLImageUpdate.swift */,
+				A11E51001A6E000000000005 /* SILESLAssignTagGroup.swift */,
 			);
 			path = Processes;
 			sourceTree = "<group>";
@@ -4107,9 +4247,15 @@
 				1E0C1278298BF31500BCADFC /* SILESLPeripheralDelegate.swift */,
 				1EC975FD29C8956400F0B10E /* SILESLPeripheralGATTDatabase.swift */,
 				1EE26CAD29CDBC6F006417D1 /* SILESLCommandRunner.swift */,
+				A11E51001A6E000000000020 /* SILESLGattCommandSession.swift */,
 				1EE26CC129CDC102006417D1 /* SILESLCommandRunnerFactory.swift */,
 				1EE26CAF29CDBC86006417D1 /* SILESLTag.swift */,
+				A11E51001A6E000000000001 /* SILESLImageOptimizer.swift */,
+				A11E51001A6E000000000003 /* SILESLDemoGroupManager.swift */,
 				1ECC20902A0BA59400EFA5BB /* SILESLBasicStateResponse.swift */,
+				A11E51001A6E000000000030 /* SILESLCommandSchedule.swift */,
+				A11E51001A6E000000000040 /* SILESLKnownImagesStore.swift */,
+				A11E51001A6E000000000010 /* SILESLDisplayStateResponse.swift */,
 			);
 			path = Model;
 			sourceTree = "<group>";
@@ -4140,6 +4286,9 @@
 				1EC975FF29C8A17A00F0B10E /* SILESLPeripheralDelegateTestSpec.swift */,
 				1EE26CC629CDC762006417D1 /* SILESLCommandRunnerFactoryTestSpec.swift */,
 				1ECC20962A0BF4C800EFA5BB /* SILESLBasicStateResponseTestSpec.swift */,
+				A11E51001A6E000000000032 /* SILESLCommandScheduleTestSpec.swift */,
+				A11E51001A6E000000000011 /* SILESLDisplayStateResponseTestSpec.swift */,
+				A11E51001A6E00000000000B /* SILESLTagDecoderTestSpec.swift */,
 			);
 			path = Model;
 			sourceTree = "<group>";
@@ -4152,6 +4301,7 @@
 				1EE26CCC29CDC7AC006417D1 /* SILESLCommandListTestSpec.swift */,
 				1EE26CCE29CDC7BC006417D1 /* SILESLCommandDeleteTestSpec.swift */,
 				1EE26CD029CDC7CC006417D1 /* SILESLCommandLedTestSpec.swift */,
+				A11E51001A6E000000000009 /* SILESLCommandAssignGroupTestSpec.swift */,
 				1EE26CD229CDC7DA006417D1 /* SILESLCommandImageUpdateTestSpec.swift */,
 				1EE26CD429CDC7ED006417D1 /* SILESLCommandDisconnectTestSpec.swift */,
 				1EE26CD629CDC7FC006417D1 /* SILESLCommandConnectTestSpec.swift */,
@@ -4414,6 +4564,7 @@
 			isa = PBXGroup;
 			children = (
 				1EFC76B526AEE0120035594E /* SILBlinkyViewModel.swift */,
+				AC710000000000000000F008 /* SILBlinkyDemoConfiguration.swift */,
 			);
 			path = Blinky;
 			sourceTree = "<group>";
@@ -4488,6 +4639,8 @@
 		2E25DA492C6213010002C09C /* WiFi_Throughput */ = {
 			isa = PBXGroup;
 			children = (
+				AC770000000000000000F031 /* SILWifiThroughputDemoConfiguration.swift */,
+				AC770000000000000000F032 /* SILWifiThroughputActivityLogHelper.swift */,
 				2EE8A4452CC7B6F800789115 /* TLSCertificate.p12 */,
 				2EE8A4402CC63B1D00789115 /* keystore.p12 */,
 				2ED532BA2CBD3AFD00E456AA /* server_combined.pem */,
@@ -4541,6 +4694,8 @@
 				2E8E6EB52B8DC63300906697 /* NetTest.m */,
 				2E8E6EAF2B8DB17200906697 /* RS916W.2.9.0.0.74.rps */,
 				2E8E6E772B8C6CEA00906697 /* SILWifiOTAConfigViewController.swift */,
+				AC750000000000000000F020 /* SILWifiOTADemoConfiguration.swift */,
+				AC750000000000000000F021 /* SILWifiOTAActivityLogHelper.swift */,
 				2E8E6E762B8C6CEA00906697 /* SILWifiOTAConfigViewController.xib */,
 				2E8E6EAB2B8CB47600906697 /* SILWifiOTAFileTranferViewController.swift */,
 				2E8E6EAC2B8CB47600906697 /* SILWifiOTAFileTranferViewController.xib */,
@@ -4795,6 +4950,8 @@
 		439A8DDC2D38E04800FCE430 /* WiFiProvisioning */ = {
 			isa = PBXGroup;
 			children = (
+				AC760000000000000000F030 /* SILWifiProvisioningDemoConfiguration.swift */,
+				AC770000000000000000F041 /* SILWifiProvisioningActivityLogHelper.swift */,
 				439A8DD22D38E04800FCE430 /* Controller */,
 				439A8DD62D38E04800FCE430 /* Model */,
 				439A8DD82D38E04800FCE430 /* View */,
@@ -4834,6 +4991,8 @@
 		439F2C7C2C2C23C100504A12 /* WiFi_Sensor */ = {
 			isa = PBXGroup;
 			children = (
+				AC760000000000000000F031 /* SILWifiSensorsDemoConfiguration.swift */,
+				AC760000000000000000F032 /* SILWifiSensorsActivityLogHelper.swift */,
 				439F2C842C2C243600504A12 /* View */,
 				439F2C7E2C2C242E00504A12 /* Controller */,
 				439F2C772C2C17EC00504A12 /* Model */,
@@ -4878,6 +5037,8 @@
 		43C4AC0E2D65E09A0067EE4C /* AWSIoT */ = {
 			isa = PBXGroup;
 			children = (
+				AC780000000000000000F050 /* SILAWSIoTDemoConfiguration.swift */,
+				AC780000000000000000F051 /* SILAWSIoTActivityLogHelper.swift */,
 				43C4AC3A2D65F74D0067EE4C /* Helpers */,
 				43C4AC322D65F4270067EE4C /* ViewModel */,
 				43C4AC2F2D65F2F70067EE4C /* Model */,
@@ -4959,6 +5120,17 @@
 				43D819CE2B91C610006EB860 /* SILLEPrivacy_7_6TestCase.swift */,
 			);
 			path = TestCases;
+			sourceTree = "<group>";
+		};
+		43EE9D06306298B800ACEFA3 /* GATTStability */ = {
+			isa = PBXGroup;
+			children = (
+				43EE9D07306299B000ACEFA3 /* GATTReliabilityEngine.swift */,
+				43EE9D08306299B000ACEFA3 /* GATTReliabilityView.swift */,
+				AC710000000000000000F010 /* SILGATTReliabilityDemoConfiguration.swift */,
+				AC710000000000000000F011 /* SILGATTReliabilityActivityLogHelper.swift */,
+			);
+			path = GATTStability;
 			sourceTree = "<group>";
 		};
 		4C2C6336240923C70080CE76 /* Browser */ = {
@@ -5096,9 +5268,24 @@
 			path = RangeSlider;
 			sourceTree = "<group>";
 		};
+		722D960D2FF3F24C002BAC30 /* ActivityLogs */ = {
+			isa = PBXGroup;
+			children = (
+				729C3EB22FF6AABC002116BD /* View */,
+				AC710000000000000000G001 /* Database */,
+				AC710000000000000000F003 /* SILDemoActivityLogViewController.swift */,
+				AC710000000000000000F005 /* SILDemoActivityLogHistoryViewController.swift */,
+				AC710000000000000000F006 /* SILDemoLogTypes.swift */,
+				AC710000000000000000F007 /* SILDemoLogger.swift */,
+			);
+			path = ActivityLogs;
+			sourceTree = "<group>";
+		};
 		724C0D302E4DE8A900062120 /* EnergyHarvesting */ = {
 			isa = PBXGroup;
 			children = (
+				ACEH0000000000000000F001 /* SILEnergyHarvestingDemoConfiguration.swift */,
+				ACEH0000000000000000F002 /* SILEnergyHarvestingActivityLogHelper.swift */,
 				431015862E8A66AF002259F9 /* EHExtension */,
 				431015832E8A651B002259F9 /* EHBluetoothController */,
 				431015802E8A64D1002259F9 /* ViewModel */,
@@ -5164,6 +5351,8 @@
 		7268C17F2E1AAFDE003C3A13 /* SmartLock */ = {
 			isa = PBXGroup;
 			children = (
+				AC790000000000000000F060 /* SILSmartLockDemoConfiguration.swift */,
+				AC790000000000000000F061 /* SILSmartLockActivityLogHelper.swift */,
 				7268C1772E1AAFDE003C3A13 /* Controller */,
 				7268C1782E1AAFDE003C3A13 /* DataModel */,
 				7268C17C2E1AAFDE003C3A13 /* View */,
@@ -5222,6 +5411,23 @@
 				729B0EDA2A99DC050019C33C /* MatterViewModel.swift */,
 			);
 			path = ViewModel;
+			sourceTree = "<group>";
+		};
+		729C3EB22FF6AABC002116BD /* View */ = {
+			isa = PBXGroup;
+			children = (
+				AC710000000000000000F009 /* SILDemoActivityLogSessionCell.swift */,
+				729C3EB32FF6AACC002116BD /* Storyboard */,
+			);
+			path = View;
+			sourceTree = "<group>";
+		};
+		729C3EB32FF6AACC002116BD /* Storyboard */ = {
+			isa = PBXGroup;
+			children = (
+				729C3EB42FF6AB26002116BD /* ActivityLog.storyboard */,
+			);
+			path = Storyboard;
 			sourceTree = "<group>";
 		};
 		72CA8FBE2ABCBA7200FE70BA /* MatterToolchipUtils */ = {
@@ -5335,6 +5541,10 @@
 				729B0EDC2A99DFCC0019C33C /* ViewModel */,
 				72E78A4C2A978ADD003F05F7 /* View */,
 				72E78A4B2A978ABC003F05F7 /* Controller */,
+				AC790100000000000000F070 /* SILMatterDemoConfiguration.swift */,
+				AC790100000000000000F072 /* SILMatterClusterActivityLogSupport.h */,
+				AC790100000000000000F073 /* SILMatterClusterActivityLogSupport.m */,
+				AC790100000000000000F071 /* SILMatterActivityLogHelper.swift */,
 			);
 			path = MatterDemo;
 			sourceTree = "<group>";
@@ -5432,6 +5642,7 @@
 		8008B8EE25E67D7A00439F3A /* BlueGeckoTests */ = {
 			isa = PBXGroup;
 			children = (
+				C69E996B85274CCD9CC814B5 /* ActivityLogs */,
 				806C76E725E69DA200FADA97 /* Helpers */,
 				8008B99625E6913F00439F3A /* DataModels */,
 				1E4DB2B8266A6F9800405BD2 /* Matchers */,
@@ -5565,6 +5776,9 @@
 				80B5FF83275F911E008F08A8 /* SILWifiCommissioningSecurityType.swift */,
 				80B5FF84275F911E008F08A8 /* SILWifiCommissioningAPCellViewModel.swift */,
 				80B5FF85275F911E008F08A8 /* SILWifiCommissioningViewModel.swift */,
+				AC740000000000000000F019 /* SILWifiCommissioningDemoConfiguration.swift */,
+				AC740000000000000000F01A /* SILWifiCommissioningActivityLogHelper.swift */,
+				AC760000000000000000F033 /* SILWifiCommissioningActivityLogging.swift */,
 				80B5FF86275F911E008F08A8 /* SILWifiCommissioningConnectedAPCellViewModel.swift */,
 			);
 			path = WifiCommissioning;
@@ -5620,6 +5834,111 @@
 			name = Filter;
 			sourceTree = "<group>";
 		};
+		AC710000000000000000G001 /* Database */ = {
+			isa = PBXGroup;
+			children = (
+				AC710000000000000000F001 /* SILDemoActivityLogEntryEntity.swift */,
+				AC710000000000000000F002 /* SILDemoActivityLogService.swift */,
+				AC710000000000000000F004 /* SILDemoActivityLogSessionEntity.swift */,
+			);
+			path = Database;
+			sourceTree = "<group>";
+		};
+		C69E996B85274CCD9CC814B5 /* ActivityLogs */ = {
+			isa = PBXGroup;
+			children = (
+				70035817C0194A9AB997E47F /* SILDemoActivityLogServiceSpec.swift */,
+			);
+			path = ActivityLogs;
+			sourceTree = "<group>";
+		};
+		CBAP000000000000000000C8 /* CBAPBLEManager */ = {
+			isa = PBXGroup;
+			children = (
+				CBAP00000000000000000001 /* CentralBLEManager.swift */,
+				CBAP00000000000000000002 /* PeripheralBLEManager.swift */,
+			);
+			path = CBAPBLEManager;
+			sourceTree = "<group>";
+		};
+		CBAP000000000000000000C9 /* CertificateManager */ = {
+			isa = PBXGroup;
+			children = (
+				CBAP00000000000000000003 /* CBAPCertificateManager.swift */,
+				CBAP00000000000000000004 /* CBAPSession.swift */,
+			);
+			path = CertificateManager;
+			sourceTree = "<group>";
+		};
+		CBAP000000000000000000CA /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				CBAP00000000000000000005 /* CBAPGatt.swift */,
+				CBAP00000000000000000012 /* CBAPBondStore.swift */,
+				CBAP00000000000000000006 /* CertificateItem.swift */,
+				CBAP00000000000000000007 /* LogMessage.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		CBAP000000000000000000CB /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				CBAP00000000000000000008 /* CertificatePersistence.swift */,
+				CBAP00000000000000000009 /* CertificateStore.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		CBAP000000000000000000CC /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				CBAP0000000000000000000A /* CertificateViewModel.swift */,
+				CBAP0000000000000000000B /* MainViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		CBAP000000000000000000CD /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				CBAP0000000000000000000C /* CBAPDemoHostingController.swift */,
+				CBAP00000000000000000013 /* SILCBAPActivityLogViewController.swift */,
+				CBAP0000000000000000000D /* CBAPUI.swift */,
+				CBAP0000000000000000000E /* CertificateView.swift */,
+				CBAP0000000000000000000F /* DevicePickerView.swift */,
+				CBAP00000000000000000010 /* HomeView.swift */,
+				CBAP00000000000000000011 /* MainTabView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		CBAP000000000000000000CE /* BundledCertificates */ = {
+			isa = PBXGroup;
+			children = (
+				CBAP00000000000000000020 /* 01_root_certificate.pem */,
+				CBAP00000000000000000021 /* 02_factory_certificate.pem */,
+				CBAP00000000000000000022 /* 03_batch_certificate.pem */,
+				CBAP00000000000000000023 /* 04_device_certificate.pem */,
+				CBAP00000000000000000024 /* 05_device_private_key.pem */,
+			);
+			path = BundledCertificates;
+			sourceTree = "<group>";
+		};
+		CBAP0000000000000000012C /* CBAP */ = {
+			isa = PBXGroup;
+			children = (
+				CBAP000000000000000000C8 /* CBAPBLEManager */,
+				CBAP000000000000000000CE /* BundledCertificates */,
+				CBAP000000000000000000C9 /* CertificateManager */,
+				CBAP000000000000000000CA /* Models */,
+				CBAP000000000000000000CB /* Services */,
+				CBAP000000000000000000CC /* ViewModels */,
+				CBAP000000000000000000CD /* Views */,
+			);
+			path = CBAP;
+			sourceTree = "<group>";
+		};
 		E607A34B1A8D1D5F00DAAFD3 /* Calibration */ = {
 			isa = PBXGroup;
 			children = (
@@ -5643,6 +5962,8 @@
 		E621B33D1A65562400223C5A /* ViewControllers */ = {
 			isa = PBXGroup;
 			children = (
+				CBAP0000000000000000012C /* CBAP */,
+				43EE9D06306298B800ACEFA3 /* GATTStability */,
 				724C0D302E4DE8A900062120 /* EnergyHarvesting */,
 				7268C17F2E1AAFDE003C3A13 /* SmartLock */,
 				43C4AC0E2D65E09A0067EE4C /* AWSIoT */,
@@ -5695,16 +6016,9 @@
 				E666CBE61A77298900676C5C /* QuartzCore.framework */,
 				E6D45D351A6EA74C002D9EC4 /* CoreLocation.framework */,
 				E621B33E1A65573500223C5A /* CoreBluetooth.framework */,
-				426AC50AF4550762BDD32A6E /* Pods_SiliconLabsApp.framework */,
-				7AAD8E27028334FE640216CD /* Pods_SiliconLabsAppWithoutHomeKit.framework */,
-				14222593B3D5CABF925418CF /* Pods_SiliconLabsApp_Dev.framework */,
-				12C24CC1B29409750D9A1CB2 /* Pods_SiliconLabsAppWithoutHomeKit_Dev.framework */,
-				BA98220D8E87584BC34D74E1 /* Pods_Wireless_Gecko.framework */,
-				71F25116C7DF08741307B3E0 /* Pods_BlueGecko.framework */,
-				84342BE824D4F9248E13114A /* Pods_BlueGeckoWithHomeKit.framework */,
-				6E7E1967C516A49F37A0A7B8 /* Pods_WirelessGecko.framework */,
-				53141C6BB0A69CCB49A16AB2 /* Pods_SiliconLabsAppTests.framework */,
-				FD3B93A9EE6ACD819FECEADE /* Pods_BlueGeckoTests.framework */,
+				5FE234E4AC1846E93B82EA2D /* Pods_BlueGecko.framework */,
+				792DDA533EA4DB757A6F43EF /* Pods_BlueGeckoTests.framework */,
+				218EC7B143ED0D5A4652A423 /* Pods_BlueGeckoWithHomeKit.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -5764,6 +6078,8 @@
 				E6CCCFE91A73040C0004B2F4 /* SILBeacon.m */,
 				1E1A43C0246EA3CB0052DE8D /* SILAdTypeCBPeripheralDecoder.swift */,
 				1E1A43C224728F770052DE8D /* SILAdTypeEddystoneDecoder.swift */,
+				ACEF0000000000000000F001 /* SILFindMyAdvertisementDecoder.swift */,
+				ACEF0000000000000000F002 /* SILFindMyProbeManager.swift */,
 			);
 			name = DataModels;
 			path = Models;
@@ -5851,6 +6167,7 @@
 				E666CBD61A767C5500676C5C /* SILAppearance.h */,
 				E666CBD71A767C5500676C5C /* SILAppearance.m */,
 				AA000001THEME000000000002 /* ThemeManager.swift */,
+				A11E51001A6E000000000090 /* SILNavBarChrome.swift */,
 				E6B3EC9A1AADD9BD005A687F /* SILRoundedViewBehaviour.h */,
 				E6B3EC9B1AADD9BD005A687F /* SILRoundedViewBehaviour.m */,
 				E642661E1A855DA8006C6B2F /* SILWeakTargetWrapper.h */,
@@ -5921,9 +6238,9 @@
 				8008B8EE25E67D7A00439F3A /* BlueGeckoTests */,
 				E621B3451A65589E00223C5A /* Frameworks */,
 				E6CAA2211A64011900A49DAF /* Products */,
-				11CC9F6FE96DECE887FB6DF6 /* Pods */,
 				495BF3571E5F9D9A002B3F8D /* SiliconLabsApp-Bridging-Header.h */,
 				8F35898E97C70E183E20567C /* Generated Mocks */,
+				189AA28FE56FFA257E219685 /* Pods */,
 			);
 			sourceTree = "<group>";
 		};
@@ -5942,6 +6259,7 @@
 			children = (
 				04BF9B9D2861246A00876D00 /* Redesign */,
 				20513126270365A700C27B92 /* ThunderBoard */,
+				722D960D2FF3F24C002BAC30 /* ActivityLogs */,
 				1EC92EEF23A393BA00FD2219 /* Storyboards */,
 				E621B33C1A6555F800223C5A /* Base.lproj */,
 				E6B773D71A67082300B93058 /* BluetoothControllers */,
@@ -5957,6 +6275,7 @@
 				1EBECA9D23AB78000086D22D /* Fonts */,
 				E6CAA2231A64011900A49DAF /* Supporting Files */,
 				FE36FC6B2864783B00A9CB41 /* SILAppDelegate.swift */,
+				A11E51001A6E000000000080 /* SILSceneDelegate.swift */,
 				498311D31BF29A5400D49FF2 /* SILCharacteristicEditEnabler.h */,
 				72F453C72BE8FA13000E38C1 /* PrivacyInfo.xcprivacy */,
 			);
@@ -5990,6 +6309,8 @@
 				E6C8FF0E1A71A9A900DF062F /* SILCollectionViewRightAlignedFlowLayout.m */,
 				E6CFEB251A686DC000F216AB /* SILHealthThermometerAppViewController.h */,
 				E6CFEB261A686DC000F216AB /* SILHealthThermometerAppViewController.m */,
+				AC710000000000000000F00A /* SILHealthThermometerDemoConfiguration.swift */,
+				AC710000000000000000F00B /* SILHealthThermometerActivityLogHelper.swift */,
 			);
 			path = HealthThermometerApp;
 			sourceTree = "<group>";
@@ -6019,12 +6340,12 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 0C2FCBD51F9A542300F4F259 /* Build configuration list for PBXNativeTarget "BlueGecko" */;
 			buildPhases = (
-				0C2FCB011F9A542300F4F259 /* [CP] Check Pods Manifest.lock */,
+				964376546DCDDC6BC83F76CD /* [CP] Check Pods Manifest.lock */,
 				0C2FCB021F9A542300F4F259 /* Sources */,
 				0C2FCB961F9A542300F4F259 /* Frameworks */,
 				0C2FCB9C1F9A542300F4F259 /* Resources */,
-				0C2FCBD31F9A542300F4F259 /* [CP] Embed Pods Frameworks */,
 				72652B0D2CC0FE0F00EA2D69 /* Embed Frameworks */,
+				69E165EE5DEA821C2B2629ED /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -6039,12 +6360,12 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8008B8F625E67D7A00439F3A /* Build configuration list for PBXNativeTarget "BlueGeckoTests" */;
 			buildPhases = (
-				8DD93D99CC05EFD0D14BF25A /* [CP] Check Pods Manifest.lock */,
+				A5ADAFC1ECBD01BF7B0CE72A /* [CP] Check Pods Manifest.lock */,
 				C1E2A493A36AFA39D2236745 /* Generate Mockingbird Mocks */,
 				8008B8E925E67D7A00439F3A /* Sources */,
 				8008B8EA25E67D7A00439F3A /* Frameworks */,
 				8008B8EB25E67D7A00439F3A /* Resources */,
-				0C1F5095D7F56DCE0DB97319 /* [CP] Embed Pods Frameworks */,
+				68767AAF4949C6E6F7036846 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -6060,12 +6381,11 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = E6CAA2431A64011900A49DAF /* Build configuration list for PBXNativeTarget "BlueGeckoWithHomeKit" */;
 			buildPhases = (
-				BB5B54324EC59BC38D43DF4A /* [CP] Check Pods Manifest.lock */,
+				A28D55B41D0871A5F0D9F41B /* [CP] Check Pods Manifest.lock */,
 				E6CAA21C1A64011900A49DAF /* Sources */,
 				E6CAA21D1A64011900A49DAF /* Frameworks */,
 				E6CAA21E1A64011900A49DAF /* Resources */,
-				2647BDE6F2DEEDB67778BAD3 /* [CP] Embed Pods Frameworks */,
-				071C49B01C33273E003F80B8 /* ShellScript */,
+				EC2B11D15A8BEE3B889B3B43 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -6152,6 +6472,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CBAP00000000000000000080 /* 01_root_certificate.pem in Resources */,
+				CBAP00000000000000000081 /* 02_factory_certificate.pem in Resources */,
+				CBAP00000000000000000082 /* 03_batch_certificate.pem in Resources */,
+				CBAP00000000000000000083 /* 04_device_certificate.pem in Resources */,
+				CBAP00000000000000000084 /* 05_device_private_key.pem in Resources */,
 				0C2FCB9D1F9A542300F4F259 /* SILOTAProgressViewController.xib in Resources */,
 				0C2FCB9E1F9A542300F4F259 /* SILDebugDeviceFilterViewController.xib in Resources */,
 				1EDCA5B923E1C05B00F78B14 /* SILBrowserConnectionsTableViewCell.xib in Resources */,
@@ -6308,6 +6633,7 @@
 				8096567B2524A6E4000E98F5 /* SILDebugCharacteristicEncodingFieldView.xib in Resources */,
 				1E29C34829D5970B00D239C4 /* SILESLDisplayImagePopup.xib in Resources */,
 				4C3BA285240D558A00CF3268 /* SILKeychain.storyboard in Resources */,
+				729C3EB52FF6AB26002116BD /* ActivityLog.storyboard in Resources */,
 				1EC92EF923A3959200FD2219 /* SILAppBluetoothBrowser.storyboard in Resources */,
 				1EC92EF323A3955000FD2219 /* SILAppTypeConnectedLighting.storyboard in Resources */,
 				205131E5270365A800C27B92 /* SILAppSelectionHelpViewController.xib in Resources */,
@@ -6374,20 +6700,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		071C49B01C33273E003F80B8 /* ShellScript */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Fabric/run\" d4644999f9acaab70a6af52eebed37881b8dc107 3ac40070001448c72125e7becb3d822cc0a1f74a30c6327231b6eb046bdd7e4e";
-		};
-		0C1F5095D7F56DCE0DB97319 /* [CP] Embed Pods Frameworks */ = {
+		68767AAF4949C6E6F7036846 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -6457,25 +6770,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-BlueGeckoTests/Pods-BlueGeckoTests-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		0C2FCB011F9A542300F4F259 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-BlueGecko-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		0C2FCBD31F9A542300F4F259 /* [CP] Embed Pods Frameworks */ = {
+		69E165EE5DEA821C2B2629ED /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -6537,7 +6832,89 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-BlueGecko/Pods-BlueGecko-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		2647BDE6F2DEEDB67778BAD3 /* [CP] Embed Pods Frameworks */ = {
+		964376546DCDDC6BC83F76CD /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-BlueGecko-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		A28D55B41D0871A5F0D9F41B /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-BlueGeckoWithHomeKit-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		A5ADAFC1ECBD01BF7B0CE72A /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-BlueGeckoTests-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		C1E2A493A36AFA39D2236745 /* Generate Mockingbird Mocks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Generate Mockingbird Mocks";
+			outputPaths = (
+				"$(SRCROOT)/MockingbirdMocks/BlueGeckoTests-BlueGeckoMocks.generated.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\n\n# Prevent Xcode from running this script while indexing.\n[[ \"${ACTION}\" == \"indexbuild\" ]] && exit 0\n\nOUT=\"${SRCROOT}/MockingbirdMocks/BlueGeckoTests-BlueGeckoMocks.generated.swift\"\n\n# Default: use committed mocks. The Mockingbird 0.20 prebuilt CLI is x86_64-only\n# and crashes loading arm64-only sourcekitd on modern Xcode / Apple Silicon.\n# Set MKB_REGENERATE=1 to attempt regeneration with a working CLI.\nif [[ \"${MKB_REGENERATE:-0}\" != \"1\" ]]; then\n  if [[ -f \"$OUT\" ]]; then\n    exit 0\n  fi\n  echo \"error: Missing Mockingbird mocks at $OUT. Commit the generated file or set MKB_REGENERATE=1 with a working arm64 mockingbird CLI.\" >&2\n  exit 1\nfi\n\nif ! \"${SRCROOT}/Pods/MockingbirdFramework/mockingbird\" generate --targets \"BlueGecko\" --outputs \"$OUT\"; then\n  if [[ -f \"$OUT\" ]]; then\n    echo \"warning: Mockingbird generate failed; using existing mocks at $OUT\" >&2\n    exit 0\n  fi\n  echo \"error: Mockingbird generate failed and no mocks exist at $OUT\" >&2\n  exit 1\nfi\n";
+		};
+		EC2B11D15A8BEE3B889B3B43 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -6599,62 +6976,6 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-BlueGeckoWithHomeKit/Pods-BlueGeckoWithHomeKit-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		8DD93D99CC05EFD0D14BF25A /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-BlueGeckoTests-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		BB5B54324EC59BC38D43DF4A /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-BlueGeckoWithHomeKit-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		C1E2A493A36AFA39D2236745 /* Generate Mockingbird Mocks */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = "Generate Mockingbird Mocks";
-			outputPaths = (
-				"$(SRCROOT)/MockingbirdMocks/BlueGeckoTests-BlueGeckoMocks.generated.swift",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "set -eu\n\n# Prevent Xcode 13 from running this script while indexing.\n[[ \"${ACTION}\" == \"indexbuild\" ]] && exit 0\n\n\"${SRCROOT}/Pods/MockingbirdFramework/mockingbird\" generate --targets \"BlueGecko\" --outputs \"${SRCROOT}/MockingbirdMocks/BlueGeckoTests-BlueGeckoMocks.generated.swift\"\n";
-		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -6662,6 +6983,25 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CBAP00000000000000000064 /* CentralBLEManager.swift in Sources */,
+				CBAP00000000000000000065 /* PeripheralBLEManager.swift in Sources */,
+				CBAP00000000000000000066 /* CBAPCertificateManager.swift in Sources */,
+				CBAP00000000000000000067 /* CBAPSession.swift in Sources */,
+				CBAP00000000000000000068 /* CBAPGatt.swift in Sources */,
+				CBAP00000000000000000075 /* CBAPBondStore.swift in Sources */,
+				CBAP00000000000000000069 /* CertificateItem.swift in Sources */,
+				CBAP0000000000000000006A /* LogMessage.swift in Sources */,
+				CBAP0000000000000000006B /* CertificatePersistence.swift in Sources */,
+				CBAP0000000000000000006C /* CertificateStore.swift in Sources */,
+				CBAP0000000000000000006D /* CertificateViewModel.swift in Sources */,
+				CBAP0000000000000000006E /* MainViewModel.swift in Sources */,
+				CBAP0000000000000000006F /* CBAPDemoHostingController.swift in Sources */,
+				CBAP00000000000000000070 /* CBAPUI.swift in Sources */,
+				CBAP00000000000000000071 /* CertificateView.swift in Sources */,
+				CBAP00000000000000000072 /* DevicePickerView.swift in Sources */,
+				CBAP00000000000000000073 /* HomeView.swift in Sources */,
+				CBAP00000000000000000074 /* MainTabView.swift in Sources */,
+				CBAP00000000000000000076 /* SILCBAPActivityLogViewController.swift in Sources */,
 				1E90F5F42477B1D00013AABD /* SILKeychainInfoViewControllerDelegate.swift in Sources */,
 				205131EA270365A800C27B92 /* ApplicationConfig.swift in Sources */,
 				1EC1F2D6260CF44900508552 /* SILIOPTester_Test3.swift in Sources */,
@@ -6680,6 +7020,37 @@
 				1E26EC99255019E0002FFAAB /* SILAdvertiserDetailsWireframe.swift in Sources */,
 				4388B2CB2C2DC14B0068C950 /* SILWiFiMotionSensorsViewModel.swift in Sources */,
 				1E973CF22672693400B5FC71 /* SILAppTypeBlinkyViewController.swift in Sources */,
+				AC710000000000000000B001 /* SILDemoActivityLogEntryEntity.swift in Sources */,
+				AC710000000000000000B002 /* SILDemoActivityLogService.swift in Sources */,
+				AC710000000000000000B003 /* SILDemoActivityLogViewController.swift in Sources */,
+				AC710000000000000000B004 /* SILDemoActivityLogSessionEntity.swift in Sources */,
+				AC710000000000000000B005 /* SILDemoActivityLogHistoryViewController.swift in Sources */,
+				AC710000000000000000B009 /* SILDemoActivityLogSessionCell.swift in Sources */,
+				AC710000000000000000B006 /* SILDemoLogTypes.swift in Sources */,
+				AC710000000000000000B007 /* SILDemoLogger.swift in Sources */,
+				AC710000000000000000B008 /* SILBlinkyDemoConfiguration.swift in Sources */,
+				AC710000000000000000B00A /* SILHealthThermometerDemoConfiguration.swift in Sources */,
+				AC710000000000000000B00B /* SILHealthThermometerActivityLogHelper.swift in Sources */,
+				AC710000000000000000B00C /* SILConnectedDeviceDemoConfiguration.swift in Sources */,
+				AC710000000000000000B00D /* SILConnectedDeviceActivityLogHelper.swift in Sources */,
+				AC710000000000000000B00E /* SILThroughputDemoConfiguration.swift in Sources */,
+				AC710000000000000000B00F /* SILThroughputActivityLogHelper.swift in Sources */,
+				ACEH0000000000000000B001 /* SILEnergyHarvestingDemoConfiguration.swift in Sources */,
+				ACEH0000000000000000B002 /* SILEnergyHarvestingActivityLogHelper.swift in Sources */,
+				ACB00100000000000000B001 /* SILBrowserDemoConfiguration.swift in Sources */,
+				ACB00100000000000000B002 /* SILBrowserActivityLogHelper.swift in Sources */,
+				AC790100000000000000B070 /* SILMatterDemoConfiguration.swift in Sources */,
+				AC790100000000000000B072 /* SILMatterClusterActivityLogSupport.m in Sources */,
+				AC790100000000000000B071 /* SILMatterActivityLogHelper.swift in Sources */,
+				AC720000000000000000B010 /* SILRangeTestDemoConfiguration.swift in Sources */,
+				AC720000000000000000B011 /* SILRangeTestActivityLogHelper.swift in Sources */,
+				AC720000000000000000B012 /* SILRangeTestActivityLogViewController.swift in Sources */,
+				AC730000000000000000B013 /* SILMotionDemoConfiguration.swift in Sources */,
+				AC730000000000000000B014 /* SILMotionActivityLogHelper.swift in Sources */,
+				AC740000000000000000B015 /* SILEnvironmentDemoConfiguration.swift in Sources */,
+				AC740000000000000000B016 /* SILEnvironmentActivityLogHelper.swift in Sources */,
+				AC740000000000000000B01D /* SILIoDemoConfiguration.swift in Sources */,
+				AC740000000000000000B01E /* SILIoActivityLogHelper.swift in Sources */,
 				20513288270365A800C27B92 /* EnvironmentDemoCollectionViewDataSource.swift in Sources */,
 				0C2FCB031F9A542300F4F259 /* SILBluetoothFieldModel.m in Sources */,
 				1E56B25226375BD8004F3EA6 /* SILIOPUserLenCharacteristicTestHelper.swift in Sources */,
@@ -6753,6 +7124,17 @@
 				0C2FCB111F9A542300F4F259 /* SILDebugServiceTableViewCell.m in Sources */,
 				1E26ECBF25501A0A002FFAAB /* SILAdvertisingDataValueCellViewModel.swift in Sources */,
 				80B5FF8C275F911E008F08A8 /* SILWifiCommissioningViewModel.swift in Sources */,
+				AC740000000000000000B019 /* SILWifiCommissioningDemoConfiguration.swift in Sources */,
+				AC740000000000000000B01A /* SILWifiCommissioningActivityLogHelper.swift in Sources */,
+				AC760000000000000000B033 /* SILWifiCommissioningActivityLogging.swift in Sources */,
+				AC760000000000000000B031 /* SILWifiSensorsDemoConfiguration.swift in Sources */,
+				AC760000000000000000B032 /* SILWifiSensorsActivityLogHelper.swift in Sources */,
+				AC770000000000000000B031 /* SILWifiThroughputDemoConfiguration.swift in Sources */,
+				AC770000000000000000B032 /* SILWifiThroughputActivityLogHelper.swift in Sources */,
+				AC780000000000000000B050 /* SILAWSIoTDemoConfiguration.swift in Sources */,
+				AC780000000000000000B051 /* SILAWSIoTActivityLogHelper.swift in Sources */,
+				AC790000000000000000B060 /* SILSmartLockDemoConfiguration.swift in Sources */,
+				AC790000000000000000B061 /* SILSmartLockActivityLogHelper.swift in Sources */,
 				0C2FCB121F9A542300F4F259 /* SILDebugAdvDetailsViewController.m in Sources */,
 				0C39082B1FA233F900934AD1 /* SILDeviceSelectionViewModel.m in Sources */,
 				0C2FCB171F9A542300F4F259 /* SILCharacteristicFieldValueResolver.m in Sources */,
@@ -6818,6 +7200,7 @@
 				1EDCA5B323E1A8A800F78B14 /* SILBrowserLogTableViewCell.m in Sources */,
 				4C2CB43D240EBC550079040D /* SILMapNameEditorViewController.swift in Sources */,
 				1EE26CAE29CDBC6F006417D1 /* SILESLCommandRunner.swift in Sources */,
+				A11E51001A6E000000000021 /* SILESLGattCommandSession.swift in Sources */,
 				8067202C272A9708009B6284 /* SILThunderboardConnectedDeviceBar.swift in Sources */,
 				0444202229E56E9700B0EB5E /* SILTextField.swift in Sources */,
 				20513258270365A800C27B92 /* BleIoDemoConnection.swift in Sources */,
@@ -6834,6 +7217,10 @@
 				43C4AC2B2D65E2C00067EE4C /* SILAWSIoTHomeViewController.swift in Sources */,
 				FE8AD36A289BC80900086BF0 /* NSNumber+FieldModelModifier.swift in Sources */,
 				1ECC20912A0BA59400EFA5BB /* SILESLBasicStateResponse.swift in Sources */,
+				A11E51001A6E000000000031 /* SILESLCommandSchedule.swift in Sources */,
+				A11E51001A6E000000000041 /* SILESLKnownImagesStore.swift in Sources */,
+				A11E51001A6E000000000035 /* SILESLCommandSchedulePicker.swift in Sources */,
+				A11E51001A6E000000000012 /* SILESLDisplayStateResponse.swift in Sources */,
 				1E586CE023FBFEF900E2C385 /* SILBrowserSavedSearches.m in Sources */,
 				4368BE4D2FF75479005B80F3 /* SILIOPThroughputPopupViewController.swift in Sources */,
 				4368BE4E2FF75479005B80F3 /* SILIOPThroughputGaugeView.swift in Sources */,
@@ -6899,6 +7286,7 @@
 				2EF2AF9E2C65F3B100C34902 /* SILTCPServerViewController.swift in Sources */,
 				041334AE29B7F6C600CB4CBD /* UIButton+OutlineButton.swift in Sources */,
 				AA000001THEME000000000001 /* ThemeManager.swift in Sources */,
+				A11E51001A6E000000000091 /* SILNavBarChrome.swift in Sources */,
 				AA000001THEME000000000003 /* UIColor+AppSemantic.swift in Sources */,
 				72823C0B2F251A6B00414789 /* OvenDeviceManager.m in Sources */,
 				1E4DB3B9266A720600405BD2 /* SILGattConfiguratorDetailsViewController.swift in Sources */,
@@ -6934,8 +7322,12 @@
 				0C2FCB331F9A542300F4F259 /* SILDebugProperty.m in Sources */,
 				2051321F270365A800C27B92 /* DeviceExtensions.swift in Sources */,
 				1E0C1277298BE7BA00BCADFC /* SILESLDemoViewModel.swift in Sources */,
+				AC740000000000000000B010 /* SILESLDemoConfiguration.swift in Sources */,
+				AC740000000000000000B011 /* SILESLActivityLogHelper.swift in Sources */,
+				AC740000000000000000B012 /* SILESLActivityLogViewController.swift in Sources */,
 				20513241270365A800C27B92 /* UIImage+Color.swift in Sources */,
 				FE36FC6C2864783B00A9CB41 /* SILAppDelegate.swift in Sources */,
+				A11E51001A6E000000000081 /* SILSceneDelegate.swift in Sources */,
 				0C2FCB341F9A542300F4F259 /* SILPopoverViewController.m in Sources */,
 				20513247270365A800C27B92 /* MotionSenseBoardDemoViewController.swift in Sources */,
 				0C2FCB351F9A542300F4F259 /* SILThermometerSegmentedControl.m in Sources */,
@@ -6980,6 +7372,8 @@
 				1E145AC1266E5E0C009792C2 /* SILGattConfiguratorServiceInfoCellView.swift in Sources */,
 				1E4DB3B3266A720600405BD2 /* SILGattConfiguratorDescriptorShadowCellView.swift in Sources */,
 				1E1A43C324728F770052DE8D /* SILAdTypeEddystoneDecoder.swift in Sources */,
+				ACEF0000000000000000B001 /* SILFindMyAdvertisementDecoder.swift in Sources */,
+				ACEF0000000000000000B002 /* SILFindMyProbeManager.swift in Sources */,
 				80FFFFAC27F1FBF7004F139F /* SILRSSIGraphDiscoveredDeviceCellCollectionViewCell.swift in Sources */,
 				205131F3270365A800C27B92 /* SimulatedDevice.swift in Sources */,
 				725389052F459DB900844AB3 /* DeviceBindingManager.m in Sources */,
@@ -7037,6 +7431,9 @@
 				1EFC76AC26AEDFA40035594E /* SILDefaultDescriptorsHelper.swift in Sources */,
 				80B5FF9D275F912F008F08A8 /* SILWifiCommissioningAPCellView.swift in Sources */,
 				1EE26CB029CDBC86006417D1 /* SILESLTag.swift in Sources */,
+				A11E51001A6E000000000002 /* SILESLImageOptimizer.swift in Sources */,
+				A11E51001A6E000000000004 /* SILESLDemoGroupManager.swift in Sources */,
+				A11E51001A6E000000000006 /* SILESLAssignTagGroup.swift in Sources */,
 				FEBE45DD28C2441700628C0D /* CharacteristicFieldConverter.swift in Sources */,
 				431015852E8A6582002259F9 /* SILEHBluetoothManager.swift in Sources */,
 				20513214270365A800C27B92 /* StrengthCell.swift in Sources */,
@@ -7229,6 +7626,8 @@
 				1EFC76AD26AEDFA40035594E /* SILGattAssignedNumberInfo.swift in Sources */,
 				2EF2AFA72C6611F900C34902 /* SILTCPClinetHelper.swift in Sources */,
 				2E8E6E792B8C6CEA00906697 /* SILWifiOTAConfigViewController.swift in Sources */,
+				AC750000000000000000B020 /* SILWifiOTADemoConfiguration.swift in Sources */,
+				AC750000000000000000B021 /* SILWifiOTAActivityLogHelper.swift in Sources */,
 				0C2FCB6B1F9A542300F4F259 /* SILBitFieldFieldModel.m in Sources */,
 				20513204270365A800C27B92 /* LightsCell.swift in Sources */,
 				1EE26CB229CDBC9F006417D1 /* SILESLCommandDisplayImage.swift in Sources */,
@@ -7242,6 +7641,10 @@
 				4C9EAB4924042A7B0023FFB1 /* SILServiceCell.swift in Sources */,
 				4388B2CF2C2E8A3C0068C950 /* SILWiFiMotionViewController.swift in Sources */,
 				0C2FCB701F9A542300F4F259 /* SILDebugHeaderView.m in Sources */,
+				43EE9D09306299B000ACEFA3 /* GATTReliabilityEngine.swift in Sources */,
+				43EE9D0A306299B000ACEFA3 /* GATTReliabilityView.swift in Sources */,
+				AC710000000000000000B010 /* SILGATTReliabilityDemoConfiguration.swift in Sources */,
+				AC710000000000000000B011 /* SILGATTReliabilityActivityLogHelper.swift in Sources */,
 				4D9E26262212CA7000617DBA /* SILRangeTestBoardInfo.swift in Sources */,
 				FE10E1A82965BBEC00D4D03B /* ScannerTabSettings.swift in Sources */,
 				1E0E2E0F262768E700B7B7FD /* SILIOPTestScenarioCellViewModel.swift in Sources */,
@@ -7389,6 +7792,8 @@
 				439A8DE22D38E04800FCE430 /* SILWifiProvisioningAPViewModel.swift in Sources */,
 				439A8DE32D38E04800FCE430 /* SILWiFiProvisionViewController.swift in Sources */,
 				439A8DE42D38E04800FCE430 /* SILWiFiProvisionViewModel.swift in Sources */,
+				AC760000000000000000B030 /* SILWifiProvisioningDemoConfiguration.swift in Sources */,
+				AC770000000000000000B041 /* SILWifiProvisioningActivityLogHelper.swift in Sources */,
 				1EB959BD23FAB3F600E47F01 /* SILBrowserFilterViewModel.m in Sources */,
 				43C4AC392D65F7400067EE4C /* Constants.swift in Sources */,
 				0C2FCB941F9A542300F4F259 /* SILAdvertisementDataViewModel.m in Sources */,
@@ -7408,6 +7813,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				1EE26CD129CDC7CC006417D1 /* SILESLCommandLedTestSpec.swift in Sources */,
+				A11E51001A6E00000000000A /* SILESLCommandAssignGroupTestSpec.swift in Sources */,
+				A11E51001A6E000000000008 /* SILESLDemoGroupManagerTestSpec.swift in Sources */,
+				A11E51001A6E00000000000C /* SILESLTagDecoderTestSpec.swift in Sources */,
 				1EE26CEC29CDCD2F006417D1 /* SILESLPeripheralMockFactory.swift in Sources */,
 				1E4DB2AA266A6F8400405BD2 /* SILBluetoothServiceCharacteristicPropertiesSpec.swift in Sources */,
 				1E0458C62680D26D00D5067D /* SILGattMarkerTest.swift in Sources */,
@@ -7421,7 +7829,6 @@
 				1EE26CDE29CDC843006417D1 /* SILESLCommandListRunnerTestSpec.swift in Sources */,
 				1EC9760029C8A17A00F0B10E /* SILESLPeripheralDelegateTestSpec.swift in Sources */,
 				1E90FF9326861E25008EFADA /* SILGattConfigurationCharacteristicEntityExportableSpec.swift in Sources */,
-				2EE8A4602CC7FC0900789115 /* SIL_TLS_Tx_Helper.swift in Sources */,
 				1E4DB2D0266A6FBB00405BD2 /* SILGattConfiguratorHomeViewModelTest.swift in Sources */,
 				1E0458F42682589A00D5067D /* SILGattCapabilitiesDeclareMarkerTest.swift in Sources */,
 				1EE26CFD29D04534006417D1 /* SILAddressTestSpec.swift in Sources */,
@@ -7436,6 +7843,8 @@
 				1ED5E2C6268A27830048A171 /* SILGattCharacteristicMarkerTest.swift in Sources */,
 				1E4DB2AB266A6F8400405BD2 /* SILBluetoothServiceDescriptorPropertiesSpec.swift in Sources */,
 				1ECC20972A0BF4C800EFA5BB /* SILESLBasicStateResponseTestSpec.swift in Sources */,
+				A11E51001A6E000000000033 /* SILESLCommandScheduleTestSpec.swift in Sources */,
+				A11E51001A6E000000000013 /* SILESLDisplayStateResponseTestSpec.swift in Sources */,
 				1EE26CD529CDC7ED006417D1 /* SILESLCommandDisconnectTestSpec.swift in Sources */,
 				1E4DB2AC266A6F8400405BD2 /* SILGattConfigurationModelSpec.swift in Sources */,
 				1E4DB2AD266A6F8400405BD2 /* SILGattConfiguratorServiceHelperSpec.swift in Sources */,
@@ -7449,7 +7858,6 @@
 				1E90FF8F26861E25008EFADA /* SILGattConfigurationDescriptorEntityExportableSpec.swift in Sources */,
 				1E29C34129D31B0300D239C4 /* QRScannerViewModelTestSpec.swift in Sources */,
 				1E0C127C298C099A00BCADFC /* SILESLDemoViewModelTestSpec.swift in Sources */,
-				2EE8A4512CC7E5D500789115 /* TLS_Tx.m in Sources */,
 				1EE26CDC29CDC833006417D1 /* SILESLCommandConfigureRunnerTestSpec.swift in Sources */,
 				1EE26CF929D0450D006417D1 /* SILBluetoothAddressTestSpec.swift in Sources */,
 				1EE26CFF29D05F93006417D1 /* BlueGeckoTests-BlueGeckoMocks.generated.swift in Sources */,
@@ -7457,13 +7865,13 @@
 				1ECC20932A0BEE6600EFA5BB /* SILESLCommandPingTestSpec.swift in Sources */,
 				1EE26CEA29CDC8BB006417D1 /* SILESLCommandConnectRunnerTestSpec.swift in Sources */,
 				FE8AD370289D218400086BF0 /* IntegerValueConverterTest.swift in Sources */,
+				540293FC5C8F40A9A8587545 /* SILDemoActivityLogServiceSpec.swift in Sources */,
 				1EE26CE029CDC852006417D1 /* SILESLCommandDeleteRunnerTestSpec.swift in Sources */,
 				1E38C2C32685CC38001F3033 /* SILGattPropertiesMarkerTest.swift in Sources */,
 				1E4DB2CF266A6FBB00405BD2 /* SILGattConfiguratorCellViewModelSpec.swift in Sources */,
 				1E0458D22681132E00D5067D /* SILGattServiceMarkerTest.swift in Sources */,
 				1E90FF9226861E25008EFADA /* SILGattConfigurationPropertyExportableSpec.swift in Sources */,
 				1E90FF9426861E25008EFADA /* SILGattConfigurationServiceEntityExportableSpec.swift in Sources */,
-				2EE8A45C2CC7FC0900789115 /* SIL_TLS_Tx_ViewController.swift in Sources */,
 				1EBD77FA2632BEF9005696F3 /* SILTestResultComparableTest.swift in Sources */,
 				1EE26CDA29CDC824006417D1 /* SILESLCommandDisplayImageRunnerTestSpec.swift in Sources */,
 				FE417EB928940A96003FDDD0 /* StringConverterTest.swift in Sources */,
@@ -7659,7 +8067,7 @@
 /* Begin XCBuildConfiguration section */
 		0C2FCBD61F9A542300F4F259 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 4491900FB788A5F0E74824C6 /* Pods-BlueGecko.debug.xcconfig */;
+			baseConfigurationReference = 181DC8C5D8EF4EC57FFC8161 /* Pods-BlueGecko.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconBlueGecko;
 				CLANG_ENABLE_MODULES = YES;
@@ -7668,7 +8076,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_RESOURCE_RULES_PATH = "";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 26;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = 52444FG85C;
 				DISPLAY_NAME = "Si Connect";
@@ -7681,12 +8089,12 @@
 				"GCC_PREPROCESSOR_DEFINITIONS[arch=*]" = "$(inherited)";
 				INFOPLIST_FILE = "$(SRCROOT)/SiliconLabsApp/SupportingFiles/BlueGecko/Info.plist";
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
-				IPHONEOS_DEPLOYMENT_TARGET = 17;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.3.2;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.silabs.BlueGeckoDemoApp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -7700,17 +8108,17 @@
 		};
 		0C2FCBD81F9A542300F4F259 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 9D503111803F12397900799A /* Pods-BlueGecko.release.xcconfig */;
+			baseConfigurationReference = 783AC4AA08EFAC71E3353DC2 /* Pods-BlueGecko.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconBlueGecko;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_WARN_OBJC_MISSING_PROPERTY_SYNTHESIS = NO;
 				CODE_SIGN_ENTITLEMENTS = "$(SRCROOT)/SiliconLabsApp/SupportingFiles/BlueGecko/Entitlements.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution: Silicon Laboratories Inc (52444FG85C)";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_RESOURCE_RULES_PATH = "";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 26;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = 52444FG85C;
@@ -7723,12 +8131,12 @@
 				GCC_PREFIX_HEADER = "$(SRCROOT)/SiliconLabsApp/SupportingFiles/BlueGecko/BlueGecko.pch";
 				INFOPLIST_FILE = "$(SRCROOT)/SiliconLabsApp/SupportingFiles/BlueGecko/Info.plist";
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
-				IPHONEOS_DEPLOYMENT_TARGET = 17;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.3.2;
+				MARKETING_VERSION = 3.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.silabs.BlueGeckoDemoApp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE = "";
@@ -7744,7 +8152,7 @@
 		};
 		8008B8F425E67D7A00439F3A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = DB5080BED4F34A4E007FA450 /* Pods-BlueGeckoTests.debug.xcconfig */;
+			baseConfigurationReference = 87613B06121C249915684735 /* Pods-BlueGeckoTests.debug.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ANALYZER_NONNULL = YES;
@@ -7760,7 +8168,7 @@
 				DEVELOPMENT_TEAM = 52444FG85C;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				INFOPLIST_FILE = BlueGeckoTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -7781,7 +8189,7 @@
 		};
 		8008B8F525E67D7A00439F3A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = BF70D0E88E5D07B837832F9B /* Pods-BlueGeckoTests.release.xcconfig */;
+			baseConfigurationReference = E44C59C95ACFAFE04AEC9713 /* Pods-BlueGeckoTests.release.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ANALYZER_NONNULL = YES;
@@ -7798,7 +8206,7 @@
 				DEVELOPMENT_TEAM = 52444FG85C;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				INFOPLIST_FILE = BlueGeckoTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -7925,7 +8333,7 @@
 		};
 		E6CAA2441A64011900A49DAF /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 06CC32BDFF67F87AF59FFD4D /* Pods-BlueGeckoWithHomeKit.debug.xcconfig */;
+			baseConfigurationReference = 74BFC36179506C8A7B0F902B /* Pods-BlueGeckoWithHomeKit.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconBlueGecko;
 				CLANG_ENABLE_MODULES = YES;
@@ -7946,7 +8354,7 @@
 					"ENABLE_HOMEKIT=1",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/SiliconLabsApp/SupportingFiles/BlueGeckoWithHomeKit/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -7963,7 +8371,7 @@
 		};
 		E6CAA2451A64011900A49DAF /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F3FCDDB05872DDFD08FD595A /* Pods-BlueGeckoWithHomeKit.release.xcconfig */;
+			baseConfigurationReference = 7FE5D12702EB263BCEAC7D0B /* Pods-BlueGeckoWithHomeKit.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconBlueGecko;
 				CLANG_ENABLE_MODULES = YES;
@@ -7984,7 +8392,7 @@
 					"ENABLE_HOMEKIT=1",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/SiliconLabsApp/SupportingFiles/BlueGeckoWithHomeKit/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

@@ -11,6 +11,8 @@
 #import "DefaultsUtils.h"
 #import "DeviceSelector.h"
 #import <Matter/Matter.h>
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 
 @interface ContactSensorViewController ()
 @property (strong, nonatomic) NSTimer *tempRefreshTimer;
@@ -25,6 +27,11 @@ NSMutableArray * contactDeviceList;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
     // Do any additional setup after loading the view.
     contactDeviceList = [[NSMutableArray alloc] init];
     contactDeviceList = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
@@ -35,6 +42,7 @@ NSMutableArray * contactDeviceList;
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear: animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     //[self readContactSensor];
     _deviceCurrentStatusLabel.hidden = YES;
 }
@@ -45,6 +53,9 @@ NSMutableArray * contactDeviceList;
 }
 - (void)viewDidDisappear:(BOOL)animated{
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     if ([_tempRefreshTimer isValid]) {
         [_tempRefreshTimer invalidate];
     }
@@ -177,6 +188,7 @@ NSMutableArray * contactDeviceList;
                                                        queue:dispatch_get_main_queue()];
             
             [descriptorCluster readAttributeDeviceListWithCompletionHandler:^(NSArray * _Nullable value, NSError * _Nullable error) {
+                 [SILMatterClusterActivityLogSupport logDescriptorResultWithHelper:self.activityLogHelper error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     //[self showAlertMessage: errorMessage];
@@ -224,6 +236,7 @@ NSMutableArray * contactDeviceList;
     NSLog(@"deviceListTemp:- %@",contactDeviceList);
     [SVProgressHUD dismiss];
     if([connected isEqualToString:@"0"]){
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:node_id reason:@"Device is offline"];
         [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
     }else{
         [self readContactSenserValue];
@@ -231,6 +244,7 @@ NSMutableArray * contactDeviceList;
 }
 
 -(void) showAlertPopup:(NSString *) message {
+    [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:self.nodeId reason:message];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Alert" message: message preferredStyle:UIAlertControllerStyleAlert];
     
     UIAlertAction *ok = [UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:^(UIAlertAction * action) {

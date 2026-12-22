@@ -154,6 +154,15 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
                                                            andDiscoveringTimestamp:timestamp];
         self.discoveredPeripheralMapping[peripheralIdentifier] = discoveredPeripheral;
     }
+    // FindMyTAg Path B: when iOS strips OF manufacturer data, classify connectable
+    // empty ads by briefly probing AirTag / Find My GATT services.
+    [[SILFindMyProbeManager shared] considerDiscoveredPeripheral:discoveredPeripheral
+                                               advertisementData:advertisementData
+                                                  centralManager:self];
+    [self postDidUpdateDiscoveredPeripheralsNotification];
+}
+
+- (void)notifyDiscoveredPeripheralsDidUpdate {
     [self postDidUpdateDiscoveredPeripheralsNotification];
 }
 
@@ -207,6 +216,8 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
 
 - (void)connectToDiscoveredPeripheral:(SILDiscoveredPeripheral *)discoveredPeripheral {
     if ([self canConnectToDiscoveredPeripheral:discoveredPeripheral]) {
+        // Silent Find My probe yields to an explicit user connect on the same peripheral.
+        [[SILFindMyProbeManager shared] cancelProbeForUserConnectWithPeripheral:discoveredPeripheral.peripheral];
         [self connectPeripheral:discoveredPeripheral.peripheral];
     }
 }
@@ -270,6 +281,7 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
                                                         object:self
                                                       userInfo:userInfo];
     self.connectingPeripheral = nil;
+    [self toggleScanning];
 }
 
 #pragma mark - Scanning
@@ -347,34 +359,15 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
     // NSLog(@" advertisementData - %@", advertisementData);
     // NSLog(@"\n ============== \n");
 
-    if (![self isProbablyIBeacon:advertisementData]) {
-        if (peripheral.identifier) {
-            double timestamp = [self getTimestampWithAdvertisementData:advertisementData];
-            [self insertOrUpdateDiscoveredPeripheral:peripheral advertisementData:advertisementData RSSI:RSSI andDiscoveringTimestamp:timestamp];
-        }
+    // Always insert. Do NOT drop "empty" ads via isProbablyIBeacon:
+    // iOS strips Apple company (0x004C) manufacturer data from CoreBluetooth
+    // callbacks, so AirTag / Find My Offline Finding ads often arrive with no
+    // manufacturer/name/service keys and look identical to that old heuristic.
+    // True iBeacons are already surfaced via CoreLocation ranging.
+    if (peripheral.identifier) {
+        double timestamp = [self getTimestampWithAdvertisementData:advertisementData];
+        [self insertOrUpdateDiscoveredPeripheral:peripheral advertisementData:advertisementData RSSI:RSSI andDiscoveringTimestamp:timestamp];
     }
-}
-
-- (BOOL)isProbablyIBeacon:(NSDictionary*)advertisementData {
-    const NSArray* nonIBeaconKeys = @[CBAdvertisementDataManufacturerDataKey,
-                                      CBAdvertisementDataLocalNameKey,
-                                      CBAdvertisementDataServiceDataKey,
-                                      CBAdvertisementDataServiceUUIDsKey,
-                                      CBAdvertisementDataOverflowServiceUUIDsKey,
-                                      CBAdvertisementDataTxPowerLevelKey,
-                                      CBAdvertisementDataSolicitedServiceUUIDsKey];
-    
-    for (int i = 0; i < nonIBeaconKeys.count; i++) {
-        if ([advertisementData.allKeys containsObject:nonIBeaconKeys[i]]) {
-            return NO;
-        }
-    }
-    
-    if ([advertisementData[CBAdvertisementDataIsConnectable] boolValue] == YES) {
-        return NO;
-    }
-    
-    return YES;
 }
 
 - (double)getTimestampWithAdvertisementData:(NSDictionary *)advertisementData {
@@ -392,6 +385,12 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
     NSLog(@"didConnectPeripheral: %@", peripheral);
     [_logObj iopLogSwiftFunctionWithMessage:[NSString stringWithFormat:@"didConnectPeripheral: %@", peripheral]];
 
+    // Silent Find My / AirTag GATT probe — do not treat as a user connection.
+    if ([[SILFindMyProbeManager shared] isProbingPeripheral:peripheral]) {
+        [[SILFindMyProbeManager shared] handleDidConnectPeripheral:peripheral];
+        return;
+    }
+
     [self removeUnfiredConnectionTimeoutTimer];
     self.connectingPeripheral = nil;
     self.connectedPeripheral = peripheral;
@@ -400,8 +399,11 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
                                                       userInfo:@{
                                                                  SILCentralManagerPeripheralKey : peripheral
                                                                  }];
-    [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didConnectPeripheral: " andPeripheral:peripheral andError:nil]];
+    if ([SILBrowserActivityLogHelper shared].isSessionActive) {
+        [[SILBrowserActivityLogHelper shared] logConnectedWithDeviceName:peripheral.name ?: @"Unknown"];
+    }
     [self.connectionsViewModel addNewConnectedPeripheral:peripheral];
+    [self toggleScanning];
 }
 
 - (void)centralManager:(CBCentralManager *)central didFailToConnectPeripheral:(CBPeripheral *)peripheral error:(NSError *)error {
@@ -411,10 +413,17 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
     [_logObj iopLogSwiftFunctionWithMessage:[NSString stringWithFormat:@"didDisconnectPeripheral: %@", peripheral]];
     [_logObj iopLogSwiftFunctionWithMessage:[NSString stringWithFormat:@"didDisconnectPeripheral: %@", peripheral.name]];
     [_logObj iopLogSwiftFunctionWithMessage:[NSString stringWithFormat:@"error: %@", error]];
+
+    if ([[SILFindMyProbeManager shared] isProbingPeripheral:peripheral]) {
+        [[SILFindMyProbeManager shared] handleDidFailToConnectPeripheral:peripheral];
+        return;
+    }
     
     [self removeUnfiredConnectionTimeoutTimer];
     [self handleConnectionFailureWithError:error];
-    [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didFailToConnectPeripheral: " andPeripheral:peripheral andError:error]];
+    if ([SILBrowserActivityLogHelper shared].isSessionActive) {
+        [[SILBrowserActivityLogHelper shared] logConnectionFailedWithDeviceName:peripheral.name ?: @"Unknown" error:error];
+    }
     [self postFailedToConnectPeripheral:peripheral andError:error];
 }
 
@@ -425,6 +434,11 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
     [_logObj iopLogSwiftFunctionWithMessage:[NSString stringWithFormat:@"didDisconnectPeripheral: %@", peripheral]];
     [_logObj iopLogSwiftFunctionWithMessage:[NSString stringWithFormat:@"didDisconnectPeripheral: %@", peripheral.name]];
     [_logObj iopLogSwiftFunctionWithMessage:[NSString stringWithFormat:@"error: %@", error]];
+
+    // Probe disconnect after classification — ignore user-connection teardown path.
+    if ([[SILFindMyProbeManager shared] shouldIgnoreDisconnectForPeripheral:peripheral]) {
+        return;
+    }
     
     BOOL wasConnected = [self.connectionsViewModel isConnectedPeripheral:peripheral];
     NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
@@ -444,7 +458,13 @@ NSTimeInterval const SILCentralManagerConnectionTimeoutThreshold = 20.0;
                                                         object:self
                                                         userInfo:userInfo];
     
-    [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didDisconnectPeripheral: " andPeripheral:peripheral andError:error]];
+    SILBrowserActivityLogHelper *browserLogHelper = [SILBrowserActivityLogHelper shared];
+    if (browserLogHelper.isSessionActive) {
+        [browserLogHelper logDisconnected];
+        if (!browserLogHelper.isOTAInProgress) {
+            [browserLogHelper endSessionWithReason:@"Device disconnected"];
+        }
+    }
     if (wasConnected) {
         [self postDeleteDisconnectedPeripheral:peripheral andError:error];
     } else {

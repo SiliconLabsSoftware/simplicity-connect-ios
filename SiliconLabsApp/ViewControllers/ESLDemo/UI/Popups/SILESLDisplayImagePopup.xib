@@ -89,29 +89,34 @@
                         <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="KfW-ic-bX8" userLabel="buttonView">
                             <rect key="frame" x="0.0" y="284" width="310" height="36"/>
                             <subviews>
-                                <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="BXi-88-4yF">
-                                    <rect key="frame" x="210" y="-1" width="100" height="36"/>
-                                    <color key="backgroundColor" name="sil_siliconLabsRedColor"/>
+                                <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="BXi-88-4yF" userLabel="Display" customClass="SILPrimaryButton" customModule="BlueGecko" customModuleProvider="target">
+                                    <rect key="frame" x="180" y="-1" width="130" height="36"/>
                                     <constraints>
-                                        <constraint firstAttribute="width" constant="100" id="ftY-Xk-m6x"/>
+                                        <constraint firstAttribute="width" constant="130" id="ftY-Xk-m6x"/>
                                     </constraints>
                                     <fontDescription key="fontDescription" name="HelveticaNeue" family="Helvetica Neue" pointSize="18"/>
-                                    <state key="normal" title="Display">
-                                        <color key="titleColor" name="sil_bgWhiteColor"/>
-                                    </state>
+                                    <state key="normal" title="Display"/>
+                                    <userDefinedRuntimeAttributes>
+                                        <userDefinedRuntimeAttribute type="number" keyPath="cornerRadius">
+                                            <real key="value" value="10"/>
+                                        </userDefinedRuntimeAttribute>
+                                        <userDefinedRuntimeAttribute type="boolean" keyPath="hasBackground" value="YES"/>
+                                    </userDefinedRuntimeAttributes>
                                     <connections>
                                         <action selector="displayButtonWasTapped:" destination="-1" eventType="touchUpInside" id="UlW-WI-sAl"/>
                                     </connections>
                                 </button>
-                                <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="nKc-pR-ggl" userLabel="Cancel">
-                                    <rect key="frame" x="94" y="-2" width="100" height="36"/>
+                                <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="nKc-pR-ggl" userLabel="Cancel" customClass="SILPrimaryButton" customModule="BlueGecko" customModuleProvider="target">
+                                    <rect key="frame" x="34" y="-2" width="130" height="36"/>
                                     <constraints>
-                                        <constraint firstAttribute="width" constant="100" id="iKs-24-f1S"/>
+                                        <constraint firstAttribute="width" constant="130" id="iKs-24-f1S"/>
                                     </constraints>
                                     <fontDescription key="fontDescription" name="HelveticaNeue" family="Helvetica Neue" pointSize="18"/>
-                                    <state key="normal" title="Cancel">
-                                        <color key="titleColor" name="sil_siliconLabsRedColor"/>
-                                    </state>
+                                    <state key="normal" title="Cancel"/>
+                                    <userDefinedRuntimeAttributes>
+                                        <userDefinedRuntimeAttribute type="boolean" keyPath="hasBackground" value="NO"/>
+                                        <userDefinedRuntimeAttribute type="boolean" keyPath="hasBorder" value="YES"/>
+                                    </userDefinedRuntimeAttributes>
                                     <connections>
                                         <action selector="cancelButtonWasTapped:" destination="-1" eventType="touchUpInside" id="YXu-Im-pQZ"/>
                                     </connections>
@@ -150,12 +155,6 @@
     <resources>
         <image name="Image 1" width="208" height="204"/>
         <image name="Image 2" width="384" height="384"/>
-        <namedColor name="sil_bgWhiteColor">
-            <color red="0.98039215686274506" green="0.98039215686274506" blue="0.98039215686274506" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-        </namedColor>
-        <namedColor name="sil_siliconLabsRedColor">
-            <color red="0.85098039215686272" green="0.11764705882352941" blue="0.16470588235294117" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-        </namedColor>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>

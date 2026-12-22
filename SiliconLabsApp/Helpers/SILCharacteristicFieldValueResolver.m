@@ -8,7 +8,7 @@
 
 #import "SILCharacteristicFieldValueResolver.h"
 #import "SILBluetoothFieldModel.h"
-#import <Crashlytics/Crashlytics.h>
+//#import <Crashlytics/Crashlytics.h>
 #import "SILCharacteristicFieldValueResolverContext.h"
 
 NSString * const ERROR_KIND_PARSE = @"Parse";
@@ -113,7 +113,7 @@ NSString * const FieldReadErrorMessage = @"Field value not present or unreadable
 #pragma mark - Read
 
 - (NSString *)readValueString:(NSData *)value withFieldModel:(SILBluetoothFieldModel *)fieldModel {
-    [CrashlyticsKit setObjectValue:value forKey:@"field_value"];
+    //[CrashlyticsKit setObjectValue:value forKey:@"field_value"];
     if (value.length == 0) {
         return FieldReadErrorMessage;
     }

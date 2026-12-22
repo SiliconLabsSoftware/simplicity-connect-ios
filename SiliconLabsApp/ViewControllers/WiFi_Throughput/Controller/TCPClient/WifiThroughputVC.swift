@@ -8,7 +8,7 @@
 
 import UIKit
 
-class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITableViewDataSource {
+class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITableViewDataSource, SILWifiThroughputLoggingViewController {
     
     @IBOutlet weak var lbl_DataLogs: UILabel!
     
@@ -32,8 +32,16 @@ class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITab
     var dataTransferSpeedArray: [[String: String]] = []
     @IBOutlet weak var wifiSpeedGaugeView: SILWifiThroughputGaugeView!
 
-    
-    
+    var activityLogHelper: SILWifiThroughputActivityLogHelper?
+    var wifiThroughputSubDemo: SILWifiThroughputDemoConfiguration.SubDemo = .tcpUpload
+    private var didLogConnectionStart = false
+    private var previousIntervalBytes = 0
+    /// Prevents reconnecting when returning from Activity Logs (viewDidAppear fires again).
+    private var hasStartedConnection = false
+    private var didFinalizeTest = false
+    private var speedZeroCount = 0
+    private let maxTestDurationSeconds = 30
+
     override func viewDidLoad() {
         super.viewDidLoad()
         addRedLineBelowNavigationBar()
@@ -46,12 +54,46 @@ class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITab
         transerTableView.showsVerticalScrollIndicator = false
         transerTableView.showsHorizontalScrollIndicator = false
         dataTransferSpeedArray = []
+        SILWifiThroughputActivityLogUI.configureBarButton(on: self, action: #selector(activityLogBarButtonTapped(_:)))
     }
     
-    override func viewDidAppear(_ animated: Bool) {
-        lbl_DataLogs.text = "Connecting to server ...."
-        self.ConnectServer()
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.tabBarController?.hideTabBarAndUpdateFrames()
     }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Only start once. Returning from Activity Logs must not reopen TCP mid-test.
+        guard !hasStartedConnection else { return }
+        hasStartedConnection = true
+        lbl_DataLogs.text = "Connecting to server ...."
+        logConnectionStartedIfNeeded()
+        ConnectServer()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        guard isMovingFromParent || isBeingDismissed else { return }
+        activityLogHelper?.logTestStopped(subDemo: wifiThroughputSubDemo, reason: "User navigated back")
+        stopTimer()
+        tcp.asyncSocket?.disconnect()
+    }
+
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        SILWifiThroughputActivityLogUI.openActivityLog(from: self)
+    }
+
+    private func logConnectionStartedIfNeeded() {
+        guard !didLogConnectionStart else { return }
+        didLogConnectionStart = true
+        activityLogHelper?.logConnectionStarted(subDemo: wifiThroughputSubDemo,
+                                                transport: "TCP",
+                                                ip: ip_address ?? "",
+                                                port: server_port ?? "",
+                                                direction: "Phone → Server (Upload)")
+    }
+
     func ConnectServer(){
         if let port = Int(server_port ?? "5000"){
             tcp.openTcpConnection(ip_address, port: port)
@@ -60,40 +102,66 @@ class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITab
     
     @IBAction func yesBtn(_ sender: UIButton) {
         showAlert.isHidden = true
-        self.ConnectServer()
+        didFinalizeTest = false
+        activityLogHelper?.logRetrySelected()
+        ConnectServer()
     }
     @IBAction func cancelBtn(_ sender: UIButton) {
         showAlert.isHidden = true
+        activityLogHelper?.logRetryCancelled()
         self.navigationController?.popViewController(animated: true)
     }
     func SendData(){
-       
+        guard !didFinalizeTest else { return }
+        if SecCount >= maxTestDurationSeconds {
+            finishTest(reason: "30 second upload duration reached")
+            return
+        }
+
            if timerStart == 0{
                
                self.timerStart = 1
-               
-               var previousBytesSent: Int = 0
-               self.timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true, block: { (_) in
-                   let bytesSent = self.messageData.count
-                   
-                   //let speed =  abs(bytesSent-previousBytesSent)
-                   let speed =  Float(abs(bytesSent-previousBytesSent))
+               activityLogHelper?.logTestStarted(subDemo: wifiThroughputSubDemo,
+                                                 ip: ip_address ?? "",
+                                                 port: server_port ?? "")
+               previousIntervalBytes = 0
+               self.timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true, block: { [weak self] (_) in
+                   guard let self = self, !self.didFinalizeTest else { return }
+                   let totalBytes = self.messageData.count
+                   let intervalBytes = max(0, totalBytes - self.previousIntervalBytes)
+                   self.previousIntervalBytes = totalBytes
+
+                   if intervalBytes == 0 {
+                       self.speedZeroCount += 1
+                       if totalBytes > 0, self.speedZeroCount >= 2 {
+                           self.finishTest(reason: "No more data transferred")
+                       }
+                       return
+                   }
+                   self.speedZeroCount = 0
                    
                    self.SecCount = self.SecCount+1
-                   
-                   //let Bandwidth : Float = Float((speed*8)/1000000)
-                   let Bandwidth : Float = Float((speed*8.388608)/1000000)
+                   let bandwidthMbps = Float((Float(intervalBytes) * 8.388608) / 1_000_000)
                  
                    self.lbl_DataLogs.text =  "Test in progress. Total data sent :\(self.messageData.count.byteSize)"
                    
-                   //let dataTransferSpeedDic = ["Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec", "Transfer": "\(speed.byteSize) Kbps", "Bandwidth": "\(Bandwidth) Mbits/sec"]
-                   
-                   let dataTransferSpeedDic = ["Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec", "Transfer": "\(speed.byteSize)", "Bandwidth": "\(Bandwidth.round(to: 2)) Mbits/sec"]
+                   let dataTransferSpeedDic = [
+                    "Inteval": "\(self.SecCount - 1) - \(self.SecCount) Sec",
+                    "Transfer": intervalBytes.byteSize,
+                    "Bandwidth": "\(bandwidthMbps.round(to: 2)) Mbits/sec"
+                   ]
                    
                    self.dataTransferSpeedArray.append(dataTransferSpeedDic)
-                   self.updateTable(bandWidht: Bandwidth)
-
-                   previousBytesSent = bytesSent
+                   self.updateTable(bandWidht: bandwidthMbps)
+                   self.activityLogHelper?.logLiveThroughput(subDemo: self.wifiThroughputSubDemo,
+                                                             intervalSec: self.SecCount,
+                                                             intervalBytes: intervalBytes,
+                                                             bandwidthMbps: bandwidthMbps,
+                                                             totalBytes: totalBytes,
+                                                             progressPercent: min(100, (self.SecCount * 100) / self.maxTestDurationSeconds))
+                   if self.SecCount >= self.maxTestDurationSeconds {
+                       self.finishTest(reason: "30 second upload duration reached")
+                   }
                })
                
            }
@@ -104,6 +172,30 @@ class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITab
           
            tcp.write(dataToSend)
         
+    }
+
+    private func finishTest(reason: String) {
+        guard !didFinalizeTest else { return }
+        didFinalizeTest = true
+        stopTimer()
+        timerStart = 0
+
+        let duration = max(SecCount, 1)
+        let bandwidth: Float = Float(Float((messageData.count * Int(8.388608)) / 1_000_000).round(to: 2))
+        let bandwidthPerSec = bandwidth / Float(duration)
+        lbl_DataLogs.text = "Total Data Transferred : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(duration) sec"
+        activityLogHelper?.logTestAutoStopped(subDemo: wifiThroughputSubDemo,
+                                              reason: reason)
+        activityLogHelper?.logTestCompleted(subDemo: wifiThroughputSubDemo,
+                                            totalBytes: messageData.length,
+                                            durationSec: duration,
+                                            avgMbps: bandwidthPerSec)
+        updateTable(bandWidht: 0)
+        tcp.asyncSocket?.disconnect()
+    }
+
+    private func stopTimer() {
+        timer.invalidate()
     }
 
  func randomBytes(length: Int) -> Data? {
@@ -118,9 +210,14 @@ class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITab
     }
     
     func onSendDataSuccess(_ sendedTxt: String!) {
-       
+        guard !didFinalizeTest else { return }
+
         if messageData.length == 0{
             lbl_DataLogs.text = "Connection established ...."
+            activityLogHelper?.logConnectionEstablished(subDemo: wifiThroughputSubDemo,
+                                                        transport: "TCP",
+                                                        ip: ip_address,
+                                                        port: server_port)
         }
         self.SendData()        
     }
@@ -130,43 +227,36 @@ class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITab
     }
     
     func onConnectionError(_ err: (any Error)!) {
-        
+        if didFinalizeTest {
+            SecCount = 0
+            timerStart = 0
+            messageData = NSMutableData()
+            return
+        }
+
         if messageData.length == 0{
            
-            timer.invalidate()
+            stopTimer()
             showAlert.isHidden = false
+            activityLogHelper?.logConnectionFailed(error: err?.localizedDescription ?? "TCP connection failed",
+                                                   retryOffered: true)
            
-//            let alertController = UIAlertController(title: "Alert!", message: "Failed to establish TCP connection. Do you want to retry ?", preferredStyle: .alert)
-//
-//            let RetryAction = UIAlertAction(title: "Yes", style: .default, handler: {_ in
-//                
-//                self.ConnectServer()
-//                
-//            })
-//            let cancelAction = UIAlertAction(title: "Cancel", style: .default, handler: {_ in
-//                
-//                self.navigationController?.popViewController(animated: true)
-//                
-//            })
-//            alertController.addAction(RetryAction)
-//            alertController.addAction(cancelAction)
-//
-//            self.present(alertController, animated: true, completion: nil)
-            
         }else{
             
-            self.lbl_DataLogs.text =  "\(messageData.count.byteSize)"
-            
-            //let Bandwidth : Float = Float((messageData.count*8)/1000000)
             let Bandwidth : Float = Float(Float((messageData.count*Int(8.388608))/1000000).round(to: 2))
-            let bandwidthPerSec = Bandwidth/Float(SecCount)
+            let duration = max(SecCount, 1)
+            let bandwidthPerSec = Bandwidth/Float(duration)
 
-            //lbl_DataLogs.text = "Total Data Transfered : \(messageData.count.byteSize) Throughput Achieved : \(Bandwidth/Float(SecCount)) Mbps in  :  \(self.SecCount) sec"
-            lbl_DataLogs.text = "Total Data Transferred : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(self.SecCount) sec"
+            lbl_DataLogs.text = "Total Data Transferred : \(messageData.count.byteSize) Throughput Achieved : \(bandwidthPerSec.round(to: 2)) Mbps in  :  \(duration) sec"
+            activityLogHelper?.logTestCompleted(subDemo: wifiThroughputSubDemo,
+                                                totalBytes: messageData.length,
+                                                durationSec: duration,
+                                                avgMbps: bandwidthPerSec)
+            didFinalizeTest = true
             SecCount = 0
             timerStart = 0
             
-            timer.invalidate()
+            stopTimer()
             
             messageData = NSMutableData()
             self.updateTable(bandWidht: 0)
@@ -174,33 +264,31 @@ class WifiThroughputVC: UIViewController, ITcpClient, UITableViewDelegate, UITab
     }
     
     func onConnectionSucess() {
-        
-        
-        if tcp.asyncSocket.isConnected{
-             
+        guard !didFinalizeTest else { return }
+
+        if tcp.asyncSocket?.isConnected == true {
             SendData()
-             
-         }else{
-             
+        } else {
              let alertController = UIAlertController(title: "Alert!", message: "Failed to establish TCP connection. Do you want to retry ?", preferredStyle: .alert)
 
-             let RetryAction = UIAlertAction(title: "Yes", style: .default, handler: {_ in 
-                 
+             let RetryAction = UIAlertAction(title: "Yes", style: .default, handler: { [weak self] _ in
+                 guard let self = self else { return }
+                 self.didFinalizeTest = false
+                 self.activityLogHelper?.logRetrySelected()
                  self.ConnectServer()
-                 
              })
-             let cancelAction = UIAlertAction(title: "Cancel", style: .default, handler: {_ in
-             
-                 self.navigationController?.popViewController(animated: true)
+             let cancelAction = UIAlertAction(title: "Cancel", style: .default, handler: { [weak self] _ in
+                 self?.activityLogHelper?.logRetryCancelled()
+                 self?.navigationController?.popViewController(animated: true)
              })
             
              alertController.addAction(RetryAction)
              alertController.addAction(cancelAction)
 
              self.present(alertController, animated: true, completion: nil)
-            
+             activityLogHelper?.logConnectionFailed(error: "Failed to establish TCP connection",
+                                                    retryOffered: true)
          }
-        
     }
 
     func updateCounting(){
@@ -215,16 +303,20 @@ extension WifiThroughputVC {
     
     func updateTable(bandWidht: Float){
         let testre =   SILWifiThroughputResult(wifiSender: .wifiPhoneToEFR, wifiTestType: .wifiNone, wifiValueInBits: Int(bandWidht))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
-            wifiSpeedGaugeView.updateView(throughputResult: testre)
-            transerTableView.reloadData()
-            scrollToBottom()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.wifiSpeedGaugeView.updateView(throughputResult: testre)
+            self.transerTableView.reloadData()
+            self.scrollToBottom()
         }
     }
     
     func scrollToBottom(){
-        DispatchQueue.main.async {
-            let indexPath = IndexPath(row: self.dataTransferSpeedArray.count-1, section: 0)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let rowCount = self.transerTableView.numberOfRows(inSection: 0)
+            guard rowCount > 0 else { return }
+            let indexPath = IndexPath(row: rowCount - 1, section: 0)
             self.transerTableView.scrollToRow(at: indexPath, at: .bottom, animated: true)
         }
     }

@@ -27,6 +27,7 @@ typedef NS_ENUM(NSInteger, SILAppType) {
     SILAppTypeAWSIOT,
     SILAppTypeSmartLock,
     SILAppTypeEnergyHarvestingDevices,
+    SILAppTypeCBAPDemo,
 };
 
 @interface SILApp : NSObject

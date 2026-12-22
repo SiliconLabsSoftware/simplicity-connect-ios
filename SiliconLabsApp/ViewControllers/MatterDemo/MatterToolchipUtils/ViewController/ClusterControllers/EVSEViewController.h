@@ -12,6 +12,7 @@
 #import <SVProgressHUD/SVProgressHUD.h>
 #import "EVSEModeUtils.h"
 
+@class SILMatterActivityLogHelper;
 NS_ASSUME_NONNULL_BEGIN
 
 @interface EVSEViewController : UIViewController 
@@ -23,6 +24,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (strong, nonatomic) NSNumber * nodeId;
 @property (strong, nonatomic) NSNumber * endPoint;
+
+@property (copy, nonatomic, nullable) NSString *deviceName;
+@property (copy, nonatomic, nullable) NSString *deviceType;
+@property (copy, nonatomic, nullable) NSString *commissioningTransport;
+@property (nonatomic, strong, nullable) SILMatterActivityLogHelper *activityLogHelper;
 
 // Add to EVSEViewController.h or class extension
 @property (nonatomic, strong) NSArray<MTREnergyEVSEModeClusterModeOptionStruct *> *supportedModeStructs;

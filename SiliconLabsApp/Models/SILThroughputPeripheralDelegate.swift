@@ -39,10 +39,15 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
     
     private var peripheral: CBPeripheral
     private var throughputPeripheralReferences: SILThroughputPeripheralGATTReferences
-    
-    init(peripheral: CBPeripheral) {
+    private weak var activityLogHelper: SILThroughputActivityLogHelper?
+    private var lastEFRThroughputBits = 0
+    private var didLogEFRToPhoneTestStart = false
+    private var didSubscribeGATT = false
+
+    init(peripheral: CBPeripheral, activityLogHelper: SILThroughputActivityLogHelper? = nil) {
         self.peripheral = peripheral
         self.throughputPeripheralReferences = SILThroughputPeripheralGATTReferences()
+        self.activityLogHelper = activityLogHelper
         super.init()
         self.peripheral.delegate = self
     }
@@ -56,8 +61,8 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
     
     func discoverThroughputGATTServices() {
         debugPrint("Discover Throughput GATT")
-        peripheral.discoverServices([SILThroughputPeripheralGATTDatabase.ThroughputService.cbUUID,
-                                     SILThroughputPeripheralGATTDatabase.ThroughputInformationService.cbUUID])
+        activityLogHelper?.logDiscoverServicesRequest()
+        peripheral.discoverServices(nil)
     }
     
     func subscribeGATT() {
@@ -95,6 +100,7 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
     
     func readConnectionParameters() {
         for characteristic in throughputPeripheralReferences.throughputInformationService!.characteristics ?? [] {
+            activityLogHelper?.logReadRequest(for: characteristic)
             peripheral.readValue(for: characteristic)
         }
     }
@@ -117,6 +123,7 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
     // MARK: - Bluetooth delegate's methods
     
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        activityLogHelper?.peripheral(peripheral, didDiscoverServices: error)
         guard error == nil else {
             state.value = .failure(reason: "Discovering Throughput Service with error \(String(describing: error?.localizedDescription))")
             return
@@ -139,14 +146,23 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
         }
         
         throughputPeripheralReferences.throughputInformationService = throughputInformationService
-        
-        peripheral.discoverCharacteristics([SILThroughputPeripheralGATTDatabase.ThroughputService.ThroughputIndications.cbUUID,
-                                            SILThroughputPeripheralGATTDatabase.ThroughputService.ThroughputNotifications.cbUUID,
-                                            SILThroughputPeripheralGATTDatabase.ThroughputService.TransmissionOn.cbUUID,
-                                            SILThroughputPeripheralGATTDatabase.ThroughputService.ThroughputResult.cbUUID], for: throughputPeripheralReferences.throughputService!)
+
+        guard let services = peripheral.services, !services.isEmpty else {
+            state.value = .failure(reason: "No services discovered.")
+            return
+        }
+
+        activityLogHelper?.logDiscoverCharacteristicsRequest(services: services)
+        services.forEach { peripheral.discoverCharacteristics(nil, for: $0) }
     }
     
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        activityLogHelper?.peripheral(peripheral, didDiscoverCharacteristicsFor: service, error: error)
+
+        let isThroughputService = service.uuid == SILThroughputPeripheralGATTDatabase.ThroughputService.cbUUID
+            || service.uuid == SILThroughputPeripheralGATTDatabase.ThroughputInformationService.cbUUID
+        guard isThroughputService else { return }
+
         guard error == nil else {
             state.value = .failure(reason: "Discovering Throughput Service characteristics with error \(String(describing: error?.localizedDescription))")
             return
@@ -189,15 +205,8 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
             throughputPeripheralReferences.throughputResult = throughputResult
             
             debugPrint("Discovered Throughput Service!")
-            
-            peripheral.discoverCharacteristics([SILThroughputPeripheralGATTDatabase.ThroughputInformationService.PHYStatus.cbUUID,
-                                                SILThroughputPeripheralGATTDatabase.ThroughputInformationService.ConnectionInterval.cbUUID,
-                                                SILThroughputPeripheralGATTDatabase.ThroughputInformationService.SlaveLatency.cbUUID,
-                                                SILThroughputPeripheralGATTDatabase.ThroughputInformationService.SupervisionTimeout.cbUUID,
-                                                SILThroughputPeripheralGATTDatabase.ThroughputInformationService.MTUSize.cbUUID,
-                                                SILThroughputPeripheralGATTDatabase.ThroughputInformationService.PDUSize.cbUUID], for: throughputPeripheralReferences.throughputInformationService!)
-            
-        } else {
+            subscribeGATTIfReady()
+        } else if service.uuid == SILThroughputPeripheralGATTDatabase.ThroughputInformationService.cbUUID {
             guard let phyStatusCharacteristic =   findCharacteristic(SILThroughputPeripheralGATTDatabase.ThroughputInformationService.PHYStatus.cbUUID, in: characteritics!) else {
                 state.value = .failure(reason: "Did not found PHY Status.")
                 return
@@ -241,9 +250,26 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
             throughputPeripheralReferences.pduSize = pduSizeCharacteristic
             
             debugPrint("Discovered Throughput Information Service!")
-            
-            subscribeGATT()
+            subscribeGATTIfReady()
         }
+    }
+
+    private func subscribeGATTIfReady() {
+        guard !didSubscribeGATT else { return }
+        guard throughputPeripheralReferences.throughputIndications != nil,
+              throughputPeripheralReferences.throughputNotifications != nil,
+              throughputPeripheralReferences.throughputTransmissionOn != nil,
+              throughputPeripheralReferences.throughputResult != nil,
+              throughputPeripheralReferences.phyStatus != nil,
+              throughputPeripheralReferences.connectionInterval != nil,
+              throughputPeripheralReferences.slaveLatency != nil,
+              throughputPeripheralReferences.supervisionTimeout != nil,
+              throughputPeripheralReferences.mtuSize != nil,
+              throughputPeripheralReferences.pduSize != nil else {
+            return
+        }
+        didSubscribeGATT = true
+        subscribeGATT()
     }
     
     private func findCharacteristic(_ characteristicUUID: CBUUID, in characteristics: [CBCharacteristic]) -> CBCharacteristic? {
@@ -252,9 +278,14 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
     
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         debugPrint("DID UPDATE NOTIFICATION STATE FOR \(characteristic.uuid) \(characteristic.isNotifying) \(String(describing: characteristic.value?.hexa()))")
+        activityLogHelper?.peripheral(peripheral, didUpdateNotificationStateFor: characteristic, error: error)
     }
-    
+
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        if characteristic.uuid.uuidString != SILThroughputPeripheralGATTDatabase.ThroughputService.ThroughputNotifications.uuid
+            && characteristic.uuid.uuidString != SILThroughputPeripheralGATTDatabase.ThroughputService.ThroughputIndications.uuid {
+            activityLogHelper?.peripheral(peripheral, didUpdateValueFor: characteristic, error: error)
+        }
         if let error = error {
             debugPrint(error.localizedDescription)
             return
@@ -280,6 +311,10 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
                         
                         debugPrint("SET TEST TYPE")
                         self.throughputResult.value = SILThroughputResult(sender: .EFRToPhone, testType: currentTestType, valueInBits: 0)
+                        if !self.didLogEFRToPhoneTestStart {
+                            self.didLogEFRToPhoneTestStart = true
+                            self.activityLogHelper?.logEFRToPhoneTestStarted(type: self.currentTestType)
+                        }
                     }
                 }
                 
@@ -298,30 +333,52 @@ class SILThroughputPeripheralDelegate : NSObject, SILThroughputPeripheralDelegat
     private func didUpdateTransmissionOn(value: Data?) {
         if value?.hexa() == "0x00" {
             debugPrint("TEST INACTIVE")
+            if didLogEFRToPhoneTestStart {
+                activityLogHelper?.logEFRToPhoneTestStopped(packetCount: packetReceivedCount,
+                                                            throughputBits: lastEFRThroughputBits)
+                didLogEFRToPhoneTestStart = false
+            }
+            activityLogHelper?.logTransmissionOnStateChange(isActive: false)
             currentTestType = .none
             currentTestDirection.value = .none
             throughputReleaseTimer?.invalidate()
             throughputReleaseTimer = nil
             throughputCountInBits = 0
+            packetReceivedCount = 0
+            lastEFRThroughputBits = 0
         } else if currentTestDirection.value != .phoneToEFR {
             debugPrint("TEST ACTIVE")
+            activityLogHelper?.logTransmissionOnStateChange(isActive: true)
             currentTestDirection.value = .EFRToPhone
             if throughputReleaseTimer == nil {
                 throughputReleaseTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true, block: { timer in
                     debugPrint("RELEASE FROM EFR \(self.throughputCountInBits)")
-                    self.throughputResult.value = SILThroughputResult(sender: .EFRToPhone, testType: self.currentTestType, valueInBits: self.throughputCountInBits * 5)
+                    let bits = self.throughputCountInBits * 5
+                    self.lastEFRThroughputBits = bits
+                    self.throughputResult.value = SILThroughputResult(sender: .EFRToPhone, testType: self.currentTestType, valueInBits: bits)
+                    self.activityLogHelper?.logLiveTransferProgress(direction: .EFRToPhone,
+                                                                    testType: self.currentTestType,
+                                                                    packetCount: self.packetReceivedCount,
+                                                                    intervalThroughputBits: bits)
                     self.throughputCountInBits = 0
                 })
             }
         }
     }
-        
+
     private func didUpdateThroughputResult(value: Data?) {
+        if didLogEFRToPhoneTestStart {
+            activityLogHelper?.logEFRToPhoneTestStopped(packetCount: packetReceivedCount,
+                                                        throughputBits: lastEFRThroughputBits)
+            didLogEFRToPhoneTestStart = false
+        }
+        activityLogHelper?.logThroughputResultReceived(value: value)
         self.throughputResult.value = SILThroughputResult(sender: .none, testType: self.currentTestType, valueInBits: 0)
         debugPrint("RELEASE FROM EFR \(self.throughputResult.value.valueInBits)")
         debugPrint("CNT: \(packetReceivedCount)")
         self.packetReceivedCount = 0
         self.throughputCountInBits = 0
         self.currentTestType = .none
+        self.lastEFRThroughputBits = 0
     }
 }

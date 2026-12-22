@@ -21,6 +21,8 @@ NSString * const kAdModelTypeDataServiceData = @"Data Service Data";
 NSString * const kAdModelTypeIBeacon = @"iBeacon Data";
 NSString * const kAdModelTypeAltBeacon = @"AltBeacon Data";
 NSString * const kAdModelTypeEddystoneBeacon = @"Eddystone Data";
+NSString * const kAdModelTypeFindMyApple = @"Find My Data";
+NSString * const kAdModelTypeFindMyGoogle = @"Find Hub Data";
 
 @interface SILAdvertisementDataViewModel ()
 
@@ -104,6 +106,12 @@ NSString * const kAdModelTypeEddystoneBeacon = @"Eddystone Data";
             break;
         case AdModelTypeEddystoneBeacon:
             typeString = kAdModelTypeEddystoneBeacon;
+            break;
+        case AdModelTypeFindMyApple:
+            typeString = kAdModelTypeFindMyApple;
+            break;
+        case AdModelTypeFindMyGoogle:
+            typeString = kAdModelTypeFindMyGoogle;
             break;
         default:
             break;

@@ -9,18 +9,59 @@
 import UIKit
 
 class SILESLDisplayImagePopup: UIViewController {
-    @IBOutlet weak var displayButton: UIButton!
+    @IBOutlet weak var displayButton: SILPrimaryButton!
     @IBOutlet weak var slot0ImageView: UIImageView!
     @IBOutlet weak var slot1ImageView: UIImageView!
     var viewModel: SILESLDisplayImagePopupViewModel!
     
+    private let scheduleControl = SILESLCommandScheduleControl()
+    /// Title + description + slots + note + schedule (Now) + buttons + margins.
+    private let baseContentHeight: CGFloat = 520
+    private var isSubmitting = false
+    
     override var preferredContentSize: CGSize {
         get {
-            return CGSize(width: 350, height: 400)
+            return CGSize(width: 350, height: baseContentHeight + scheduleControl.preferredExtraHeight)
         }
         set {
             super.preferredContentSize = newValue
         }
+    }
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        guard displayButton != nil else { return }
+        scheduleControl.translatesAutoresizingMaskIntoConstraints = false
+        scheduleControl.onModeChanged = { [weak self] in
+            guard let self = self else { return }
+            self.updateDisplayButtonTitle()
+            // Resize the hosting popover after the mode change layout settles.
+            DispatchQueue.main.async {
+                self.preferredContentSize = CGSize(width: 350,
+                                                   height: self.baseContentHeight + self.scheduleControl.preferredExtraHeight)
+            }
+        }
+        embedScheduleControlInContentStack()
+    }
+    
+    /// Places the schedule control in the XIB stack between the note and the button row
+    /// so it participates in Auto Layout instead of floating over the note.
+    private func embedScheduleControlInContentStack() {
+        guard let stack = view.subviews.compactMap({ $0 as? UIStackView }).first,
+              let buttonRowIndex = stack.arrangedSubviews.firstIndex(where: { subview in
+                  subview.subviews.contains(where: { $0 === displayButton })
+              }) else {
+            // Fallback: keep previous bottom pinning if hierarchy changes.
+            view.addSubview(scheduleControl)
+            NSLayoutConstraint.activate([
+                scheduleControl.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+                scheduleControl.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+                scheduleControl.bottomAnchor.constraint(equalTo: displayButton.topAnchor, constant: -12)
+            ])
+            return
+        }
+        stack.insertArrangedSubview(scheduleControl, at: buttonRowIndex)
+        stack.setCustomSpacing(12, after: scheduleControl)
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -41,6 +82,7 @@ class SILESLDisplayImagePopup: UIViewController {
         
         showAvailableImages()
         setSelectedImage()
+        updateDisplayButtonTitle()
     }
     
     @objc func slot0WasTapped(_ gestureRecognizer: UITapGestureRecognizer) {
@@ -58,7 +100,21 @@ class SILESLDisplayImagePopup: UIViewController {
     }
     
     @IBAction func displayButtonWasTapped(_ sender: Any) {
-        viewModel.onDisplayImage(viewModel.selectedImageIndex)
+        guard !isSubmitting else { return }
+        isSubmitting = true
+        displayButton.isEnabled = false
+        viewModel.selectedSchedule = scheduleControl.selectedSchedule
+        let index = viewModel.selectedImageIndex
+        let schedule = viewModel.selectedSchedule
+        // Hand off on the next runloop so WYPopover teardown cannot race the callback.
+        DispatchQueue.main.async { [weak self] in
+            self?.viewModel.onDisplayImage(index, schedule)
+        }
+    }
+    
+    private func updateDisplayButtonTitle() {
+        let title = scheduleControl.selectedSchedule.isImmediate ? "Display" : "Schedule"
+        displayButton.setTitle(title, for: .normal)
     }
     
     private func showAvailableImages() {

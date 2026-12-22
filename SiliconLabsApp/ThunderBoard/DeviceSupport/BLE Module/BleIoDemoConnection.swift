@@ -11,6 +11,11 @@ import CoreBluetooth
 class BleIoDemoConnection: IoDemoConnection {
 
     var device: Device
+    var activityLogHelper: SILIoActivityLogHelper? {
+        didSet {
+            bleDevice.ioActivityLogHelper = activityLogHelper
+        }
+    }
     
     var numberOfLeds: Int {
         if modelHasOneLedAndOneButton(modelName: bleDevice.modelName) {
@@ -133,6 +138,7 @@ class BleIoDemoConnection: IoDemoConnection {
         }
         
         let data = Data(bytes: [mask])
+        activityLogHelper?.logLedToggled(led: index, on: on)
         self.bleDevice.writeValueForCharacteristic(CBUUID.Digital, value: data)
         
         // *** Note: sending notification optimistically ***
@@ -147,6 +153,7 @@ class BleIoDemoConnection: IoDemoConnection {
         let data = colorDataForLedRgb(on, color: color)
         
         ledWriteThrottle.run() {
+            self.activityLogHelper?.logRgbColorSet(on: on, color: color)
             self.bleDevice.writeValueForCharacteristic(CBUUID.SenseRGBOutput, value: data)
         }
 
@@ -198,7 +205,9 @@ class BleIoDemoConnection: IoDemoConnection {
     // Notify Button State to handel on/off
     fileprivate func notifyButtonState() {
         for index in digitalInputIndexes {
-            self.connectionDelegate?.buttonPressed(index, pressed: isDigitalHigh(buttonMask, index: index))
+            let pressed = isDigitalHigh(buttonMask, index: index)
+            activityLogHelper?.logSwitchState(switch: index, pressed: pressed)
+            self.connectionDelegate?.buttonPressed(index, pressed: pressed)
         }
     }
 

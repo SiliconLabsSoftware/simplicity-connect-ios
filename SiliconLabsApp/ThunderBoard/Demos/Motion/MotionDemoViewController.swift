@@ -7,6 +7,7 @@
 
 import UIKit
 import SceneKit
+import SVProgressHUD
 
 class MotionDemoViewController : DemoViewController, MotionDemoInteractionOutput, SILThunderboardConnectedDeviceBar, ConnectedDeviceDelegate {
     
@@ -39,6 +40,10 @@ class MotionDemoViewController : DemoViewController, MotionDemoInteractionOutput
     var deviceConnector: DeviceConnection?
     var ledMaterials: [SCNMaterial] = []
     
+    private let activityLogHelper = SILMotionActivityLogHelper()
+    private var didTearDown = false
+    private var isExitingIntentionally = false
+    
     fileprivate var calibrationAlert: UIAlertController?
     
     fileprivate let calibrationTitle    = "Calibrating"
@@ -46,6 +51,14 @@ class MotionDemoViewController : DemoViewController, MotionDemoInteractionOutput
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        activityLogHelper.startSession()
+        interaction.configureActivityLogging(with: activityLogHelper)
+        let deviceName = interaction.connectedDeviceName
+        activityLogHelper.logDemoStarted(deviceName: deviceName)
+        if let bleDevice = interaction.connectedBleDevice {
+            activityLogHelper.logGATTDiscoverySummary(from: bleDevice)
+        }
+        setupActivityLogBarButton()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             self.setupModel()
         }
@@ -65,13 +78,16 @@ class MotionDemoViewController : DemoViewController, MotionDemoInteractionOutput
     
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        deviceConnector?.disconnectAllDevices()
+        if isMovingFromParent || isBeingDismissed {
+            tearDown(endReason: "user_exit", disconnectDevice: true)
+        }
     }
     
     func displayInfoAbout(missingCapabilities: Set<DeviceCapability>) {
+        activityLogHelper.logBrokenSensors(missingCapabilities)
         let alertMessage = "The device cannot work properly, because it has broken sensors: \(missingCapabilities.map { $0.name }.joined(separator: ", ")). \nYou will be redirected to home screen."
-        self.alertWithOKButton(title: "Broken sensors", message: alertMessage) { _ in
-            self.navigationController?.popViewController(animated: true)
+        self.alertWithOKButton(title: "Broken sensors", message: alertMessage) { [weak self] _ in
+            self?.exitDemoFromUserBackAction()
         }
     }
     
@@ -186,7 +202,93 @@ class MotionDemoViewController : DemoViewController, MotionDemoInteractionOutput
     }
     
     @IBAction func backButton() {
-        self.navigationController?.popViewController(animated: true)
+        exitDemoFromUserBackAction()
+    }
+    
+    override func handleBluetoothDisabledNotification() {
+        guard !didTearDown else { return }
+        let bluetoothDisabledAlert = SILBluetoothDisabledAlert.environment
+        self.alertWithOKButton(title: bluetoothDisabledAlert.title, message: bluetoothDisabledAlert.message) { [weak self] _ in
+            guard let self = self, !self.didTearDown else { return }
+            self.activityLogHelper.logBluetoothDisabled()
+            self.tearDown(endReason: "bluetooth_disabled", disconnectDevice: false)
+            self.popToDemoHome()
+        }
+    }
+    
+    override func handleDeviceDisconnectNotification() {
+        guard !didTearDown, !isExitingIntentionally else { return }
+        let deviceName = interaction.connectedDeviceName
+        SVProgressHUD.dismiss()
+        activityLogHelper.logDisconnected()
+        tearDown(endReason: "device_disconnected", disconnectDevice: false)
+        popToDemoHome(andShowMessage: "\(deviceName) disconnected.", toastType: .disconnectionError)
+    }
+    
+    //MARK: - Activity Log
+    
+    private func setupActivityLogBarButton() {
+        let barButton = UIBarButtonItem(image: UIImage(named: "logsIcon"),
+                                        style: .plain,
+                                        target: self,
+                                        action: #selector(activityLogBarButtonTapped(_:)))
+        navigationItem.rightBarButtonItem = barButton
+    }
+    
+    @objc private func activityLogBarButtonTapped(_ sender: UIBarButtonItem) {
+        openActivityLog()
+    }
+    
+    private func openActivityLog() {
+        let logViewController = SILDemoActivityLogViewController(source: .currentSession)
+        navigationController?.pushViewController(logViewController, animated: true)
+    }
+    
+    private func exitDemoFromUserBackAction() {
+        isExitingIntentionally = true
+        let deviceName = interaction.connectedDeviceName
+        tearDown(endReason: "user_exit", disconnectDevice: true, logDemoStopped: true, deviceName: deviceName)
+        popToDemoHome()
+    }
+    
+    private func tearDown(endReason: String,
+                          disconnectDevice: Bool,
+                          logDemoStopped: Bool = false,
+                          deviceName: String? = nil) {
+        guard !didTearDown else { return }
+        didTearDown = true
+        
+        if logDemoStopped, let deviceName = deviceName {
+            activityLogHelper.logDemoStopped(deviceName: deviceName)
+        }
+        
+        if let bleDevice = interaction.connectedBleDevice {
+            bleDevice.motionActivityLogHelper = nil
+        }
+        if let bleConnection = interaction.demoConnection as? BleMotionDemoConnection {
+            bleConnection.activityLogHelper = nil
+        }
+        
+        activityLogHelper.endSession(reason: endReason)
+        
+        if disconnectDevice {
+            deviceConnector?.disconnectAllDevices()
+        }
+    }
+    
+    private func popToDemoHome(andShowMessage message: String? = nil, toastType: ToastType = .disconnectionError) {
+        guard let navigationController = navigationController else { return }
+        
+        if let demoHome = navigationController.viewControllers.first(where: { $0 is SILAppSelectionViewController }) {
+            navigationController.popToViewController(demoHome, animated: true)
+        } else {
+            navigationController.popToRootViewController(animated: true)
+        }
+        
+        guard let message = message else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            navigationController.showToast(message: message, toastType: toastType) {}
+        }
     }
     
     //MARK: - Private

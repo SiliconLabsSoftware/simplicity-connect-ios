@@ -11,6 +11,12 @@ import CoreBluetooth
 class BleMotionDemoConnection: MotionDemoConnection {
     
     var device: Device
+    var activityLogHelper: SILMotionActivityLogHelper? {
+        didSet {
+            bleDevice.motionActivityLogHelper = activityLogHelper
+        }
+    }
+
     fileprivate var bleDevice: BleDevice {
         get { return device as! BleDevice }
     }
@@ -61,6 +67,7 @@ class BleMotionDemoConnection: MotionDemoConnection {
     
     func startCalibration() {
         let data = Data(bytes: [UInt8(0x01)])
+        activityLogHelper?.logCalibrationCommandSent()
         self.bleDevice.writeValueForCharacteristic(CBUUID.Command, value: data)
         
         self.connectionDelegate?.startedCalibration()
@@ -68,6 +75,7 @@ class BleMotionDemoConnection: MotionDemoConnection {
     
     func resetOrientation() {
         let data = Data(bytes: [UInt8(0x02)])
+        activityLogHelper?.logOrientationResetStarted()
         self.bleDevice.writeValueForCharacteristic(CBUUID.Command, value: data)
         
         self.connectionDelegate?.startedOrientationReset()
@@ -75,6 +83,7 @@ class BleMotionDemoConnection: MotionDemoConnection {
     
     func resetRevolutions() {
         let data = Data(bytes: [UInt8(0x01), 0, 0, 0, 0])
+        activityLogHelper?.logRevolutionsResetStarted()
         self.bleDevice.writeValueForCharacteristic(CBUUID.CSCControlPoint, value: data)
         
         self.connectionDelegate?.startedRevolutionsReset()
@@ -97,12 +106,14 @@ class BleMotionDemoConnection: MotionDemoConnection {
     
     fileprivate func notifyOrientation(_ characteristic: CBCharacteristic) {
         if let inclination = characteristic.tb_inclinationValue() {
+            activityLogHelper?.logLiveOrientation(inclination)
             self.connectionDelegate?.orientationUpdated(inclination)
         }
     }
     
     fileprivate func notifyAcceleration(_ characteristic: CBCharacteristic) {
         if let vector = characteristic.tb_vectorValue() {
+            activityLogHelper?.logLiveAcceleration(vector)
             self.connectionDelegate?.accelerationUpdated(vector)
         }
     }
@@ -112,10 +123,12 @@ class BleMotionDemoConnection: MotionDemoConnection {
             
             let command = Int(value >> 8) & 0b11
             if command == startCalibrationId {
+                activityLogHelper?.logCalibrateFinished()
                 self.connectionDelegate?.finishedCalbration()
             }
             
             else if command == resetOrientationId {
+                activityLogHelper?.logOrientationResetFinished()
                 self.connectionDelegate?.finishedOrientationReset()
             }
             
@@ -139,6 +152,7 @@ class BleMotionDemoConnection: MotionDemoConnection {
     }
     
     fileprivate func notifyCSCControlPoint(_ characteristic: CBCharacteristic) {
+        activityLogHelper?.logRevolutionsResetFinished()
         self.connectionDelegate?.finishedRevolutionsReset()
     }
 }

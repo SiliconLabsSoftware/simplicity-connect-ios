@@ -28,6 +28,8 @@ enum SILSmartLockCharacteristicState: Equatable {
 
 class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralManagerDelegate {
     
+    weak var activityLogHelper: SILSmartLockActivityLogHelper?
+    
     var smartLockState: SILObservable<SILSmartLockPeripheralDelegateState> = SILObservable(initialValue: .unknown)
     var smartLockStateCharacteristicState: SILObservable<SILSmartLockCharacteristicState> = SILObservable(initialValue: .unknown)
     
@@ -51,6 +53,7 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
     private var smartLockProperties: CBCharacteristicProperties?
     private var smartLockStateProperties: CBCharacteristicProperties?
     var centeralManager: CBCentralManager!
+    private var didEmitInitiatedState = false
     
     // In your class initializer:
     init(peripheral: CBPeripheral, name: String) {
@@ -117,6 +120,7 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
     
     func discoverSmartLockService() {
         debugPrint("Discover Smart Lock service")
+        activityLogHelper?.logBLEServiceDiscoveryStarted()
         self.smartLockPeripheral.discoverServices(nil)
     }
     
@@ -129,9 +133,11 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
         }
            
         guard let smartLockCharacteristic = self.smartLockCharacteristic else {
+            smartLockState.value = .failure(reason: "Smart Lock characteristic not ready")
             return
         }
         smartLockPeripheral.writeValue(self.stateReadQuery, for: smartLockCharacteristic, type: .withResponse)
+        activityLogHelper?.logBLEWrite(command: "query", characteristicUUID: smartLockCharacteristic.uuid.uuidString)
     }
     
     public func writeOnValueToSmartLockCharacteristic() {
@@ -145,6 +151,8 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
             return
         }
         print(self.unlock)
+        activityLogHelper?.logUnlockCommandSent(transport: .ble,
+                                                characteristicUUID: smartLockCharacteristic.uuid.uuidString)
         smartLockPeripheral.writeValue(self.unlock, for: smartLockCharacteristic, type: .withResponse)
     }
     
@@ -153,6 +161,8 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
             return
         }
         print(self.lock)
+        activityLogHelper?.logLockCommandSent(transport: .ble,
+                                              characteristicUUID: smartLockCharacteristic.uuid.uuidString)
         smartLockPeripheral.writeValue(self.lock, for: smartLockCharacteristic, type: .withResponse)
     }
     
@@ -177,7 +187,7 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
             // Write succeeded, now read the characteristic value
            // peripheral.readValue(for: characteristic)
         } else {
-            // Handle error
+            activityLogHelper?.logBLEWriteFailed(reason: error?.localizedDescription ?? "Unknown write error")
         }
     }
     
@@ -185,6 +195,7 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
         debugPrint("Smart Lock peripheral(:didDiscoverServices:error)")
         
         guard error == nil else {
+            activityLogHelper?.logBLEServiceDiscoveryFailed(reason: error?.localizedDescription ?? "Unknown error")
             smartLockState.value = .failure(reason: "Failure discovering Smart Lock service: \(String(describing: error?.localizedDescription))")
             return
         }
@@ -192,9 +203,12 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
         let smartLockService: CBService? = peripheral.services?.first(where: {service in service.uuid == self.smartLockServiceUUID})
         
         guard let _ = smartLockService else {
+            activityLogHelper?.logBLEServiceDiscoveryFailed(reason: "No Smart Lock service discovered")
             smartLockState.value = .failure(reason: "No Smart Lock service discovered")
             return
         }
+        
+        activityLogHelper?.logBLEServiceDiscoverySucceeded()
         
         peripheral.services?.forEach({
             peripheral.discoverCharacteristics(nil, for: $0)
@@ -217,6 +231,8 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
                 return
             }
             self.smartLockCharacteristic = smartLockCharacteristic
+            activityLogHelper?.logBLECharacteristicDiscovered(name: "Smart Lock Control",
+                                                              uuid: smartLockCharacteristic.uuid.uuidString)
             
             // Read State Characteristic
             guard let reportStateCharacteristic = findCharacteristic(characteristics: service.characteristics,
@@ -226,6 +242,8 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
                 return
             }
             self.smartLockStateCharacteristic = reportStateCharacteristic
+            activityLogHelper?.logBLECharacteristicDiscovered(name: "Smart Lock State",
+                                                              uuid: reportStateCharacteristic.uuid.uuidString)
             readCharacteristicsInitialValues()
             subscribeToLock()
             writeReadQueryValueToSmartLockCharacteristic()
@@ -276,9 +294,9 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
     }
     
     private func updateStateIfIsInitiated() {
-        if checkIsInitiated() {
-            self.smartLockState.value = .initiated
-        }
+        guard checkIsInitiated(), !didEmitInitiatedState else { return }
+        didEmitInitiatedState = true
+        self.smartLockState.value = .initiated
     }
     
     //MARK: - Helper methods
@@ -300,5 +318,6 @@ class SILSmartLockPeripheralDelegate: NSObject, CBPeripheralDelegate, CBCentralM
     
     private func subscribeToLock() {
         self.smartLockPeripheral.setNotifyValue(true, for: smartLockStateCharacteristic!)
+        activityLogHelper?.logBLENotificationEnabled(characteristicUUID: smartLockStateCharacteristic!.uuid.uuidString)
     }
 }

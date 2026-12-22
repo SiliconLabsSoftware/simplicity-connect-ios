@@ -11,6 +11,7 @@
 #import "SILBeacon.h"
 #import "NSError+SILHelpers.h"
 #import "SILConstants.h"
+#import "BlueGecko-Swift.h"
 
 uint16_t const kBlueGeckoAltBeaconCode = 0xBEAC;
 uint16_t const kSilabsMfgId = 0x0047;
@@ -20,6 +21,8 @@ NSString * const SILBeaconUnspecified = @"Unspecified";
 NSString * const SILBeaconIBeacon = @"iBeacon";
 NSString * const SILBeaconAltBeacon = @"AltBeacon";
 NSString * const SILBeaconEddystone = @"Eddystone";
+NSString * const SILBeaconFindMyApple = @"Find My";
+NSString * const SILBeaconFindMyG = @"Find Hub";
 
 @implementation SILBeacon
 
@@ -27,6 +30,17 @@ NSString * const SILBeaconEddystone = @"Eddystone";
     SILBeacon* beacon;
     NSNumber *txPower = advertisement[CBAdvertisementDataTxPowerLevelKey] ? advertisement[CBAdvertisementDataTxPowerLevelKey] : @(SILConstantsTxPowerDefault);
     NSData *manufacturerData = advertisement[CBAdvertisementDataManufacturerDataKey];
+
+    // Apple Find My offline-finding ads are often shorter than classic beacon formats.
+    // Prefer the shared decoder (manufacturer / service UUID / name) so Browser matches FindMyTAg.
+    SILBeacon *findMyApple = [SILFindMyAdvertisementDecoder appleFindMyBeaconFromAdvertisement:advertisement
+                                                                                peripheralName:name
+                                                                              manufacturerData:manufacturerData
+                                                                                  serviceUUIDs:advertisement[CBAdvertisementDataServiceUUIDsKey]
+                                                                                       txPower:txPower];
+    if (findMyApple != nil) {
+        return findMyApple;
+    }
 
     if (manufacturerData.length < 25) {
         if (error != NULL) {

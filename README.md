@@ -29,8 +29,7 @@ Simplicity Connect includes many demos to test sample apps in the Silicon Labs G
 - **Motion**: Control a 3D render of a Silicon Labs Thunderboard or Dev Kit that follows the phyiscal board movements.
 - **Environment**: Read and display the data from the on-board sensors on a Silicon Labs Thunderboard or Dev Kit.
 - **Wi-Fi Commissioning**: Commission a Wi-Fi device over BLE.
-- **Bluetooth Electronic Shelf Labels (ESL)**: Adds and commissions ESL tags to the system network by scanning the tag's QR code with the mobile device's camera and provides the user a UI to view the list commissioned tags and control them.
-- **Matter**: Commission and control of the Matter devices over Thread and Wi-Fi.
+- **Bluetooth Electronic Shelf Labels (ESL)**: Adds and commissions ESL tags by scanning the tag's QR code and provides a UI to view and control commissioned tags, including **group control** (group LED, group display image, and group image upload for tags in a selected group).- **Matter**: Commission and control of the Matter devices over Thread and Wi-Fi.
 - **Wi-Fi OTA Firmware Update**: The Wi-Fi OTA firmware update demo demonstrates how to update the SiWx91x user application firmware over Wi-Fi connection, by downloading the image from the mobile phone.
 - **Wi-Fi 917 Sensors**: The Wi-Fi 917 Sensor demo demonstrates to read and display sensor data from 917 Dev Kit.
 - **Wi-Fi Throughput**: Wi-Fi demo feature for measuring data throughput between SiWx91X device and the mobile phone.
@@ -38,6 +37,7 @@ Simplicity Connect includes many demos to test sample apps in the Silicon Labs G
 - **AWS Demo**: This Demo showcases a system where sensor data is sent to AWS IoT Core using the MQTT protocol. A mobile app subscribes to specific MQTT topics to receive this sensor data in real-time. The app can also publish messages to AWS IoT Core, which are then received by the sensor device's firmware, enabling two-way communication.
 - **Smart Lock**: Add/commission smart lock and read/control it over Bluetooth and AWS IoT Cloud.
 - **Energy Harvesting**: Monitor harvested voltage in real time.
+- **CBAP Demo**: Demonstrates Bluetooth Low Energy (BLE) communication for the CBAP protocol (central/peripheral), including certificate-based setup.
 
 ## Development Features
 Simplicity Connect helps developers create and troubleshoot Bluetooth applications running on Silicon Labs’ BLE hardware. Here’s a rundown of some example functionalities.
@@ -46,6 +46,7 @@ Simplicity Connect helps developers create and troubleshoot Bluetooth applicatio
 - Scan and sort results with a rich data set
 - Label favorite devices to surface on the top of scanning results
 - Advanced filtering to identify the types of devices you want to find
+- Filter for Apple Find My advertisements (AirTag / Find My accessories and devices) and view parsed advertisement details
 - Save filters for later use
 - Multiple connections
 - Bluetooth 5 advertising extensions
@@ -70,11 +71,14 @@ Simplicity Connect helps developers create and troubleshoot Bluetooth applicatio
 - Runs a sequence of BLE operations to verify interoperability
 - Export results log
 
+**GATT Reliability Test** – Stress-test BLE connections and GATT operations
+- Runs repeated connection and optional GATT stress loops against selected device(s)
+- Reviews each test round for pass/fail details
+- Export results / activity logs
 
 ## How to build project
 To build project you need Install [Cocoapods](https://cocoapods.org/). 
 Run command `pod install` in the main folder of the project and then use generated `SiliconLabsApp.xcworkspace` file to open project. Use `BlueGecko` scheme to run or test app.
-
 
 ## How to start developing
 Applications are written using [MVVM](https://en.wikipedia.org/wiki/Model%E2%80%93view%E2%80%93viewmodel) pattern. 

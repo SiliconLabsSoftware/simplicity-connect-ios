@@ -15,6 +15,7 @@ typedef void(^RangeHoodStateCompletion)(BOOL isOn, NSError * _Nullable error);
 typedef void(^RangeHoodCommandCompletion)(NSError * _Nullable error);
 typedef void(^RangeHoodFanModeCompletion)(NSNumber * _Nullable fanMode, NSError * _Nullable error);
 typedef void(^RangeHoodStateChangeHandler)(BOOL isOn, NSError * _Nullable error);
+typedef void(^RangeHoodFanModeChangeHandler)(NSNumber * _Nullable fanMode, NSError * _Nullable error);
 
 @class RangeHoodDeviceManager;
 
@@ -32,6 +33,12 @@ typedef void(^RangeHoodStateChangeHandler)(BOOL isOn, NSError * _Nullable error)
 - (void)turnFanOnWithCompletion:(RangeHoodCommandCompletion)completion;
 - (void)turnFanOffWithCompletion:(RangeHoodCommandCompletion)completion;
 - (void)readFanModeWithCompletion:(RangeHoodFanModeCompletion)completion;
+- (void)subscribeToFanModeWithParams:(MTRSubscribeParams *)params modeChangeHandler:(RangeHoodFanModeChangeHandler)handler;
+
++ (NSString *)labelForFanMode:(NSNumber *)fanMode;
++ (NSString *)displayNameForFanMode:(NSNumber *)fanMode;
++ (NSString *)fanStateDescriptionForFanMode:(NSNumber *)fanMode;
++ (BOOL)isFanOnForFanMode:(NSNumber *)fanMode;
 
 // Light Operations
 - (void)readLightStateWithCompletion:(RangeHoodStateCompletion)completion;

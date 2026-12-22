@@ -34,6 +34,9 @@ extern NSString * _Nonnull const SILCentralManagerErrorKey;
 
 - (void)insertOrUpdateDiscoveredPeripheral:(nonnull CBPeripheral *)peripheral advertisementData:(nullable NSDictionary *)advertisementData RSSI:(nullable NSNumber *)RSSI andDiscoveringTimestamp:(double)timestamp;
 
+/// Refresh Browser observers after async Find My GATT classification.
+- (void)notifyDiscoveredPeripheralsDidUpdate;
+
 - (BOOL)canConnectToDiscoveredPeripheral:(nonnull SILDiscoveredPeripheral *)discoveredPeripheral;
 - (void)connectToDiscoveredPeripheral:(nonnull SILDiscoveredPeripheral *)discoveredPeripheral;
 - (void)disconnectConnectedPeripheral;

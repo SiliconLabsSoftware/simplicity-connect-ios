@@ -241,6 +241,7 @@
                 <constraint firstItem="zlK-x5-8jd" firstAttribute="top" secondItem="fOd-cg-quY" secondAttribute="bottom" constant="5" id="lhX-Lf-nRg"/>
                 <constraint firstAttribute="trailing" secondItem="eFG-6a-KPe" secondAttribute="trailing" id="oVB-Tw-rsz"/>
                 <constraint firstItem="kDD-kL-UEc" firstAttribute="trailing" secondItem="hgf-U2-TNh" secondAttribute="trailing" constant="30" id="qGm-LD-iJV"/>
+                <constraint firstItem="kDD-kL-UEc" firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="hgf-U2-TNh" secondAttribute="bottom" constant="16" id="qOT-A1-btm"/>
                 <constraint firstItem="a4d-wH-bK9" firstAttribute="top" secondItem="eFG-6a-KPe" secondAttribute="bottom" constant="5" id="rgP-pw-s9z"/>
                 <constraint firstItem="BaB-iX-MNK" firstAttribute="leading" secondItem="kDD-kL-UEc" secondAttribute="leading" constant="2" id="s7X-O1-BWk"/>
                 <constraint firstItem="kDD-kL-UEc" firstAttribute="trailing" secondItem="zlK-x5-8jd" secondAttribute="trailing" constant="2" id="y2j-8w-B02"/>

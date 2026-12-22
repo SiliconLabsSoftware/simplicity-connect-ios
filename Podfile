@@ -1,6 +1,6 @@
 source 'https://github.com/CocoaPods/Specs.git'
 
-platform :ios, '12.0'
+platform :ios, '15.0'
 
 inhibit_all_warnings!
 use_frameworks!
@@ -9,8 +9,6 @@ def shared_pods
     pod 'ActionSheetPicker-3.0', '~> 2.3.0'
     pod 'ChameleonFramework', '~> 2.1.0'
     pod 'Charts', '~> 4.1.0'
-    pod 'Crashlytics', '~> 3.12.0'
-    pod 'Fabric'
     pod 'IP-UIKit-Wisdom', '~> 0.0.10'
     pod 'KVOController', '~> 1.2.0'
     pod 'MZTimerLabel', '~> 0.5.4'
@@ -56,8 +54,8 @@ post_install do |installer|
 	installer.generated_projects.each do |project|
 		project.targets.each do |target|
 			target.build_configurations.each do |config|
-				config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '11.0'
-         		end
+				config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+			end
 
 			shell_script_path = "Pods/Target Support Files/#{target.name}/#{target.name}-frameworks.sh"
 			if File::exist?(shell_script_path)

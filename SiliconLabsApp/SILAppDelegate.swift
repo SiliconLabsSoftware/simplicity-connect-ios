@@ -9,8 +9,8 @@
 import Foundation
 import UIKit
 import SwiftUI
-import Fabric
-import Crashlytics
+//import Fabric
+//import Crashlytics
 import CoreHaptics
 import CocoaLumberjack
 
@@ -22,25 +22,37 @@ class SILAppDelegate : UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         ThemeManager.shared.apply(theme: .red)
         SILAppearance.setupAppearance()
+        SILNavBarChrome.installLifecycleHooks()
         
         let hapticCapability = CHHapticEngine.capabilitiesForHardware()
         SILAppDelegate.supportsHaptics = hapticCapability.supportsHaptics
         debugPrint("Device supports haptics? \(SILAppDelegate.supportsHaptics)")
         
-        Fabric.with([Crashlytics.sharedInstance()])
+        //Fabric.with([Crashlytics.sharedInstance()])
         SILRealmConfiguration.updateRealmConfigurationIfNeeded()
+        SILDemoActivityLogService.shared.recoverSessionsInterruptedByTermination()
+        // Delete Activity Log sessions older than 10 days (shared across all demos).
+        SILDemoActivityLogService.shared.purgeExpiredSessions()
         SILBluetoothModelManager.shared().populateModels()
         SILBrowserLogViewModel.sharedInstance().clearLogs()
         SILBrowserConnectionsViewModel.sharedInstance().centralManager = SILCentralManager(serviceUUIDs: [])
-        window = UIWindow(frame: UIScreen.main.bounds)
-        window?.tintColor = UIColor.appPrimaryBrand
-        window?.rootViewController = UIHostingController(rootView: MainNavigationView())
-        window?.makeKeyAndVisible()
+        // ESL Display/Upload image copies must not survive process kill.
+        SILESLKnownImagesStore.clearSession()
         
         setupLogs()
         
         return true
     }
+
+    func application(_ application: UIApplication,
+                     configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: "Default Configuration",
+                                                 sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = SILSceneDelegate.self
+        return configuration
+    }
+
     private func setupLogs() {
         DDLog.add(DDOSLogger.sharedInstance)
         

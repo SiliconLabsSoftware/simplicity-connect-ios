@@ -46,7 +46,26 @@
 
 - (void)setValues:(SILLogDataModel*)log {
     _logDataTimeInformationLabel.text = log.timestamp;
-    _logDescriptionLabel.text = log.logDescription;
+    if (log.logTitle.length > 0) {
+        NSMutableAttributedString *attributed = [[NSMutableAttributedString alloc] init];
+        NSDictionary *titleAttributes = @{
+            NSFontAttributeName: [UIFont stolzlBoldWithSize:[UIFont getMiddleFontSize]],
+            NSForegroundColorAttributeName: [UIColor sil_primaryTextColor]
+        };
+        [attributed appendAttributedString:[[NSAttributedString alloc] initWithString:log.logTitle attributes:titleAttributes]];
+        if (log.logSubtitle.length > 0) {
+            NSDictionary *subtitleAttributes = @{
+                NSFontAttributeName: [UIFont helveticaNeueWithSize:[UIFont getMiddleFontSize]],
+                NSForegroundColorAttributeName: [UIColor sil_primaryTextColor]
+            };
+            NSString *subtitleText = [NSString stringWithFormat:@"\n%@", log.logSubtitle];
+            [attributed appendAttributedString:[[NSAttributedString alloc] initWithString:subtitleText attributes:subtitleAttributes]];
+        }
+        _logDescriptionLabel.attributedText = attributed;
+    } else {
+        _logDescriptionLabel.attributedText = nil;
+        _logDescriptionLabel.text = log.logDescription;
+    }
 }
 
 @end

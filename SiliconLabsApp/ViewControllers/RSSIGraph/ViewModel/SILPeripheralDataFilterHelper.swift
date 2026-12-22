@@ -35,7 +35,30 @@ struct PeripheralDataFilterHelper {
             var selectedBeaconTypesFilters: [FilterClosure] = selectedBeaconTypes.isEmpty ? [noneFilter] : []
             for beaconType in selectedBeaconTypes {
                 selectedBeaconTypesFilters.append({ peripheralData in
-                    peripheralData.peripheral.beacon.name.contains(beaconType.beaconName)
+                    let discovered = peripheralData.peripheral
+                    let deviceName = discovered.beacon.name ?? ""
+                    let filterName = beaconType.beaconName ?? ""
+                    let device = deviceName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    let filter = filterName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    let nameMatches: Bool = {
+                        if device == filter { return true }
+                        if filter == "find my" || filter == "find my apple" {
+                            return device == "find my" || device == "find my apple"
+                        }
+                        if filter == "find hub" || filter == "find my g" {
+                            return device == "find hub" || device == "find my g"
+                        }
+                        return device.contains(filter)
+                    }()
+                    guard nameMatches else { return false }
+                    // Find My filter is tags-only: exclude non-tag Find My devices.
+                    if SILFindMyAdvertisementDecoder.isFindMyFilterName(filterName) {
+                        return SILFindMyAdvertisementDecoder.isFindMyTagBeacon(
+                            discovered.beacon,
+                            deviceName: discovered.advertisedLocalName
+                        )
+                    }
+                    return true
                 })
             }
             return orFilters(selectedBeaconTypesFilters)

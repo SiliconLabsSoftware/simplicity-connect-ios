@@ -17,6 +17,7 @@
 #import "SILOTAFirmwareFile.h"
 #import "SILPopoverViewController.h"
 #import "SILOTAProgressViewController.h"
+#import "BlueGecko-Swift.h"
 
 static NSString * const kSILDFUStatusRebootingString = @"Rebooting...";
 static NSString * const kSILDFUStatusWaitingString = @"Waiting...";
@@ -49,6 +50,9 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
 @property (weak, nonatomic) HMAccessory *accessory;
 
 @property (nonatomic) SILOTAMode otaMode;
+@property (nonatomic) NSInteger lastLoggedOTAPercent;
+@property (nonatomic) NSInteger currentOTAFileByteCount;
+@property (strong, nonatomic) NSError *lastPresentedOTAError;
 
 @property (strong, nonatomic) NSTimer *otaTTL;
 
@@ -158,10 +162,18 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
 }
 
 - (void)presentAlertControllerWithError:(NSError *)error animated:(BOOL)animated {
+    self.lastPresentedOTAError = error;
+    [[SILBrowserActivityLogHelper shared] logOTAFirmwareUpdateFailedWithError:error stage:@"Firmware Upload"];
     NSError *underlyingError = error.userInfo[NSUnderlyingErrorKey];
+    NSError *attError = nil;
+    if (underlyingError != nil && [underlyingError.domain isEqualToString:CBATTErrorDomain]) {
+        attError = underlyingError;
+    } else if ([error.domain isEqualToString:CBATTErrorDomain]) {
+        attError = error;
+    }
     
-    if (underlyingError.domain == CBATTErrorDomain) {
-        SILErrorDetailsViewController* errorDetailsViewController = [[SILErrorDetailsViewController alloc] initWithError:underlyingError
+    if (attError != nil) {
+        SILErrorDetailsViewController* errorDetailsViewController = [[SILErrorDetailsViewController alloc] initWithError:attError
                                                                                                             delegate:self];
     
         self.popoverController = [WYPopoverController sil_presentCenterPopoverWithContentViewController:errorDetailsViewController
@@ -169,7 +181,7 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
                                                                                                delegate:self.presentingViewController
                                                                                                animated:YES];
     } else {
-        [self handleNonATTError:underlyingError];
+        [self handleNonATTError:underlyingError ?: error];
     }
 }
 
@@ -178,26 +190,35 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
                                                                    message:kSILDeviceIsNotResponding
                                                             preferredStyle:UIAlertControllerStyleAlert];
 
-    UIAlertAction *action = [self alertActionForError:error];
+    __weak SILOTAUICoordinator *weakSelf = self;
+    UIAlertAction *action = [UIAlertAction actionWithTitle:kSILOKButtonTitle
+                                                     style:UIAlertActionStyleDefault
+                                                   handler:^(UIAlertAction * _Nonnull action) {
+        [weakSelf finalizeOTAActivityLogAndLeave];
+    }];
     [alert addAction:action];
 
     [self.presentingViewController presentViewController:alert animated:YES completion:^{
         [self.otaTTL invalidate];
         [SVProgressHUD dismiss];
-        [self.presentingViewController.navigationController popViewControllerAnimated:YES];
     }];
 }
 
-- (UIAlertAction *)alertActionForError:(NSError *)error {
-    void (^ __nullable handler)(UIAlertAction *);
-    if (error.code == SILErrorCodeOTAFailedToConnectToPeripheral || error.code == SILErrorCodeOTADisconnectedFromPeripheral) {
-        handler = ^void(UIAlertAction * handler) {
-            [self.delegate otaUICoordinatorDidFishishOTAFlow:self];
-        };
+- (void)finalizeOTAActivityLogAndLeave {
+    SILBrowserActivityLogHelper *helper = [SILBrowserActivityLogHelper shared];
+    if (self.lastPresentedOTAError != nil) {
+        [helper logOTAFirmwareUpdateFailedWithError:self.lastPresentedOTAError stage:@"Firmware Upload"];
     }
-    return [UIAlertAction actionWithTitle:kSILOKButtonTitle
-                                    style:UIAlertActionStyleDefault
-                                  handler:handler];
+    [helper setOTAInProgress:NO];
+    if (helper.isSessionActive) {
+        [helper finalizeSessionWithReason:@"OTA error dismissed"];
+    }
+    self.lastPresentedOTAError = nil;
+    if ([self.delegate respondsToSelector:@selector(otaUICoordinatorDidFishishOTAFlow:)]) {
+        [self.delegate otaUICoordinatorDidFishishOTAFlow:self];
+    } else {
+        [self.presentingViewController.navigationController popViewControllerAnimated:YES];
+    }
 }
 
 #pragma mark - SILOTASetupViewControllerDelegate
@@ -232,17 +253,25 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
     const NSUInteger TimeToSearchAdvertising = 5;
     NSTimeInterval otaTTL = withInitiationByteSequence ? TimeToFindApploader : TimeToSearchAdvertising;
     NSString* errorMessage = withInitiationByteSequence ? kSILDeviceIsNotResponding : kSILCouldNotFindDeviceAdvertising;
+    __weak SILOTAUICoordinator *weakSelf = self;
     self.otaTTL = [NSTimer scheduledTimerWithTimeInterval:otaTTL repeats:NO block:^(NSTimer * _Nonnull timer) {
-        [self.otaFirmwareUpdateManager endCycleDevice];
+        [weakSelf.otaFirmwareUpdateManager endCycleDevice];
         [SVProgressHUD dismiss];
-        [self.presentingViewController dismissViewControllerAnimated:NO completion:nil];
-        [self.presentingViewController.navigationController popViewControllerAnimated:YES];
+        [[SILBrowserActivityLogHelper shared] logOTAFirmwareUpdateFailedWithStage:@"Firmware Upload"
+                                                                 errorDescription:errorMessage];
+        [weakSelf.presentingViewController dismissViewControllerAnimated:NO completion:nil];
+        SILBrowserActivityLogHelper *helper = [SILBrowserActivityLogHelper shared];
+        [helper setOTAInProgress:NO];
+        if (helper.isSessionActive) {
+            [helper finalizeSessionWithReason:@"OTA timeout"];
+        }
+        [weakSelf.presentingViewController.navigationController popViewControllerAnimated:YES];
         UIAlertAction *action = [UIAlertAction actionWithTitle:kSILOKButtonTitle style:UIAlertActionStyleCancel handler:^(UIAlertAction * _Nonnull action) {
             
         }];
         UIAlertController *alertController = [UIAlertController alertControllerWithTitle:kSILFirmwareUpdateUnknownErrorTitle message:errorMessage preferredStyle:UIAlertControllerStyleAlert];
         [alertController addAction:action];
-        [self.presentingViewController presentViewController:alertController animated:TRUE completion:^{
+        [weakSelf.presentingViewController presentViewController:alertController animated:TRUE completion:^{
             
         }];
     }];
@@ -267,6 +296,9 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
     SILOTAFirmwareFile * const firmwareFile = isFullUpdate ? firmwareUpdate.stackFile : firmwareUpdate.appFile;
     NSString * const firmwareFileType = isFullUpdate ? @"STACK" : @"APP";
     const int numberOfFilesToUpload = isFullUpdate ? 2 : 1;
+    self.currentOTAFileByteCount = firmwareFile.fileData.length;
+    self.lastLoggedOTAPercent = -1;
+    [[SILBrowserActivityLogHelper shared] logOTAUploadStarted];
     void (^const uploadFileCompletion)(CBPeripheral *peripheral, NSError *error) = ^(CBPeripheral *peripheral, NSError *error) {
         if (isFullUpdate) {
             [weakSelf handleStackFileUploadCompletionForPeripheral:peripheral error:error withFirmwareUpdate:firmwareUpdate];
@@ -285,6 +317,8 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
 }
 
 - (void)handleError:(NSError *)error {
+    self.lastPresentedOTAError = error;
+    [[SILBrowserActivityLogHelper shared] logOTAFirmwareUpdateFailedWithError:error stage:@"Firmware Upload"];
     [self dismissPopoverWithCompletion:^{
         [self presentAlertControllerWithError:error animated:YES];
     }];
@@ -293,6 +327,18 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
 - (void)handleFileUploadProgress:(double)progress uploadedBytes:(NSInteger)bytes {
     self.progressViewModel.progressFraction = (CGFloat)progress;
     self.progressViewModel.progressBytes = bytes;
+    NSInteger percent = (NSInteger)llround(progress * 100.0);
+    if (percent < 0) { percent = 0; }
+    if (percent > 100) { percent = 100; }
+    if (percent == self.lastLoggedOTAPercent) {
+        return;
+    }
+    self.lastLoggedOTAPercent = percent;
+    NSInteger approxTotal = MAX((NSInteger)ceil((double)MAX(self.currentOTAFileByteCount, 1) / 244.0), 1);
+    NSInteger approxSent = MIN((NSInteger)ceil((double)bytes / 244.0), approxTotal);
+    [[SILBrowserActivityLogHelper shared] logOTATransferProgressPercent:percent
+                                                            packetsSent:approxSent
+                                                           totalPackets:approxTotal];
 }
 
 - (void)handleCycleDeviceProgress:(SILDFUStatus)status {
@@ -311,6 +357,9 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
     self.progressViewModel.file = firmwareUpdate.appFile;
     self.progressViewModel.uploadType = @"APP";
     self.progressViewModel.uploadingFile = YES;
+    self.currentOTAFileByteCount = firmwareUpdate.appFile.fileData.length;
+    self.lastLoggedOTAPercent = -1;
+    [[SILBrowserActivityLogHelper shared] logOTAUploadStarted];
     [self.otaFirmwareUpdateManager uploadFile:firmwareUpdate.appFile
                                      progress:^(NSInteger bytes, double fraction) {
                                                 [weakSelf handleFileUploadProgress:fraction uploadedBytes:bytes];
@@ -345,7 +394,10 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
     
     if (error == nil) {
         self.progressViewModel.finished = YES;
+        [[SILBrowserActivityLogHelper shared] logOTAFirmwareUpdateSucceeded];
     } else {
+        self.lastPresentedOTAError = error;
+        [[SILBrowserActivityLogHelper shared] logOTAFirmwareUpdateFailedWithError:error stage:@"Firmware Upload"];
         [self dismissPopoverWithCompletion:^{
             [self presentAlertControllerWithError:error animated:YES];
         }];
@@ -369,6 +421,8 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
 
 - (void)firmwareUpdateManagerDidUnexpectedlyDisconnectFromPeripheral:(SILOTAFirmwareUpdateManager *)firmwareUpdateManager
                                                            withError:(NSError *)error {
+    self.lastPresentedOTAError = error;
+    [[SILBrowserActivityLogHelper shared] logOTAFirmwareUpdateFailedWithError:error stage:@"Connection"];
     [self dismissPopoverWithCompletion:^{
         [self presentAlertControllerWithError:error animated:YES];
     }];
@@ -381,7 +435,7 @@ static NSString * const kSILDeviceInOTAModeName = @"OTA";
         self.popoverController = nil;
         [self.otaTTL invalidate];
         [SVProgressHUD dismiss];
-        [self.presentingViewController.navigationController popViewControllerAnimated:YES];
+        [self finalizeOTAActivityLogAndLeave];
     }];
 }
 

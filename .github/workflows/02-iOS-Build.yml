@@ -1,0 +1,74 @@
+name: 02-Build-the-code
+
+# Auto-build every commit on every branch (Xcode 27 runner — required for iOS 26 SDK).
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build BlueGecko (iOS device Debug)
+    runs-on: xcode-27-xlarge
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          echo "Available Xcode apps:"
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+          sw_vers
+
+      - name: Install CocoaPods
+        run: |
+          gem install cocoapods --no-document
+          pod --version
+
+      - name: Pod install
+        # Crashlytics/Fabric are vendored under Vendor/ (fabric.io downloads return 403).
+        run: pod install
+
+      - name: Build BlueGecko for iOS device (Debug)
+        run: |
+          set -euo pipefail
+          # Limit parallelism to reduce flaky SwiftCompile OOM kills on CI VMs.
+          defaults write com.apple.dt.Xcode IDEBuildOperationMaxNumberOfConcurrentCompileTasks -int 4
+          xcodebuild \
+            -workspace SiliconLabsApp.xcworkspace \
+            -scheme BlueGecko \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            -jobs 4 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build 2>&1 | tee build.log
+
+      - name: Show compile errors on failure
+        if: failure()
+        run: |
+          echo "===== filtered errors / fatals ====="
+          grep -nE 'error:|fatal error:|Undefined symbols|clang: error|SwiftEmitModule|failed with a nonzero exit code|BUILD FAILED' build.log | head -300 || true
+          echo "===== last 120 lines ====="
+          tail -120 build.log || true
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: build.log
+          retention-days: 7

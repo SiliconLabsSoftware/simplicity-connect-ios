@@ -337,9 +337,37 @@ final class BrowserViewModel: NSObject, SILBrowserFilterViewControllerDelegate {
         let beaconNames = beaconTypes.filter { $0.isSelected }.compactMap { $0.beaconName }
         
         discoveredPeripheralsViewModels = discoveredPeripheralsViewModels.filter { viewModel in
-            beaconNames.contains(where: { beaconName in  viewModel.discoveredPeripheral.beacon.name.localizedCaseInsensitiveContains(beaconName)
+            // ObjC property imports as optional without nullability annotations.
+            guard let discovered = viewModel.discoveredPeripheral else { return false }
+            let deviceBeaconName = discovered.beacon.name ?? ""
+            return beaconNames.contains(where: { filterName in
+                guard Self.beaconType(deviceBeaconName, matchesFilter: filterName) else { return false }
+                // Find My filter is tags-only: exclude non-tag Find My devices.
+                if SILFindMyAdvertisementDecoder.isFindMyFilterName(filterName) {
+                    return SILFindMyAdvertisementDecoder.isFindMyTagBeacon(
+                        discovered.beacon,
+                        deviceName: discovered.advertisedLocalName
+                    )
+                }
+                return true
             })
         }
+    }
+
+    /// Matches current and legacy Find My / Find Hub filter labels after rename.
+    private static func beaconType(_ deviceBeaconName: String, matchesFilter filterName: String) -> Bool {
+        let device = deviceBeaconName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let filter = filterName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if device == filter {
+            return true
+        }
+        if filter == "find my" || filter == "find my apple" {
+            return device == "find my" || device == "find my apple"
+        }
+        if filter == "find hub" || filter == "find my g" {
+            return device == "find hub" || device == "find my g"
+        }
+        return device.localizedCaseInsensitiveContains(filter)
     }
     
     private func filterByIsFavourite() {

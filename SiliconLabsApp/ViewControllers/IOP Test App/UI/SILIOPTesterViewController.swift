@@ -77,10 +77,20 @@ class SILIOPTesterViewController: UIViewController, UITableViewDataSource, UITab
         self.navigationItem.rightBarButtonItems = [gattInfoBarButtonItem, shareBarButtonItem]
         updateNavigationButtonStates()
     }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.tabBarController?.hideTabBarAndUpdateFrames()
+    }
     
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         self.registerNotifications()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        navigationController?.tabBarController?.showTabBarAndUpdateFrames()
     }
     
     override func viewDidDisappear(_ animated: Bool) {

@@ -183,6 +183,7 @@
     UIStoryboard *storyboard = [UIStoryboard storyboardWithName:@"SILIOPTest" bundle:nil];
     SILIOPTesterViewController *iopVC = [storyboard instantiateViewControllerWithIdentifier:@"SILIOPBLETesterVC"];
     iopVC.deviceNameToSearch = text;
+    iopVC.hidesBottomBarWhenPushed = YES;
     [self.navigationController pushViewController:iopVC animated: YES];
 }
 

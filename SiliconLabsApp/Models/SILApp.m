@@ -29,7 +29,8 @@
                 [self WifiProvisionDemoApp],
                 [self AWSIOTDemoApp],
                 [self SmartLockDemoApp],
-                [self EnergyHarvestingDevicesDemoApp]
+                [self EnergyHarvestingDevicesDemoApp],
+                [self CBAPDemoApp]
             ];
 }
 
@@ -174,6 +175,14 @@
                                description:@"Monitor harvested voltage in real time."
                          showcasedProfiles:@{}
                                  imageName:SILImageNameEnergyHarvestingDevices];
+}
+
++ (SILApp *)CBAPDemoApp {
+    return [[SILApp alloc] initWithAppType:SILAppTypeCBAPDemo
+                                     title:@"CBAP"
+                               description:@"Certificate-Based Authentication and Pairing over Bluetooth Low Energy."
+                         showcasedProfiles:@{}
+                                 imageName:SILImageNameCBAPDemo];
 }
 
 - (instancetype)initWithAppType:(SILAppType)appType

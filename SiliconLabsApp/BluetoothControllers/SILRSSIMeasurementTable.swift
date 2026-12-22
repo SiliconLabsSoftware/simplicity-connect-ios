@@ -25,7 +25,9 @@ class SILRSSIMeasurementTable: NSObject {
         .map { $0.last! }
     
     func addRSSIMeasurement(_ RSSI: NSNumber) {
-        if -100...18 ~= RSSI.intValue {
+        let value = RSSI.intValue
+        // when CoreBluetooth temporarily omits a real RSSI.
+        if (-100...18 ~= value) {
             rssiMeasurements.addElement(element: SILRSSIMeasurement(rssi: RSSI, date: Date()))
         }
     }

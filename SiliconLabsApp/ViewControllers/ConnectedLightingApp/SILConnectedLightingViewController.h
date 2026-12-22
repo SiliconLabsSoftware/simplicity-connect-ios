@@ -14,5 +14,7 @@
 
 @property (strong, nonatomic) SILCentralManager *centralManager;
 @property (strong, nonatomic) CBPeripheral *connectedPeripheral;
+@property (assign, nonatomic) BOOL enteredFromWifiCommissioning;
+@property (copy, nonatomic, nullable) NSString *wifiCommissioningAccessPointName;
 
 @end

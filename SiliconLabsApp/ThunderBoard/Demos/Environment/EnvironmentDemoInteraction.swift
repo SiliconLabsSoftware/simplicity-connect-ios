@@ -16,6 +16,7 @@ class EnvironmentDemoInteraction: EnvironmentDemoConnectionDelegate {
 
     fileprivate weak var output: EnvironmentDemoInteractionOutput?
     fileprivate var connection: EnvironmentDemoConnection?
+    var activityLogHelper: SILEnvironmentActivityLogHelper?
 
     fileprivate var currentData: EnvironmentData = EnvironmentData()
     fileprivate let capabilities: Set<DeviceCapability>
@@ -27,6 +28,25 @@ class EnvironmentDemoInteraction: EnvironmentDemoConnectionDelegate {
         self.output = output
         self.connection = demoConnection
         self.connection?.connectionDelegate = self
+    }
+
+    func configureActivityLogging(with helper: SILEnvironmentActivityLogHelper) {
+        activityLogHelper = helper
+        if let bleConnection = connection as? BleEnvironmentDemoConnection {
+            bleConnection.activityLogHelper = helper
+        }
+    }
+
+    var connectedDeviceName: String {
+        connection?.device.name ?? "Unknown"
+    }
+
+    var connectedBleDevice: BleDevice? {
+        connection?.device as? BleDevice
+    }
+
+    var demoConnection: EnvironmentDemoConnection? {
+        connection
     }
     
     func updateView() {

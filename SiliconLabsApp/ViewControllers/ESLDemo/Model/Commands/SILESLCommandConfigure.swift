@@ -28,16 +28,35 @@ class SILESLCommandConfigure: SILESLCommand {
     }
 }
 
+/// Assigns ESL ID + group ID on a connected tag (`config -i <id> -g <group>`).
+class SILESLCommandAssignGroup: SILESLCommand {
+    let name = "config"
+    let opcode: UInt8 = 1
+    
+    private let eslId: UInt
+    private let groupId: UInt
+    
+    init(eslId: UInt, groupId: UInt) {
+        self.eslId = eslId
+        self.groupId = groupId
+    }
+    
+    func getFullCommand() -> String {
+        return "\(name) -i \(eslId) -g \(groupId)"
+    }
+}
+
 class SILESLCommandConfigureRunner: NSObject, SILESLCommandRunner, CBPeripheralDelegate {
     typealias T = SILESLTag
     typealias W = SILESLCommandGenericError
     typealias S = SILESLCommandConfigure
     
     var commandResult: PublishRelay<Result<SILESLTag, SILESLCommandGenericError>> = PublishRelay()
+    var logContext: SILESLCommandRunnerLogContext?
     private let command: SILESLCommandConfigure
     private let peripheral: CBPeripheral
     private let peripheralReferences: SILESLPeripheralGATTReferences
-    private var timer: Timer?
+    private let session: SILESLGattCommandSession
     
     init(peripheral: CBPeripheral,
          peripheralReferences: SILESLPeripheralGATTReferences,
@@ -45,34 +64,35 @@ class SILESLCommandConfigureRunner: NSObject, SILESLCommandRunner, CBPeripheralD
         self.peripheral = peripheral
         self.peripheralReferences = peripheralReferences
         self.command = command
+        self.session = SILESLGattCommandSession(peripheral: peripheral)
         super.init()
-        self.peripheral.delegate = self
+        self.session.attach(owner: self)
     }
     
     func perform(timeout: TimeInterval) {
         guard let eslControlPoint = peripheralReferences.eslControlPoint else {
-            commandResult.accept(.failure(.missingCharacteristic))
+            finish(.failure(.missingCharacteristic))
             return
         }
         
         guard eslControlPoint.isNotifying else {
-            commandResult.accept(.failure(.characteristicIsntNotifying))
+            finish(.failure(.characteristicIsntNotifying))
             return
         }
         
-        DispatchQueue.main.async {
-            self.timer = Timer.scheduledTimer(withTimeInterval: timeout,
-                                         repeats: false) { [weak self] _ in
-                guard let self = self else { return }
-                debugPrint("ESL Command Configure: Timeout")
-                self.timer?.invalidate()
-                self.timer = nil
-                self.peripheral.delegate = nil
-                self.commandResult.accept(.failure(.timeout))
-            }
+        session.startTimeout(timeout) { [weak self] in
+            debugPrint("ESL Command Configure: Timeout")
+            self?.logContext?.logTimeout()
+            self?.finish(.failure(.timeout))
         }
         
+        logContext?.logWrite(to: eslControlPoint)
         self.peripheral.writeValue(Data(bytes: command.dataToSend), for: eslControlPoint, type: .withResponse)
+    }
+    
+    private func finish(_ result: Result<SILESLTag, SILESLCommandGenericError>) {
+        guard session.complete() else { return }
+        commandResult.accept(result)
     }
     
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -80,8 +100,9 @@ class SILESLCommandConfigureRunner: NSObject, SILESLCommandRunner, CBPeripheralD
             return
         }
         
+        logContext?.logWriteResponse(for: characteristic, error: error)
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
         
@@ -94,12 +115,12 @@ class SILESLCommandConfigureRunner: NSObject, SILESLCommandRunner, CBPeripheralD
         }
         
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
     
         guard let value = characteristic.value?.bytes else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         
@@ -109,15 +130,17 @@ class SILESLCommandConfigureRunner: NSObject, SILESLCommandRunner, CBPeripheralD
             return
         }
         
+        logContext?.logNotify(bytes: value)
         guard value[1] == 0 else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            logContext?.logAccessPointError(status: value[1])
+            finish(.failure(.errorFromAccessPoint))
             return
         }
         
         if let tag = SILESLTagDecoder().decodeTag(from: Array(value[2..<value.count])) {
-            commandResult.accept(.success(tag))
+            finish(.success(tag))
         } else {
-            commandResult.accept(.failure(.errorFromAccessPoint))
+            finish(.failure(.errorFromAccessPoint))
         }
     }
     
@@ -127,14 +150,106 @@ class SILESLCommandConfigureRunner: NSObject, SILESLCommandRunner, CBPeripheralD
         }
         
         guard error == nil else {
-            commandResult.accept(.failure(.errorFromCharacteristic(error: error!)))
+            finish(.failure(.errorFromCharacteristic(error: error!)))
             return
         }
         
         debugPrint("ESL Command Configure: Did update notification state \(characteristic.isNotifying) for characteristic")
         
         if !characteristic.isNotifying {
-            commandResult.accept(.failure(.characteristicIsntNotifying))
+            finish(.failure(.characteristicIsntNotifying))
         }
     }
 }
+
+class SILESLCommandAssignGroupRunner: NSObject, SILESLCommandRunner, CBPeripheralDelegate {
+    typealias T = Bool
+    typealias W = SILESLCommandGenericError
+    typealias S = SILESLCommandAssignGroup
+    
+    var commandResult: PublishRelay<Result<Bool, SILESLCommandGenericError>> = PublishRelay()
+    var logContext: SILESLCommandRunnerLogContext?
+    private let command: SILESLCommandAssignGroup
+    private let peripheral: CBPeripheral
+    private let peripheralReferences: SILESLPeripheralGATTReferences
+    private let session: SILESLGattCommandSession
+    
+    init(peripheral: CBPeripheral,
+         peripheralReferences: SILESLPeripheralGATTReferences,
+         command: SILESLCommandAssignGroup) {
+        self.peripheral = peripheral
+        self.peripheralReferences = peripheralReferences
+        self.command = command
+        self.session = SILESLGattCommandSession(peripheral: peripheral)
+        super.init()
+        self.session.attach(owner: self)
+    }
+    
+    func perform(timeout: TimeInterval) {
+        guard let eslControlPoint = peripheralReferences.eslControlPoint else {
+            finish(.failure(.missingCharacteristic))
+            return
+        }
+        
+        guard eslControlPoint.isNotifying else {
+            finish(.failure(.characteristicIsntNotifying))
+            return
+        }
+        
+        session.startTimeout(timeout) { [weak self] in
+            debugPrint("ESL Command Assign Group: Timeout")
+            self?.logContext?.logTimeout()
+            self?.finish(.failure(.timeout))
+        }
+        
+        logContext?.logWrite(to: eslControlPoint)
+        self.peripheral.writeValue(Data(bytes: command.dataToSend), for: eslControlPoint, type: .withResponse)
+    }
+    
+    private func finish(_ result: Result<Bool, SILESLCommandGenericError>) {
+        guard session.complete() else { return }
+        commandResult.accept(result)
+    }
+    
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard characteristic == peripheralReferences.eslControlPoint else { return }
+        logContext?.logWriteResponse(for: characteristic, error: error)
+        guard error == nil else {
+            finish(.failure(.errorFromCharacteristic(error: error!)))
+            return
+        }
+    }
+    
+    func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard characteristic == peripheralReferences.eslControlPoint else { return }
+        guard error == nil else {
+            logContext?.logCharacteristicError(error!)
+            finish(.failure(.errorFromCharacteristic(error: error!)))
+            return
+        }
+        guard let value = characteristic.value?.bytes else {
+            finish(.failure(.errorFromAccessPoint))
+            return
+        }
+        guard value[0] == command.opcode else { return }
+        logContext?.logNotify(bytes: value)
+        guard value[1] == 0 else {
+            logContext?.logAccessPointError(status: value[1])
+            finish(.failure(.errorFromAccessPoint))
+            return
+        }
+        finish(.success(true))
+    }
+    
+    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        guard characteristic == peripheralReferences.eslControlPoint else { return }
+        guard error == nil else {
+            finish(.failure(.errorFromCharacteristic(error: error!)))
+            return
+        }
+        if !characteristic.isNotifying {
+            finish(.failure(.characteristicIsntNotifying))
+        }
+    }
+}
+

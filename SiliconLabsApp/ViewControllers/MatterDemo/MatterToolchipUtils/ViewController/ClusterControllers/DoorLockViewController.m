@@ -12,6 +12,8 @@
 #import "DefaultsUtils.h"
 #import "DeviceSelector.h"
 #import <Matter/Matter.h>
+#import "SILMatterClusterActivityLogSupport.h"
+#import "BlueGecko-Swift.h"
 
 @interface DoorLockViewController ()
 
@@ -26,6 +28,11 @@ MTRSubscribeParams * subParam;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [SILMatterClusterActivityLogSupport logControlOpenedWithHelper:self.activityLogHelper
+                                                        deviceName:self.deviceName
+                                                            nodeId:self.nodeId
+                                                        deviceType:self.deviceType
+                                           commissioningTransport:self.commissioningTransport];
     // Do any additional setup after loading the view.
     lockDeviceList = [[NSMutableArray alloc] init];
     lockDeviceList = [NSMutableArray arrayWithArray:[[NSUserDefaults standardUserDefaults] objectForKey:@"saved_list"]];
@@ -35,6 +42,7 @@ MTRSubscribeParams * subParam;
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [CHIPUIViewUtils addRedLineBelowNavigationBarTo:self];
+    [SILMatterClusterActivityLogSupport configureClusterScreenForViewController:self deviceName:self.deviceName deviceType:self.deviceType];
     [self setupUIElements];
 }
 - (void)viewDidAppear:(BOOL)animated{
@@ -44,6 +52,9 @@ MTRSubscribeParams * subParam;
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [SILMatterClusterActivityLogSupport handleViewDidDisappearForViewController:self closedAction:^{
+        [SILMatterClusterActivityLogSupport logControlClosedWithHelper:self.activityLogHelper deviceType:self.deviceType];
+    }];
     NSDictionary* userInfo = @{@"controller": @"DoorLockViewController"};
     [[NSNotificationCenter defaultCenter]
      postNotificationName:@"controllerNotification"
@@ -55,7 +66,9 @@ MTRSubscribeParams * subParam;
     if (MTRGetConnectedDeviceWithID(_devId, ^(MTRBaseDevice * _Nullable chipDevice, NSError * _Nullable error) {
         if (chipDevice) {
             [unlockLock subscribeAttributeLockStateWithParams:subParam subscriptionEstablished:^{
+                if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterSubscriptionStartedWithCluster:@"DoorLock" attribute:@"LockState" endpoint:1]; }
             } reportHandler:^(NSNumber * _Nullable value, NSError * _Nullable error) {
+                    if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterSubscriptionReportWithCluster:@"DoorLock" attribute:@"LockState" value:([value isEqual:@2] ? @"Unlocked" : @"Locked") endpoint:1]; }
                     if([value isEqual:@2]){
                         [self updateResult:@"On"];
                     }else{
@@ -112,11 +125,14 @@ MTRSubscribeParams * subParam;
                 
                 MTRDoorLockClusterUnlockDoorParams * unlockParams = [[MTRDoorLockClusterLockDoorParams alloc] init];
                 
+                    if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterCommandSentWithCluster:@"DoorLock" command:@"Unlock" endpoint:1 details:nil]; }
                     [unlockLock unlockDoorWithParams:(unlockParams) completion:^(NSError * error) {
                         NSString * resultString = (error != nil)
                         ? [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code]
                         : @"On";
-                        [self updateResult:resultString];
+                        if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterCommandResponseWithCluster:@"DoorLock" command:@"Unlock" success:(error == nil) error:(error != nil ? resultString : nil)]; }
+                        if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterCommandResponseWithCluster:@"DoorLock" command:@"Lock" success:(error == nil) error:(error != nil ? resultString : nil)]; }
+                    [self updateResult:resultString];
                         [SVProgressHUD dismiss];
                     }];
             
@@ -146,6 +162,7 @@ MTRSubscribeParams * subParam;
                 
                 MTRDoorLockClusterUnlockDoorParams * unlockParams = [[MTRDoorLockClusterLockDoorParams alloc] init];
                 
+                if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterCommandSentWithCluster:@"DoorLock" command:@"Lock" endpoint:1 details:nil]; }
                 [unlockLock lockDoorWithParams: unlockParams completion:^(NSError * error) {
                     NSString * resultString = (error != nil)
                     ? [NSString stringWithFormat:@"An error occurred: 0x%02lx", error.code]
@@ -184,6 +201,7 @@ MTRSubscribeParams * subParam;
                                                        queue:dispatch_get_main_queue()];
             
             [descriptorCluster readAttributeDeviceListWithCompletionHandler:^(NSArray * _Nullable value, NSError * _Nullable error) {
+                 [SILMatterClusterActivityLogSupport logDescriptorResultWithHelper:self.activityLogHelper error:error];
                 if (error) {
                     [self setDeviceStatus:@"0" nodeId:self->nodeId];
                     //[self showAlertMessage: errorMessage];
@@ -195,6 +213,7 @@ MTRSubscribeParams * subParam;
              unlockLock = [[MTRBaseClusterDoorLock alloc] initWithDevice:chipDevice endpoint:endpoint queue:dispatch_get_main_queue()];
             [unlockLock readAttributeLockStateWithCompletion:^(NSNumber * _Nullable value, NSError * _Nullable error) {
                 NSLog(@"chipDevice %@", value);
+                if (self.activityLogHelper != nil) { [self.activityLogHelper logClusterAttributeReadWithCluster:@"DoorLock" attribute:@"LockState" value:([value isEqual:@2] ? @"Unlocked" : @"Locked") endpoint:1 error:(error != nil ? error.localizedDescription : nil)]; }
                 if ([value  isEqual: @2]) {
                    // [self updateResult:@"On"];
                 } else {
@@ -246,6 +265,7 @@ MTRSubscribeParams * subParam;
     NSLog(@"deviceListTemp:- %@",lockDeviceList);
     [SVProgressHUD dismiss];
     if([connected isEqualToString:@"0"]){
+        [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:node_id reason:@"Device is offline"];
         [self showAlertPopup:@"Device is offline, Please check the device connectivity."];
     }else{
         NSTimeInterval delayInSeconds = 5.0;
@@ -259,6 +279,7 @@ MTRSubscribeParams * subParam;
 }
 
 -(void) showAlertPopup:(NSString *) message {
+    [SILMatterClusterActivityLogSupport logDisconnectedWithHelper:self.activityLogHelper nodeId:self.nodeId reason:message];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Alert" message: message preferredStyle:UIAlertControllerStyleAlert];
     
     UIAlertAction *ok = [UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:^(UIAlertAction * action) {

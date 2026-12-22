@@ -20,7 +20,9 @@ typedef NS_ENUM(NSInteger, AdModelType) {
     AdModelTypeDataServiceData,
     AdModelTypeIBeacon,
     AdModelTypeAltBeacon,
-    AdModelTypeEddystoneBeacon
+    AdModelTypeEddystoneBeacon,
+    AdModelTypeFindMyApple,
+    AdModelTypeFindMyGoogle
 };
 
 @interface SILAdvertisementDataModel : NSObject

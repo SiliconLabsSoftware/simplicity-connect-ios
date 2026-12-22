@@ -11,6 +11,12 @@ import CoreBluetooth
 class BleEnvironmentDemoConnection : EnvironmentDemoConnection {
     
     var device: Device
+    var activityLogHelper: SILEnvironmentActivityLogHelper? {
+        didSet {
+            bleDevice.environmentActivityLogHelper = activityLogHelper
+        }
+    }
+
     fileprivate var bleDevice: BleDevice {
         get { return device as! BleDevice }
     }
@@ -116,7 +122,6 @@ class BleEnvironmentDemoConnection : EnvironmentDemoConnection {
     }
     
     fileprivate func readCurrentValues() {
-
         capabilities.forEach({
             switch $0 {
             case .temperature:
@@ -147,6 +152,13 @@ class BleEnvironmentDemoConnection : EnvironmentDemoConnection {
     
     fileprivate func notifyUpdatedData() {
         self.connectionDelegate?.updatedEnvironmentData(currentData)
+    }
+
+    func invalidatePolling() {
+        pollingTimer?.stop()
+        pollingTimer = nil
+        bleDevice.demoConnectionCharacteristicValueUpdated = nil
+        bleDevice.environmentActivityLogHelper = nil
     }
 
     func resetTamper() {

@@ -26,6 +26,7 @@ class SILIOPTestDeviceSelectorController : UIViewController, SILDeviceSelectionV
                 let storyboard = UIStoryboard(name: "SILIOPTest", bundle: nil)
                 let viewController = (storyboard.instantiateInitialViewController() as! SILIOPTesterViewController)
                 viewController.deviceNameToSearch = deviceName
+                viewController.hidesBottomBarWhenPushed = true
                 UserDefaults.standard.setValue("\(peripheral.uuid.uuidString)", forKey: "deviceUUIDToConnect")
                 self.navigationController?.pushViewController(viewController, animated: true)
             }
@@ -47,9 +48,26 @@ class SILIOPTestDeviceSelectorController : UIViewController, SILDeviceSelectionV
     }
     
     func presentInfoPopup(animated: Bool) {
+        // Prefer a VC that is actually in the window (SwiftUI can retain a stale representable).
+        let presenter: UIViewController
+        if view.window != nil {
+            presenter = self
+        } else if let visible = navigationController?.visibleViewController, visible.view.window != nil {
+            presenter = visible
+        } else if let nav = navigationController, nav.view.window != nil {
+            presenter = nav
+        } else {
+            presenter = self
+        }
+
         let infoPopup = SILIOPInfoPopup()
         infoPopup.delegate = self
-        self.infoPopoverController = WYPopoverController.sil_presentCenterPopover(withContentViewController: infoPopup, presenting: self, delegate: self, animated: true)
+        self.infoPopoverController = WYPopoverController.sil_presentCenterPopover(
+            withContentViewController: infoPopup,
+            presenting: presenter,
+            delegate: self,
+            animated: animated
+        )
     }
     
     private func dismissPopup() {

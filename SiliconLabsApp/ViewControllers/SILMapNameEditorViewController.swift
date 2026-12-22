@@ -85,13 +85,21 @@ class SILMapNameEditorViewController: SILDebugPopoverViewController, UITextField
     }
 
     fileprivate func updateServiceModel(_ serviceModel: SILServiceMap, with text: String) {
+        let oldName = serviceModel.name
         if SILServiceMap.add(SILServiceMap.create(with: text, uuid: serviceModel.uuid)) {
+            SILBrowserActivityLogHelper.shared.logServiceRenamed(uuid: serviceModel.uuid,
+                                                                oldName: oldName,
+                                                                newName: text)
             dismissPopover()
         }
     }
     
     fileprivate func updateCharacteristicModel(_ characteristicModel: SILCharacteristicMap, with text: String) {
+        let oldName = characteristicModel.name
         if SILCharacteristicMap.add(SILCharacteristicMap.create(with: text, uuid: characteristicModel.uuid)) {
+            SILBrowserActivityLogHelper.shared.logCharacteristicRenamed(uuid: characteristicModel.uuid,
+                                                                       oldName: oldName,
+                                                                       newName: text)
             dismissPopover()
         }
     }

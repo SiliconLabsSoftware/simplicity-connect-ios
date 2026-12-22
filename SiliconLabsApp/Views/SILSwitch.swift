@@ -28,10 +28,20 @@ class SILSwitch: UIControl {
     private var switchView: UIView!
     
     private var leftConstraint: NSLayoutConstraint!
+    private var didInitView = false
     
     /// Vertical inset of the track from the control bounds so the knob
     /// visually appears larger than the track (matches the new design).
     private let trackVerticalInset: CGFloat = 4
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        initView()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+    }
     
     override func awakeFromNib() {
         super.awakeFromNib()
@@ -57,6 +67,9 @@ class SILSwitch: UIControl {
     }
     
     private func initView() {
+        guard !didInitView else { return }
+        didInitView = true
+
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(onTap(sender:))))
         
         backgroundColor = .clear

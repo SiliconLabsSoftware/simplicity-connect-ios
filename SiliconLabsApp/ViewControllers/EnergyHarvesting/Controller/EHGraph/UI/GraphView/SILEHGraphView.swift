@@ -28,6 +28,8 @@ class SILEHGraphView: UIView {
 
     private var minimumYValue: Double = EHRSSIConstants.startYAxisMinimum
     private var maximumYValue: Double = EHRSSIConstants.startYAxisMaximum
+    private var followsLiveData = true
+    private var isProgrammaticScroll = false
     
     deinit {
         debugPrint("SILGraphView deinit")
@@ -53,6 +55,7 @@ class SILEHGraphView: UIView {
         setupInput()
         setupLeftArrowButton()
         setupRightArrowButton()
+        chartView.delegate = self
     }
     // GRAPH DATA //
     private func setupInput() {
@@ -93,7 +96,7 @@ class SILEHGraphView: UIView {
             .disposed(by: disposeBag)
         //
         refresh.asObservable()
-            .throttle(.milliseconds(300), scheduler: MainScheduler.instance)
+            .debounce(.milliseconds(100), scheduler: MainScheduler.instance)
             .subscribe(onNext: { [weak self] _ in
                 self?.refreshGraph()
             })
@@ -130,15 +133,43 @@ class SILEHGraphView: UIView {
         chartView.setVisibleYRangeMaximum(EHRSSIConstants.maxNumberOfVisibleYValues, axis: .left)
 
         chartView.updateXAxisGridLines()
-        chartView.updateViewPosition()
-
-        let axisMaximum = chartView.xAxis.axisMaximum
-        
-        rightArrowButton.isHidden = !(chartView.highestVisibleX + EHRSSIConstants.approximationError  < axisMaximum)
-        leftArrowButton.isHidden = chartView.lowestVisibleX == chartView.xAxis.axisMinimum
-        
         chartView.lineData?.notifyDataChanged()
         chartView.notifyDataSetChanged()
+
+        if followsLiveData {
+            scrollToLiveEdge()
+        } else {
+            chartView.updateViewPosition()
+        }
+
+        updateScrollButtonVisibility()
+    }
+
+    private func updateScrollButtonVisibility() {
+        let axisMaximum = chartView.xAxis.axisMaximum
+        rightArrowButton.isHidden = !(chartView.highestVisibleX + EHRSSIConstants.approximationError  < axisMaximum)
+        leftArrowButton.isHidden = chartView.lowestVisibleX == chartView.xAxis.axisMinimum
+    }
+
+    private func scrollToLiveEdge() {
+        let axisMaximum = chartView.xAxis.axisMaximum
+        let xLeft = max(EHRSSIConstants.startXAxisMinimum, axisMaximum - chartView.visibleXRange)
+
+        let top = chartView.valueForTouchPoint(point: CGPoint(x: chartView.viewPortHandler.contentLeft,
+                                                              y: chartView.viewPortHandler.contentTop),
+                                               axis: .left).y
+        let bottom = chartView.valueForTouchPoint(point: CGPoint(x: chartView.viewPortHandler.contentLeft,
+                                                                 y: chartView.viewPortHandler.contentBottom),
+                                                  axis: .left).y
+        let yCenter = (top + bottom) / 2.0
+        isProgrammaticScroll = true
+        chartView.moveViewTo(xValue: xLeft, yValue: yCenter, axis: .left)
+        isProgrammaticScroll = false
+    }
+
+    func scrollToLatestData() {
+        followsLiveData = true
+        refreshGraph()
     }
     
     private func setupRightArrowButton() {
@@ -172,11 +203,12 @@ class SILEHGraphView: UIView {
     }
     
     @objc private func backToCurrentPosition() {
-        let now = Double(Date().timeIntervalSince(referenceDate))
-        chartView.moveViewToX(now)
+        followsLiveData = true
+        scrollToLatestData()
     }
     
     @objc private func backToOriginPosition() {
+        followsLiveData = false
         chartView.moveViewToX(0.0)
     }
     
@@ -184,6 +216,7 @@ class SILEHGraphView: UIView {
         referenceDate = Date()
         minimumYValue = EHRSSIConstants.startYAxisMinimum
         maximumYValue = EHRSSIConstants.startYAxisMaximum
+        followsLiveData = true
         chartView.data?.clearValues()
         chartView.data = nil
         chartView.resetChart()
@@ -258,5 +291,13 @@ extension SILEHGraphView {
             self.minimumYValue = min(self.minimumYValue, y)
             self.refreshGraph()
         }
+    }
+}
+
+extension SILEHGraphView: ChartViewDelegate {
+    func chartTranslated(_ chartView: ChartViewBase, dX: CGFloat, dY: CGFloat) {
+        guard !isProgrammaticScroll, abs(dX) > 2 else { return }
+        followsLiveData = false
+        updateScrollButtonVisibility()
     }
 }

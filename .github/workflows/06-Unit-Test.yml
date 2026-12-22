@@ -1,0 +1,129 @@
+name: 06-unit-test-Case
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-unit-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Run BlueGeckoTests
+    runs-on: xcode-27-xlarge
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+          sw_vers
+
+      - name: Install CocoaPods
+        run: |
+          gem install cocoapods --no-document
+          pod --version
+
+      - name: Pod Install
+        run: pod install
+
+      - name: Mark Realm arm64 slice for the simulator
+        run: python3 .github/scripts/mark_realm_arm64_simulator.py
+
+      - name: Mark Matter.framework for the simulator
+        run: python3 .github/scripts/mark_matter_simulator.py
+
+      # Mockingbird 0.20 CLI cannot regenerate on Apple Silicon; BlueGeckoTests
+      # requires the committed generated mocks in the checkout.
+      - name: Verify Mockingbird mocks are present
+        run: |
+          set -euo pipefail
+          MOCKS="MockingbirdMocks/BlueGeckoTests-BlueGeckoMocks.generated.swift"
+          if [[ ! -f "${MOCKS}" ]]; then
+            echo "error: Missing ${MOCKS}." >&2
+            echo "Commit the generated mocks (do not gitignore MockingbirdMocks/)." >&2
+            exit 1
+          fi
+          ls -la "${MOCKS}"
+
+      - name: Run BlueGecko unit tests
+        run: |
+          set -euo pipefail
+
+          # Xcode 27 runners ship arm64-only iOS 27 simulators. Realm's arm64
+          # slice was retagged for the simulator in the previous step.
+          SIM_ID=$(
+            xcrun simctl list devices available | awk '
+              /iPhone/ && $0 !~ /Duo/ && match($0, /\([0-9A-Fa-f-]{36}\)/) {
+                print substr($0, RSTART + 1, RLENGTH - 2)
+                exit
+              }
+            '
+          )
+          if [[ -z "${SIM_ID}" ]]; then
+            echo "error: No iPhone simulator found" >&2
+            xcrun simctl list runtimes || true
+            xcrun simctl list devices available || true
+            exit 1
+          fi
+
+          echo "Using simulator ${SIM_ID}"
+          defaults write com.apple.dt.Xcode IDEBuildOperationMaxNumberOfConcurrentCompileTasks -int 4
+
+          xcodebuild test \
+            -workspace SiliconLabsApp.xcworkspace \
+            -scheme BlueGecko \
+            -destination "platform=iOS Simulator,id=${SIM_ID}" \
+            -derivedDataPath DerivedDataTests \
+            -resultBundlePath TestResults.xcresult \
+            -jobs 4 \
+            -only-testing:BlueGeckoTests \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            ONLY_ACTIVE_ARCH=YES \
+            2>&1 | tee test.log
+
+      - name: Show test errors on failure
+        if: failure()
+        run: |
+          echo "===== Filtered Errors ====="
+          grep -nE 'error:|fatal error:|ld:|TEST FAILED|BUILD FAILED|failed \(' test.log | head -300 || true
+
+          echo ""
+          echo "===== Last 120 Lines ====="
+          tail -120 test.log || true
+
+      - name: Generate HTML test report
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 .github/scripts/generate_ios_test_html_report.py \
+            --xcresult TestResults.xcresult \
+            --output reports/tests/index.html
+
+      - name: Upload unit test reports
+        id: upload-test-reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unit-test-reports
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            test.log
+            reports/tests/
+            TestResults.xcresult
+
+      - name: Print artifact download URL
+        if: always() && steps.upload-test-reports.outputs.artifact-url != ''
+        run: |
+          echo "Artifact download URL: ${{ steps.upload-test-reports.outputs.artifact-url }}"
+          echo "Open reports/tests/index.html from the artifact zip in any browser (Xcode not required)."

@@ -31,7 +31,7 @@
 #import "SILCharacteristicFieldValueResolver.h"
 #import "SILCharacteristicEditEnabler.h"
 #import "SILEncodingPseudoFieldRowModel.h"
-#import <Crashlytics/Crashlytics.h>
+//#import <Crashlytics/Crashlytics.h>
 #import "UIViewController+Containment.h"
 #import <PureLayout/PureLayout.h>
 #import "CBPeripheral+Services.h"
@@ -46,6 +46,7 @@
 #import "NSString+SILBrowserNotifications.h"
 #import "SILBluetoothBrowser+Constants.h"
 #import "UIView+SILShadow.h"
+#import "BlueGecko-Swift.h"
 
 static NSString * const kSpacerCellIdentifieer = @"spacer";
 static NSString * const kCornersCellIdentifieer = @"corners";
@@ -84,12 +85,30 @@ static float kTableRefreshInterval = 1;
 - (void)viewDidLoad {
     [super viewDidLoad];
     [self registerNibsAndSetUpSizing];
+    [self startBrowserActivityLogSessionIfNeeded];
     [self startServiceSearch];
     [self setupBrowserExpandableViewManager];
     [self setupConnectionsViewModel];
     self.isUpdatingFirmware = NO;
     [self setupButtons];
     [self setupInfoShadow];
+}
+
+- (NSString *)displayNameForConnectedPeripheral {
+    NSString *name = [self.peripheral.name stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (name.length > 0) {
+        return name;
+    }
+    return DefaultDeviceName;
+}
+
+- (void)startBrowserActivityLogSessionIfNeeded {
+    NSString *deviceName = [self displayNameForConnectedPeripheral];
+    NSString *deviceAddress = self.peripheral.identifier.UUIDString ?: @"";
+    SILBrowserActivityLogHelper *helper = [SILBrowserActivityLogHelper shared];
+    if (!helper.isSessionActive) {
+        [helper startSessionWithDeviceName:deviceName deviceAddress:deviceAddress];
+    }
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -107,6 +126,14 @@ static float kTableRefreshInterval = 1;
     [self dismissPopoverIfExist];
     [self removeUnfiredTimers];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+    // Persist Demo-tab activity log when leaving device details (e.g. error OK → Scan),
+    // even if the peripheral is still connected.
+    if (self.isMovingFromParentViewController || self.isBeingDismissed) {
+        SILBrowserActivityLogHelper *helper = [SILBrowserActivityLogHelper shared];
+        if (helper.isSessionActive) {
+            [helper endSessionWithReason:@"Left device details"];
+        }
+    }
 }
 
 - (void)setupRefreshControl {
@@ -133,6 +160,7 @@ static float kTableRefreshInterval = 1;
 
 - (void)performOTAAction {
     self.isUpdatingFirmware = YES;
+    [[SILBrowserActivityLogHelper shared] setOTAInProgress:YES];
     self.otaUICoordinator = [[SILOTAUICoordinator alloc] initWithPeripheral:self.peripheral
                                                             centralManager:self.centralManager
                                                        presentingViewController:self];
@@ -150,11 +178,18 @@ static float kTableRefreshInterval = 1;
 }
 
 - (void)setupButtons {
-    [self setLeftAlignedTitle:self.peripheral.name];
-    UIBarButtonItem *logButton = [[UIBarButtonItem alloc] initWithImage: [UIImage imageNamed:@"logsIcon"]
+    [self setLeftAlignedTitle:[self displayNameForConnectedPeripheral]];
+    UIImage *logImage = [[UIImage imageNamed:@"logsIcon"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    UIBarButtonItem *logButton = [[UIBarButtonItem alloc] initWithImage:logImage
                                                                   style:UIBarButtonItemStylePlain
                                                                  target:self
                                                                  action:@selector(logButtonWasTapped)];
+    logButton.tintColor = UIColor.whiteColor;
+    if (@available(iOS 26.0, *)) {
+        logButton.hidesSharedBackground = YES;
+        logButton.sharesBackground = NO;
+    }
+    self.navigationController.navigationBar.tintColor = UIColor.whiteColor;
     [self.navigationItem setRightBarButtonItems:@[logButton]];
     
     self.otaButton.hidden = ![self.peripheral hasOTAService];
@@ -196,6 +231,7 @@ static float kTableRefreshInterval = 1;
 
 - (void)startServiceSearch {
     self.peripheral.delegate = self;
+    [[SILBrowserActivityLogHelper shared] logDiscoverServicesRequest];
     [self.peripheral discoverServices:nil];
 }
 
@@ -232,12 +268,21 @@ static float kTableRefreshInterval = 1;
 #pragma mark - SILOTAUICoordinatorDelegate
 
 - (void)otaUICoordinatorDidFishishOTAFlow:(SILOTAUICoordinator *)coordinator {
+    SILBrowserActivityLogHelper *helper = [SILBrowserActivityLogHelper shared];
+    [helper setOTAInProgress:NO];
+    if (helper.isSessionActive) {
+        [helper endSessionWithReason:@"OTA flow finished"];
+    }
     [self.navigationController popViewControllerAnimated:YES];
     self.isUpdatingFirmware = NO;
     self.peripheral.delegate = self;
 }
 
 - (void)otaUICoordinatorDidCancelOTAFlow:(SILOTAUICoordinator *)coordinator {
+    SILBrowserActivityLogHelper *helper = [SILBrowserActivityLogHelper shared];
+    [helper logOTACancelled];
+    [helper setOTAInProgress:NO];
+    // Keep session active while remaining on device details; it is finalized on leave/disconnect.
     self.isUpdatingFirmware = NO;
     self.peripheral.delegate = self;
 }
@@ -655,6 +700,7 @@ static float kTableRefreshInterval = 1;
     } else {
         [self refreshTable];
     }
+    [[SILBrowserActivityLogHelper shared] logReadRequestForCharacteristic:characteristic];
     [self.peripheral readValueForCharacteristic:characteristic];
 }
 
@@ -686,11 +732,13 @@ static float kTableRefreshInterval = 1;
 }
 
 - (void)cell:(SILDebugCharacteristicTableViewCell *)cell didRequestNotifyForCharacteristic:(CBCharacteristic *)characteristic withValue:(BOOL)value {
+    [[SILBrowserActivityLogHelper shared] logNotificationsRequestForCharacteristic:characteristic enabled:value];
     [self.peripheral setNotifyValue:value forCharacteristic:characteristic];
     [self updateClientCharacteristicConfigurationDescriptorValueForCharacteristic:characteristic];
 }
 
 - (void)cell:(SILDebugCharacteristicTableViewCell *)cell didRequestIndicateForCharacteristic:(CBCharacteristic *)characteristic withValue:(BOOL)value {
+    [[SILBrowserActivityLogHelper shared] logNotificationsRequestForCharacteristic:characteristic enabled:value];
     [self.peripheral setNotifyValue:value forCharacteristic:characteristic];
     [self updateClientCharacteristicConfigurationDescriptorValueForCharacteristic:characteristic];
 }
@@ -708,6 +756,7 @@ static float kTableRefreshInterval = 1;
 #pragma mark = SILDescriptorsTableViewCellDelegate
 
 - (void)cellDidRequestReadForDescriptor:(CBDescriptor *)descriptor {
+    [[SILBrowserActivityLogHelper shared] logReadDescriptorRequest:descriptor];
     [self.peripheral readValueForDescriptor:descriptor];
     [self refreshTable];
 }
@@ -715,6 +764,8 @@ static float kTableRefreshInterval = 1;
 #pragma mark - CBPeripheralDelegate
 
 - (void)peripheral:(CBPeripheral *)peripheral didDiscoverServices:(NSError *)error {
+    SILBrowserActivityLogHelper *helper = [SILBrowserActivityLogHelper shared];
+    [helper peripheral:peripheral didDiscoverServices:error];
     if (error != nil) {
         if ([self isATTError:error]) {
             [self showErrorDetailsPopoupWithError:error];
@@ -722,40 +773,46 @@ static float kTableRefreshInterval = 1;
     } else {
         self.tableView.hidden = NO;
         self.headerView.hidden = NO;
+        if (peripheral.services.count > 0) {
+            [helper logDiscoverCharacteristicsRequestWithServices:peripheral.services];
+        }
         for (CBService *service in peripheral.services) {
             [self addOrUpdateModelForService:service];
             [peripheral discoverCharacteristics:nil forService:service];
         }
         [self markTableForUpdate];
     }
-    [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didDiscoverServices: " andPeripheral:peripheral andError:error]];
     self.otaButton.hidden = !peripheral.hasOTAService;
 }
 
 // Scan flow 1st
 - (void)peripheral:(CBPeripheral *)peripheral didDiscoverCharacteristicsForService:(CBService *)service error:(NSError *)error {
+    [[SILBrowserActivityLogHelper shared] peripheral:peripheral didDiscoverCharacteristicsForService:service error:error];
     if (error != nil) {
         if ([self isATTError:error]) {
             [self showErrorDetailsPopoupWithError:error];
         }
     } else {
+        NSMutableArray<CBCharacteristic *> *characteristicsNeedingDescriptors = [NSMutableArray array];
         for (CBCharacteristic *characteristic in service.characteristics) {
             // NSLog(@" service :- %@", service);
             // NSLog(@" Charactristics :- %@", characteristic);
             [self addOrUpdateModelForCharacteristic:characteristic forService:service];
+            [characteristicsNeedingDescriptors addObject:characteristic];
             [peripheral discoverDescriptorsForCharacteristic:characteristic];
+        }
+        if (characteristicsNeedingDescriptors.count > 0) {
+            [[SILBrowserActivityLogHelper shared] logDiscoverDescriptorsRequestForCharacteristics:characteristicsNeedingDescriptors];
         }
         [self markTableForUpdate];
     }
-
-    [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didDiscoverCharacteristics: " andPeripheral:peripheral andError:error]];
 }
 
 - (void)peripheral:(CBPeripheral *)peripheral didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic error:(NSError *)error {
-    [CrashlyticsKit setObjectValue:peripheral.name forKey:@"peripheral"];
+   // [CrashlyticsKit setObjectValue:peripheral.name forKey:@"peripheral"];
     [self addOrUpdateModelForCharacteristic:characteristic forService:characteristic.service];
     [self refreshTable];
-    [self postRegisterLogNotification:[SILLogDataModel prepareLogDescriptionForUpdateValueOfCharacteristic:characteristic andPeripheral:peripheral andError:error]];
+    [[SILBrowserActivityLogHelper shared] peripheral:peripheral didUpdateValueForCharacteristic:characteristic error:error];
 }
 
 - (void)peripheral:(CBPeripheral *)peripheral didDiscoverDescriptorsForCharacteristic:(CBCharacteristic *)characteristic error:(NSError *)error {
@@ -774,7 +831,7 @@ static float kTableRefreshInterval = 1;
     }
     
     if (displayLog) {
-        [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didDiscoverDescriptorsForCharacteristic: " andCharacteristic:characteristic andPeripheral:peripheral andError:error]];
+        [[SILBrowserActivityLogHelper shared] peripheral:peripheral didDiscoverDescriptorsForCharacteristic:characteristic error:error];
     }
 }
 
@@ -782,14 +839,14 @@ static float kTableRefreshInterval = 1;
 - (void)peripheral:(CBPeripheral *)peripheral didUpdateValueForDescriptor:(CBDescriptor *)descriptor error:(NSError *)error {
     [self addOrUpdateModelForDescriptor:descriptor forCharacteristic:descriptor.characteristic];
     [self markTableForUpdate];
-    [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didUpdateValueForDescriptor: " andDescriptor:descriptor andPeripheral:peripheral andError:error]];
+    [[SILBrowserActivityLogHelper shared] peripheral:peripheral didUpdateValueForDescriptor:descriptor error:error];
 }
 
 - (void)peripheral:(CBPeripheral *)peripheral didWriteValueForCharacteristic:(CBCharacteristic *)characteristic error:(NSError *)error {
     SILCharacteristicTableModel *characteristicTableModel = [self findCharacteristicTableModelForCharacteristic:characteristic];
+    [[SILBrowserActivityLogHelper shared] peripheral:peripheral didWriteValueForCharacteristic:characteristic error:error];
     if (error) {
         NSLog(@"Write failed, restoring backup");
-        [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didWriteValueForCharacteristic: Write failed, restoring backup " andCharacteristic:characteristic andPeripheral:peripheral andError:error]];
         if ([self isATTError:error]) {
             [self showErrorDetailsPopoupWithError:error];
         }
@@ -797,7 +854,6 @@ static float kTableRefreshInterval = 1;
         [characteristicTableModel writeFailed];
     } else {
         NSLog(@"Write successful, updating read value");
-        [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didWriteValueForCharacteristic: Write successful! " andCharacteristic:characteristic andPeripheral:peripheral andError:error]];
         [self showToastWithMessage:@"Characteristic write success"
                          toastType:ToastTypeInfo
                shouldHasSizeOfText:YES
@@ -814,10 +870,8 @@ static float kTableRefreshInterval = 1;
 }
 
 - (void)peripheral:(CBPeripheral *)peripheral didUpdateNotificationStateForCharacteristic:(CBCharacteristic *)characteristic error:(NSError *)error {
-    if (error == nil) {
-        [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didUpdateNotificationStateForCharacteristic: Successful! " andCharacteristic:characteristic andPeripheral:peripheral andError:error]];
-    } else {
-        [self postRegisterLogNotification:[SILLogDataModel prepareLogDescription:@"didUpdateNotificationStateForCharacteristic: Failed! " andCharacteristic:characteristic andPeripheral:peripheral andError:error]];
+    [[SILBrowserActivityLogHelper shared] peripheral:peripheral didUpdateNotificationStateForCharacteristic:characteristic error:error];
+    if (error != nil) {
         if ([self isATTError:error]) {
             [self showErrorDetailsPopoupWithError:error];
         }
@@ -1079,8 +1133,8 @@ static float kTableRefreshInterval = 1;
 }
 
 - (void)logButtonWasTapped {
-    UIStoryboard *logViewStoryboard = [UIStoryboard storyboardWithName:SILAppBluetoothBrowserHome bundle:nil];
-    SILBrowserLogViewController *logViewController = [logViewStoryboard instantiateViewControllerWithIdentifier:SILSceneLog];
+    [[SILDemoActivityLogService shared] flushLiveSessionToRealmNow];
+    SILDemoActivityLogViewController *logViewController = [SILDemoActivityLogViewController makeCurrentSessionViewController];
     [self.navigationController pushViewController:logViewController animated:YES];
 }
 
